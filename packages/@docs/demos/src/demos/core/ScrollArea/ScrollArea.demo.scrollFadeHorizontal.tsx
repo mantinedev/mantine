@@ -18,7 +18,7 @@ const badges = Array.from({ length: 25 }, (_, index) => (
 
 function Demo() {
   return (
-    <ScrollArea w={420} scrollbars="x" scrollFade="x" scrollFadeSize={40} py="sm">
+    <ScrollArea w="100%" maw={420} scrollbars="x" scrollFade="x" scrollFadeSize={40} py="sm">
       <Group wrap="nowrap" gap="xs">
         {badges}
       </Group>
@@ -29,7 +29,7 @@ function Demo() {
 
 function Demo() {
   return (
-    <ScrollArea w={420} scrollbars="x" scrollFade="x" scrollFadeSize={40} py="sm">
+    <ScrollArea w="100%" maw={420} scrollbars="x" scrollFade="x" scrollFadeSize={40} py="sm">
       <Group wrap="nowrap" gap="xs">
         {badges}
       </Group>

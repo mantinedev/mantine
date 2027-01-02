@@ -11,7 +11,9 @@ const groceries = [
 ];
 
 export function AutocompleteClearable() {
-  const combobox = useCombobox();
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
+  });
   const [value, setValue] = useState('');
   const shouldFilterOptions = !groceries.some((item) => item === value);
   const filteredOptions = shouldFilterOptions
@@ -28,30 +30,31 @@ export function AutocompleteClearable() {
     <Combobox
       onOptionSubmit={(optionValue) => {
         setValue(optionValue);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
-      store={combobox}
+      store={store}
       withinPortal={false}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <TextInput
           label="Pick value or type anything"
           placeholder="Pick value or type anything"
           value={value}
           onChange={(event) => {
             setValue(event.currentTarget.value);
-            combobox.openDropdown();
-            combobox.updateSelectedOptionIndex();
+            store.openDropdown();
+            store.updateSelectedOptionIndex();
           }}
-          onClick={() => combobox.openDropdown()}
-          onFocus={() => combobox.openDropdown()}
-          onBlur={() => combobox.closeDropdown()}
+          onBlur={() => store.closeDropdown()}
           rightSection={
             value !== '' && (
               <CloseButton
                 size="sm"
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => setValue('')}
+                onClick={() => {
+                  setValue('');
+                  store.focusTarget();
+                }}
                 aria-label="Clear value"
               />
             )

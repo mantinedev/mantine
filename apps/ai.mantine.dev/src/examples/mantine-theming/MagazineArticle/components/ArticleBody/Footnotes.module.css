@@ -1,0 +1,125 @@
+.marker {
+  font-family: var(--margins-font-sans);
+  font-size: 0.62em;
+  font-weight: var(--mantine-font-weight-bold);
+  line-height: 0;
+  color: var(--mantine-color-anchor);
+  padding-inline: 0.05em 0;
+}
+
+.keep {
+  white-space: nowrap;
+}
+
+.markerButton {
+  padding: 0.4em 0.12em;
+  border-radius: var(--mantine-radius-xs);
+  font: inherit;
+  line-height: 1;
+  color: inherit;
+  text-align: center;
+
+  @mixin hover {
+    text-decoration: underline;
+  }
+
+  &[data-opened] {
+    background-color: var(--mantine-primary-color-filled);
+    color: var(--mantine-primary-color-contrast);
+  }
+}
+
+/* Floated into the notes column by the article layout, see ArticleBody.module.css */
+.sidenote {
+  display: block;
+  white-space: normal;
+  font-family: var(--margins-font-sans);
+  font-size: var(--mantine-font-size-xs);
+  font-style: normal;
+  font-weight: var(--mantine-font-weight-regular);
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--mantine-color-text);
+  text-align: start;
+  text-indent: 0;
+  hyphens: manual;
+}
+
+.sidenoteNumber {
+  margin-inline-end: 0.4em;
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-anchor);
+}
+
+.popover {
+  max-width: calc(100vw - 2rem);
+}
+
+.popoverText {
+  line-height: 1.5;
+}
+
+.endnotes {
+  margin-top: 3em;
+  padding-top: var(--mantine-spacing-lg);
+  border-top: 1px solid var(--mantine-color-border);
+
+  @media (min-width: 75em) {
+    display: none;
+  }
+
+  @media print {
+    display: block;
+  }
+}
+
+.endnotesTitle {
+  font-size: var(--mantine-h3-font-size);
+}
+
+.endnotesList {
+  margin: var(--mantine-spacing-md) 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--margins-font-sans);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.55;
+}
+
+.endnote {
+  display: grid;
+  padding-inline: var(--mantine-spacing-2xs);
+  margin-inline: calc(-1 * var(--mantine-spacing-2xs));
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  padding-block: var(--mantine-spacing-2xs);
+}
+
+.endnoteNumber {
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-anchor);
+}
+
+.backLink {
+  padding-inline: 0.15em;
+  color: var(--mantine-color-anchor);
+  text-decoration: none;
+}
+
+@media (min-width: 75em) {
+  .sidenote {
+    float: right;
+    clear: right;
+    width: var(--notes);
+    margin: 0.3em calc(-1 * (var(--notes) + var(--gap))) 0.75em 0;
+  }
+}
+
+@media print {
+  .sidenote {
+    display: none;
+  }
+
+  .marker {
+    color: #000;
+  }
+}

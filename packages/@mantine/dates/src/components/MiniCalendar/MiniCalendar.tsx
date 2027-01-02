@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { useRef } from 'react';
 import {
   AccordionChevron,
   Box,
@@ -15,9 +16,11 @@ import {
   useProps,
   useStyles,
 } from '@mantine/core';
-import { useUncontrolled } from '@mantine/hooks';
+import { useMergedRef, useUncontrolled } from '@mantine/hooks';
 import { DateLabelFormat } from '../../types';
 import { toDateString } from '../../utils';
+import { usePagerFocus } from '../Calendar/use-pager-focus/use-pager-focus';
+import { useCalendarPagerLabel } from '../CalendarHeader/use-calendar-pager-label';
 import { useDatesContext } from '../DatesProvider';
 import classes from './MiniCalendar.module.css';
 
@@ -35,43 +38,43 @@ export type MiniCalendarCssVariables = {
 
 export interface MiniCalendarProps
   extends BoxProps, StylesApiProps<MiniCalendarFactory>, ElementProps<'div', 'onChange'> {
-  /** Controlled component date value, start date of the interval */
+  /** Controlled component date value, start date of the interval @category state */
   date?: Date | string;
 
-  /** Uncontrolled component default value, start date of the interval */
+  /** Uncontrolled component default value, start date of the interval @category state */
   defaultDate?: Date | string;
 
-  /** Called with date in `YYYY-MM-DD` format when date internal changes */
+  /** Called with date in `YYYY-MM-DD` format when date internal changes @category state */
   onDateChange?: (date: string) => void;
 
-  /** Selected date, controlled value */
+  /** Selected date, controlled value @category state */
   value?: Date | string | null;
 
-  /** Called with date in `YYYY-MM-DD` format when date changes */
+  /** Called with date in `YYYY-MM-DD` format when date changes @category state */
   onChange?: (date: string) => void;
 
-  /** Maximum date that can be selected, date object or date string in `YYYY-MM-DD` format */
+  /** Maximum date that can be selected, date object or date string in `YYYY-MM-DD` format @category behavior */
   maxDate?: Date | string;
 
-  /** Minimum date that can be selected, date object or date string in `YYYY-MM-DD` format */
+  /** Minimum date that can be selected, date object or date string in `YYYY-MM-DD` format @category behavior */
   minDate?: Date | string;
 
-  /** Number of days to display in the calendar @default 7 */
+  /** Number of days to display in the calendar @default 7 @category appearance */
   numberOfDays?: number;
 
-  /** `dayjs` format for month label or a function that returns month label based on the date value @default "MMM" */
+  /** `dayjs` format for month label or a function that returns month label based on the date value @default "MMM" @category appearance */
   monthLabelFormat?: DateLabelFormat;
 
-  /** Called when the next button is clicked */
+  /** Called when the next button is clicked @category behavior */
   onNext?: () => void;
 
-  /** Called when the previous button is clicked */
+  /** Called when the previous button is clicked @category behavior */
   onPrevious?: () => void;
 
   /** Props passed down to the day component */
   getDayProps?: (date: string) => Record<string, any>;
 
-  /** Component size @default 'sm' */
+  /** Component size @default 'sm' @category appearance */
   size?: MantineSize;
 
   /** Props passed to previous control button */
@@ -80,8 +83,11 @@ export interface MiniCalendarProps
   /** Props passed to next control button */
   nextControlProps?: React.ComponentProps<'button'> & DataAttributes;
 
-  /** dayjs locale used for formatting */
+  /** dayjs locale used for formatting @category appearance */
   locale?: string;
+
+  /** Assigns `aria-label` to day buttons based on date, by default the label is the date formatted with `D MMMM YYYY` in the current locale @category accessibility */
+  getDayAriaLabel?: (date: string) => string;
 }
 
 export type MiniCalendarFactory = Factory<{
@@ -103,6 +109,13 @@ const varsResolver = createVarsResolver<MiniCalendarFactory>((_theme, { size }) 
   },
 }));
 
+function getPagerTargets(root: HTMLElement, button: HTMLButtonElement) {
+  const controls = Array.from(
+    root.querySelectorAll<HTMLButtonElement>(':scope > button, :scope > div > button')
+  );
+  return button === root.firstElementChild ? controls : controls.reverse();
+}
+
 export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
   const props = useProps('MiniCalendar', defaultProps, _props);
   const {
@@ -120,6 +133,7 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
     onChange,
     onNext,
     onPrevious,
+    ref,
     getDayProps,
     numberOfDays,
     size,
@@ -129,6 +143,7 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
     nextControlProps,
     previousControlProps,
     locale,
+    getDayAriaLabel,
     ...others
   } = props;
 
@@ -148,24 +163,28 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
 
   const ctx = useDatesContext();
   const _locale = ctx.getLocale(locale);
+  const getPagerLabel = useCalendarPagerLabel(attributes?.control);
 
-  const [_date, setDate] = useUncontrolled({
+  const [_date, setDate, controlled] = useUncontrolled({
     value: toDateString(date),
     defaultValue: toDateString(defaultDate),
     finalValue: toDateString(value) || dayjs().format('YYYY-MM-DD'),
     onChange: onDateChange,
   });
 
-  const handleNext = () => {
-    onNext?.();
-    const nextDate = dayjs(_date).add(numberOfDays, 'days');
-    setDate(toDateString(nextDate));
-  };
+  const rootRef = useRef<HTMLDivElement>(null);
+  const pager = usePagerFocus({ rootRef, date: _date, getTargets: getPagerTargets });
 
-  const handlePrevious = () => {
-    onPrevious?.();
-    const previousDate = dayjs(_date).subtract(numberOfDays, 'days');
-    setDate(toDateString(previousDate));
+  const handlePageChange = (
+    event: React.MouseEvent<HTMLButtonElement>,
+    offset: number,
+    onPage?: () => void
+  ) => {
+    const nextDate = toDateString(dayjs(_date).add(offset, 'days'))!;
+    pager.requestPagerFocus(controlled && !onDateChange && !onPage ? undefined : event, nextDate);
+
+    onPage?.();
+    setDate(nextDate);
   };
 
   const previousDisabled = minDate
@@ -185,19 +204,23 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
         (maxDate && date.isAfter(dayjs(maxDate), 'day')) ||
         false;
 
-      const dayProps = getDayProps?.(toDateString(date));
+      const dateString = toDateString(date)!;
+      const dayProps = getDayProps?.(dateString);
+      const selected = !!value && dayjs(date).isSame(value, 'day') && !disabled;
 
       return (
         <UnstyledButton
           key={date.toString()}
           disabled={disabled}
-          aria-label={date.format('YYYY-MM-DD')}
+          aria-label={getDayAriaLabel?.(dateString) || date.locale(_locale).format('D MMMM YYYY')}
+          aria-pressed={selected}
+          aria-current={date.isSame(dayjs(), 'day') ? 'date' : undefined}
           data-disabled={disabled || undefined}
-          data-selected={value && dayjs(date).isSame(value, 'day') ? true : undefined}
+          data-selected={(value && dayjs(date).isSame(value, 'day')) || undefined}
           {...dayProps}
           onClick={(event) => {
             dayProps?.onClick?.(event);
-            onChange?.(toDateString(date));
+            onChange?.(dateString);
           }}
           {...getStyles('day', {
             active: !disabled,
@@ -207,7 +230,7 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
         >
           <span {...getStyles('dayMonth')}>
             {typeof monthLabelFormat === 'function'
-              ? monthLabelFormat(toDateString(date))
+              ? monthLabelFormat(dateString)
               : date.locale(_locale).format(monthLabelFormat)}
           </span>
           <span {...getStyles('dayNumber')}>{date.date()}</span>
@@ -215,14 +238,29 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
       );
     });
 
+  const rootProps: React.ComponentProps<'div'> = { ...getStyles('root'), ...others };
+
   return (
-    <Box size={size} {...getStyles('root')} {...others}>
+    <Box
+      size={size}
+      {...rootProps}
+      ref={useMergedRef(rootRef, ref)}
+      onBlurCapture={(event) => {
+        pager.cancelOnBlur(event.target);
+        rootProps.onBlurCapture?.(event);
+      }}
+    >
       <UnstyledButton
         size={size}
-        onClick={handlePrevious}
+        onClick={(event) => handlePageChange(event, -numberOfDays, onPrevious)}
         disabled={previousDisabled}
         data-disabled={previousDisabled || undefined}
         data-direction="previous"
+        aria-label={getPagerLabel(
+          'Previous range',
+          previousControlProps?.children,
+          previousControlProps
+        )}
         {...previousControlProps}
         {...getStyles('control', {
           active: !previousDisabled,
@@ -237,10 +275,11 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
 
       <UnstyledButton
         size={size}
-        onClick={handleNext}
+        onClick={(event) => handlePageChange(event, numberOfDays, onNext)}
         disabled={nextDisabled}
         data-disabled={nextDisabled || undefined}
         data-direction="next"
+        aria-label={getPagerLabel('Next range', nextControlProps?.children, nextControlProps)}
         {...nextControlProps}
         {...getStyles('control', {
           active: !nextDisabled,

@@ -1,0 +1,9 @@
+.total {
+  border-top: 2px solid var(--mantine-color-border);
+  background: var(--mantine-color-surface-muted);
+}
+
+.amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}

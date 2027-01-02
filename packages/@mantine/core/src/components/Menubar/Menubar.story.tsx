@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { DirectionProvider } from '../../core';
 import { Menu } from '../Menu';
 import { Menubar } from './Menubar';
 
@@ -68,70 +66,6 @@ export function Usage() {
   return (
     <div style={{ padding: 40 }}>
       <Menubar>
-        <FileMenu />
-        <EditMenu />
-        <ViewMenu />
-      </Menubar>
-    </div>
-  );
-}
-
-export function HoverTrigger() {
-  return (
-    <div style={{ padding: 40 }}>
-      <Menubar trigger="hover">
-        <FileMenu />
-        <EditMenu />
-        <ViewMenu />
-      </Menubar>
-    </div>
-  );
-}
-
-export function NoLoop() {
-  return (
-    <div style={{ padding: 40 }}>
-      <Menubar loop={false}>
-        <FileMenu />
-        <EditMenu />
-        <ViewMenu />
-      </Menubar>
-    </div>
-  );
-}
-
-export function Controlled() {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
-  return (
-    <div style={{ padding: 40 }}>
-      <div style={{ marginBottom: 20 }}>Open index: {String(openIndex)}</div>
-      <Menubar openIndex={openIndex} onOpenChange={setOpenIndex}>
-        <FileMenu />
-        <EditMenu />
-        <ViewMenu />
-      </Menubar>
-    </div>
-  );
-}
-
-export function Rtl() {
-  return (
-    <DirectionProvider initialDirection="rtl">
-      <div dir="rtl" style={{ padding: 40 }}>
-        <Menubar>
-          <FileMenu />
-          <EditMenu />
-          <ViewMenu />
-        </Menubar>
-      </div>
-    </DirectionProvider>
-  );
-}
-
-export function Unstyled() {
-  return (
-    <div style={{ padding: 40 }}>
-      <Menubar unstyled>
         <FileMenu />
         <EditMenu />
         <ViewMenu />

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { Component, useCallback, useEffect, useRef } from 'react';
+import { useLatestRef } from '@mantine/hooks';
 import { movePill, PillReorderPosition } from './move-pill';
 
 export interface PillReorderProps {
@@ -6,6 +7,8 @@ export interface PillReorderProps {
   tabIndex: number;
   'data-mantine-pill-index': number;
   'aria-keyshortcuts': string;
+  onPointerDown?: React.PointerEventHandler<HTMLElement>;
+  onClick?: React.MouseEventHandler<HTMLElement>;
   onMouseDown: (event: React.MouseEvent<HTMLElement>) => void;
   onDragStart: (event: React.DragEvent<HTMLElement>) => void;
   onDragOver: (event: React.DragEvent<HTMLElement>) => void;
@@ -32,7 +35,12 @@ interface PillDragState {
 
 interface PendingFocus<T> {
   container: HTMLElement | null;
+  source: HTMLElement;
+  sourceIndex: number;
+  focusedPill?: HTMLElement | null;
+  pointerFocus?: 'destination' | 'none';
   index: number;
+  previousValue: T[];
   expectedValue: T[];
 }
 
@@ -62,25 +70,86 @@ const valuesMatch = <T>(a: T[], b: T[]): boolean => {
   return true;
 };
 
-export function usePillsReorder<T>({ value, onChange, enabled }: UsePillsReorderInput<T>) {
+interface PillReorderFocusProps {
+  children: React.ReactNode;
+  pendingFocusRef: React.RefObject<PendingFocus<unknown> | null>;
+}
+
+export class PillReorderFocus extends Component<PillReorderFocusProps> {
+  getSnapshotBeforeUpdate() {
+    const pending = this.props.pendingFocusRef.current;
+    const pill = pending?.container
+      ?.querySelector(':focus')
+      ?.closest<HTMLElement>('[data-mantine-pill-index]');
+    if (!pending || !pill || pill.parentElement !== pending.container) {
+      return null;
+    }
+
+    const index = Number(pill.dataset.mantinePillIndex);
+    return index === pending.sourceIndex || index === pending.index ? pill : null;
+  }
+
+  componentDidUpdate(
+    _prevProps: PillReorderFocusProps,
+    _prevState: unknown,
+    pill: HTMLElement | null
+  ) {
+    const pending = this.props.pendingFocusRef.current;
+    if (pending) {
+      pending.focusedPill = pill;
+    }
+  }
+
+  render() {
+    return this.props.children;
+  }
+}
+
+export function usePillsReorder<T>(input: UsePillsReorderInput<T>) {
+  const { getPillProps, getListProps, handleInputKeyDown } = usePillsReorderInternal(input);
+  return { getPillProps, getListProps, handleInputKeyDown };
+}
+
+export function usePillsReorderInternal<T>({ value, onChange, enabled }: UsePillsReorderInput<T>) {
   const dragStateRef = useRef<PillDragState>({ draggedIndex: null, currentDropTarget: null });
   const pendingFocusRef = useRef<PendingFocus<T> | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const valueRef = useRef(value);
-  valueRef.current = value;
+  const valueRef = useLatestRef(value);
 
   useEffect(() => {
     const pending = pendingFocusRef.current;
     if (!pending) {
       return;
     }
-    pendingFocusRef.current = null;
-    if (!valuesMatch(valueRef.current, pending.expectedValue)) {
+    if (!valuesMatch(value, pending.expectedValue)) {
+      if (
+        !enabled ||
+        pending.focusedPill === undefined ||
+        !valuesMatch(value, pending.previousValue)
+      ) {
+        pendingFocusRef.current = null;
+      } else if (pending.pointerFocus === 'destination') {
+        pending.pointerFocus = 'none';
+      }
       return;
     }
-    pending.container
-      ?.querySelector<HTMLElement>(`[data-mantine-pill-index="${pending.index}"]`)
-      ?.focus();
+
+    pendingFocusRef.current = null;
+    const { focusedPill = pending.source } = pending;
+    if (!enabled || !focusedPill || pending.pointerFocus === 'none') {
+      return;
+    }
+
+    const { activeElement, body } = focusedPill.ownerDocument;
+    const focusLost =
+      activeElement === body && !body.matches('[tabindex]:focus, [contenteditable]:focus');
+    if (!focusLost && !focusedPill.matches(':focus')) {
+      return;
+    }
+
+    const onOtherPill = Number(focusedPill.dataset.mantinePillIndex) === pending.index;
+    const index = onOtherPill && !pending.pointerFocus ? pending.sourceIndex : pending.index;
+    pending.container?.querySelector<HTMLElement>(`[data-mantine-pill-index="${index}"]`)?.focus();
   });
 
   const setContainer = useCallback((node: HTMLDivElement | null) => {
@@ -117,6 +186,9 @@ export function usePillsReorder<T>({ value, onChange, enabled }: UsePillsReorder
     }
 
     event.preventDefault();
+    if (pendingFocusRef.current) {
+      pendingFocusRef.current.pointerFocus = undefined;
+    }
     pills[pills.length - 1].focus();
   };
 
@@ -130,6 +202,14 @@ export function usePillsReorder<T>({ value, onChange, enabled }: UsePillsReorder
       tabIndex: -1,
       'data-mantine-pill-index': index,
       'aria-keyshortcuts': 'Alt+ArrowLeft Alt+ArrowRight',
+      onPointerDown: (event) => {
+        event.stopPropagation();
+        const pending = pendingFocusRef.current;
+        if (pending && event.button === 0) {
+          pending.pointerFocus = pending.focusedPill === undefined ? 'destination' : 'none';
+        }
+      },
+      onClick: (event) => event.stopPropagation(),
       onMouseDown: (event) => {
         if (event.button === 0) {
           event.stopPropagation();
@@ -143,19 +223,11 @@ export function usePillsReorder<T>({ value, onChange, enabled }: UsePillsReorder
 
         const target = event.currentTarget;
         const rect = target.getBoundingClientRect();
-        const ghost = target.cloneNode(true) as HTMLElement;
-        ghost.removeAttribute('data-dragging');
-        ghost.removeAttribute('data-drag-over');
-        ghost.style.position = 'fixed';
-        ghost.style.top = '-9999px';
-        ghost.style.left = '-9999px';
-        ghost.style.width = `${rect.width}px`;
-        ghost.style.height = `${rect.height}px`;
-        ghost.style.pointerEvents = 'none';
-        document.body.appendChild(ghost);
-        event.dataTransfer.setDragImage(ghost, event.clientX - rect.left, event.clientY - rect.top);
-
-        setTimeout(() => ghost.parentNode?.removeChild(ghost), 0);
+        event.dataTransfer.setDragImage(
+          target,
+          event.clientX - rect.left,
+          event.clientY - rect.top
+        );
 
         requestAnimationFrame(() => {
           target.setAttribute('data-dragging', 'true');
@@ -255,7 +327,10 @@ export function usePillsReorder<T>({ value, onChange, enabled }: UsePillsReorder
 
           pendingFocusRef.current = {
             container: target.parentElement,
+            source: target,
+            sourceIndex: index,
             index: targetIndex,
+            previousValue: valueRef.current,
             expectedValue: nextValue,
           };
           onChange(nextValue);
@@ -274,6 +349,10 @@ export function usePillsReorder<T>({ value, onChange, enabled }: UsePillsReorder
         event.preventDefault();
         event.stopPropagation();
 
+        if (pendingFocusRef.current) {
+          pendingFocusRef.current.pointerFocus = undefined;
+        }
+
         if (targetIndex >= valueRef.current.length) {
           findSearchInput(container)?.focus();
           return;
@@ -284,5 +363,5 @@ export function usePillsReorder<T>({ value, onChange, enabled }: UsePillsReorder
     };
   };
 
-  return { getPillProps, getListProps, handleInputKeyDown };
+  return { getPillProps, getListProps, handleInputKeyDown, pendingFocusRef };
 }

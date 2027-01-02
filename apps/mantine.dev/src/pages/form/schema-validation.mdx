@@ -18,10 +18,29 @@ it is the most modern and developer-friendly library.
 
 ## Sync and async schemas
 
-By default, `schemaResolver` returns a function that may return a `Promise`, since the
-Standard Schema specification allows async validation. Pass `{ sync: true }` when you know
-your schema is synchronous (e.g., Zod, Valibot) to get synchronous return types for
-`form.validate()`, `form.validateField()`, and `form.isValid()`.
+By default, `schemaResolver` allows asynchronous validation.
+Pass `{ sync: true }` for a synchronous schema to get validation results without awaiting them:
+
+```tsx
+import { z } from 'zod/v4';
+import { schemaResolver, useForm } from '@mantine/form';
+
+const schema = z.object({ name: z.string().min(2) });
+
+function Demo() {
+  const form = useForm({
+    initialValues: { name: '' },
+    validate: schemaResolver(schema, { sync: true }),
+  });
+
+  function validate() {
+    const { hasErrors } = form.validate();
+    console.log(hasErrors);
+  }
+
+  return <button onClick={validate}>Validate</button>;
+}
+```
 
 ## zod
 
@@ -42,7 +61,6 @@ const schema = z.object({
 });
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: {
     name: '',
     email: '',
@@ -51,9 +69,8 @@ const form = useForm({
   validate: schemaResolver(schema, { sync: true }),
 });
 
-form.validate();
-form.errors;
-// -> {
+const { errors } = form.validate();
+// errors: {
 //  name: 'Name should have at least 2 letters',
 //  email: 'Invalid email',
 //  age: 'You must be at least 18 to create an account'
@@ -73,7 +90,6 @@ const nestedSchema = z.object({
 });
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: {
     nested: {
       field: '',
@@ -82,9 +98,8 @@ const form = useForm({
   validate: schemaResolver(nestedSchema, { sync: true }),
 });
 
-form.validate();
-form.errors;
-// -> {
+const { errors } = form.validate();
+// errors: {
 //  'nested.field': 'Field should have at least 2 letters',
 // }
 ```
@@ -104,16 +119,14 @@ const listSchema = z.object({
 });
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: {
     list: [{ name: '' }],
   },
   validate: schemaResolver(listSchema, { sync: true }),
 });
 
-form.validate();
-form.errors;
-// -> {
+const { errors } = form.validate();
+// errors: {
 //  'list.0.name': 'Name should have at least 2 letters',
 // }
 ```
@@ -139,7 +152,6 @@ const schema = z
   );
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: { email: '' },
   validate: schemaResolver(schema),
 });
@@ -147,3 +159,7 @@ const form = useForm({
 // form.validate() returns a Promise
 await form.validate();
 ```
+
+Async schemas work with `validateInputOnChange`, `validateDebounce` and `form.isValidating`
+the same way as [async rules](/form/validation/#async-validation). A complete sign-up form
+with async refinements is available on the [examples page](/form/examples/ZodAsyncSchema).

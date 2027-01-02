@@ -1,18 +1,19 @@
-import { use, useEffect } from 'react';
 import { factory, Factory, getDefaultZIndex, useProps } from '../../core';
-import { ModalBaseCloseButtonProps, ModalBaseOverlayProps } from '../ModalBase';
+import { ManagedOverlayOutlet, ManagedOverlayOutletConfig } from '../../core/ManagedOverlay';
+import { DrawerStackContext, useOverlayStackEntry } from '../../core/OverlayStack';
 import { DrawerBody } from './DrawerBody';
-import { DrawerCloseButton } from './DrawerCloseButton';
+import { DrawerCloseButton, DrawerCloseButtonProps } from './DrawerCloseButton';
 import { DrawerContent } from './DrawerContent';
+import { DrawerFooter } from './DrawerFooter';
 import { DrawerHeader } from './DrawerHeader';
-import { DrawerOverlay } from './DrawerOverlay';
+import { DrawerOverlay, DrawerOverlayProps } from './DrawerOverlay';
 import {
   DrawerRoot,
   DrawerRootCssVariables,
   DrawerRootProps,
   DrawerRootStylesNames,
 } from './DrawerRoot';
-import { DrawerStack, DrawerStackContext } from './DrawerStack';
+import { DrawerStack } from './DrawerStack';
 import { DrawerTitle } from './DrawerTitle';
 import classes from './Drawer.module.css';
 
@@ -20,25 +21,25 @@ export type DrawerStylesNames = DrawerRootStylesNames;
 export type DrawerCssVariables = DrawerRootCssVariables;
 
 export interface DrawerProps extends DrawerRootProps {
-  /** Drawer title */
+  /** Drawer title @category appearance */
   title?: React.ReactNode;
 
-  /** If set, the overlay is displayed @default true */
+  /** If set, the overlay is displayed @default true @category appearance */
   withOverlay?: boolean;
 
   /** Props passed down to the `Overlay` component, can be used to configure opacity, `background-color`, styles and other properties */
-  overlayProps?: ModalBaseOverlayProps;
+  overlayProps?: DrawerOverlayProps;
 
-  /** Drawer content */
+  /** Drawer content @category appearance */
   children?: React.ReactNode;
 
-  /** If set, the close button is displayed @default true */
+  /** If set, the close button is displayed @default true @category appearance */
   withCloseButton?: boolean;
 
   /** Props passed down to the close button */
-  closeButtonProps?: ModalBaseCloseButtonProps;
+  closeButtonProps?: DrawerCloseButtonProps;
 
-  /** Id of the drawer in the `Drawer.Stack` */
+  /** Id of the drawer in the `Drawer.Stack`, generated automatically if not set */
   stackId?: string;
 }
 
@@ -53,9 +54,11 @@ export type DrawerFactory = Factory<{
     Content: typeof DrawerContent;
     Body: typeof DrawerBody;
     Header: typeof DrawerHeader;
+    Footer: typeof DrawerFooter;
     Title: typeof DrawerTitle;
     CloseButton: typeof DrawerCloseButton;
     Stack: typeof DrawerStack;
+    Outlet: typeof DrawerOutlet;
   };
 }>;
 
@@ -72,6 +75,21 @@ const defaultProps = {
   withCloseButton: true,
 } satisfies Partial<DrawerProps>;
 
+export const drawerOutletConfig: ManagedOverlayOutletConfig = {
+  storeKey: 'drawer',
+  name: 'Drawer',
+  get component() {
+    return Drawer;
+  },
+  stackContext: DrawerStackContext,
+};
+
+export function DrawerOutlet() {
+  return <ManagedOverlayOutlet config={drawerOutletConfig} />;
+}
+
+DrawerOutlet.displayName = '@mantine/core/DrawerOutlet';
+
 export const Drawer = factory<DrawerFactory>((_props) => {
   const {
     title,
@@ -81,49 +99,38 @@ export const Drawer = factory<DrawerFactory>((_props) => {
     closeButtonProps,
     children,
     opened,
+    onClose,
+    closeOnEscape,
     stackId,
     zIndex,
+    onExitTransitionEnd,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    'aria-describedby': ariaDescribedBy,
     ...others
   } = useProps('Drawer', defaultProps, _props);
 
-  const ctx = use(DrawerStackContext);
   const hasHeader = !!title || withCloseButton;
-  const stackProps =
-    ctx && stackId
-      ? {
-          closeOnEscape: ctx.currentId === stackId,
-          trapFocus: ctx.currentId === stackId,
-          zIndex: ctx.getZIndex(stackId),
-          __handledEscapeEvents: ctx.handledEscapeEvents,
-        }
-      : {};
-
-  const overlayVisible =
-    withOverlay === false ? false : stackId && ctx ? ctx.currentId === stackId : opened;
-
-  useEffect(() => {
-    if (ctx && stackId) {
-      opened
-        ? ctx.addModal(stackId, zIndex ?? getDefaultZIndex('modal'))
-        : ctx.removeModal(stackId);
-    }
-  }, [opened, stackId, zIndex]);
+  const stackEntry = useOverlayStackEntry(DrawerStackContext, {
+    stackId,
+    opened,
+    onClose,
+    zIndex,
+    closeOnEscape,
+    withOverlay,
+    onExitTransitionEnd,
+  });
 
   return (
-    <DrawerRoot
-      opened={opened}
-      zIndex={ctx && stackId ? ctx.getZIndex(stackId) : zIndex}
-      {...others}
-      {...stackProps}
-    >
-      {withOverlay && (
-        <DrawerOverlay
-          visible={overlayVisible}
-          transitionProps={ctx && stackId ? { duration: 0 } : undefined}
-          {...overlayProps}
-        />
-      )}
-      <DrawerContent __hidden={ctx && stackId && opened ? stackId !== ctx.currentId : false}>
+    <DrawerRoot opened={opened} onClose={onClose} {...others} {...stackEntry.rootProps}>
+      {withOverlay && <DrawerOverlay {...stackEntry.overlayProps} {...overlayProps} />}
+      <DrawerContent
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        aria-describedby={ariaDescribedBy}
+        {...stackEntry.contentProps}
+        __onDragProgress={stackEntry.reportDrag}
+      >
         {hasHeader && (
           <DrawerHeader>
             {title && <DrawerTitle>{title}</DrawerTitle>}
@@ -144,6 +151,8 @@ Drawer.Overlay = DrawerOverlay;
 Drawer.Content = DrawerContent;
 Drawer.Body = DrawerBody;
 Drawer.Header = DrawerHeader;
+Drawer.Footer = DrawerFooter;
 Drawer.Title = DrawerTitle;
 Drawer.CloseButton = DrawerCloseButton;
 Drawer.Stack = DrawerStack;
+Drawer.Outlet = DrawerOutlet;

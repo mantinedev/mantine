@@ -29,7 +29,8 @@ If you want `ActionIcon` to have the same size as Mantine inputs, use the `size=
 
 To make `ActionIcon` disabled, set the `disabled` prop. This will prevent any interactions with the button
 and add disabled styles. If you want the button to just look disabled but still be interactive,
-set the `data-disabled` prop instead. Note that disabled styles are the same for all variants.
+set the `data-disabled` prop instead. Disabled `ActionIcon` keeps the colors of its variant and
+is rendered with reduced opacity, which is controlled by [theme.disabledOpacity](/theming/theme-object/#disabledopacity).
 
 <Demo data={ActionIconDemos.disabled} />
 
@@ -43,27 +44,21 @@ rendered as a link, set the `data-disabled` attribute instead and prevent defaul
 
 ## Customize disabled styles
 
+By default, disabled styles only reduce `ActionIcon` opacity to the value of
+`--mantine-disabled-opacity` CSS variable (set by [theme.disabledOpacity](/theming/theme-object/#disabledopacity)).
+To change opacity of all disabled components, set `theme.disabledOpacity` or override the variable.
+Custom disabled colors are combined with this opacity – set `opacity: 1` in your styles if
+you want to use your colors as is.
+
 To customize disabled styles, it is recommended to use both `&:disabled` and `&[data-disabled]`
 selectors:
 
 - `&:disabled` is used to style the button when the `disabled` prop is set and
   also when the button is disabled by the parent component (for example, when the `disabled` prop is set on a
   `<fieldset />` element which contains `ActionIcon`).
-- `&[data-disabled]` is used to style the button when it is not actually disabled but should look like
-  it is (for example, `data-disabled` should be used if you need to use [Tooltip](/core/tooltip) with a disabled `ActionIcon`
-  or when `ActionIcon` is used as a link)
+- `&[data-disabled]` styles an `ActionIcon` that should look disabled, for example when rendered as a link.
 
 <Demo data={ActionIconDemos.disabledStyles} />
-
-## Disabled button with Tooltip
-
-The `onMouseLeave` event [is not triggered](https://github.com/facebook/react/issues/18753) when `ActionIcon` is disabled, so if you need to use
-[Tooltip](/core/tooltip) with a disabled `ActionIcon`, you need to set the `data-disabled` prop on `ActionIcon`
-instead of `disabled`. Note that it is also required to change the `onClick` event handler to
-`(event) => event.preventDefault()` as `ActionIcon` is not actually disabled and will still trigger
-the `onClick` event.
-
-<Demo data={ActionIconDemos.disabledTooltip} />
 
 ## Loading state
 
@@ -93,10 +88,6 @@ You can customize colors for `ActionIcon` and other components variants by addin
 [variantColorResolver](/theming/colors#colors-variant-resolver) to your theme.
 
 <Demo data={ActionIconDemos.variantColorsResolver} />
-
-<AutoContrast component="ActionIcon" />
-
-<Demo data={ActionIconDemos.autoContrast} />
 
 ## Add custom sizes
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { fireEvent } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { DirectionProvider } from '../../core';
 import { Tabs, TabsProps, TabsStylesNames } from './Tabs';
@@ -43,6 +44,29 @@ const getTab = (value: TabValue) => {
 };
 
 const clickTab = (value: TabValue) => userEvent.click(getTab(value));
+
+function renderDisabledLink() {
+  const onClick = jest.fn();
+  const onChange = jest.fn();
+  render(
+    <Tabs defaultValue="overview" onChange={onChange}>
+      <Tabs.List>
+        <Tabs.Tab value="overview">Overview</Tabs.Tab>
+        <Tabs.Tab value="reports">Reports</Tabs.Tab>
+        <Tabs.Tab
+          value="restricted"
+          disabled
+          onClick={onClick}
+          renderRoot={(props) => <a href="#restricted" {...props} />}
+        >
+          Restricted
+        </Tabs.Tab>
+      </Tabs.List>
+    </Tabs>
+  );
+
+  return { onClick, onChange };
+}
 
 describe('@mantine/core/Tabs', () => {
   tests.axe([<Tabs {...defaultProps} defaultValue="tab-1" key="1" />]);
@@ -154,6 +178,35 @@ describe('@mantine/core/Tabs', () => {
     expectActiveTab('tab-2');
   });
 
+  it('does not activate the current tab when an arrow cannot move past a boundary', async () => {
+    const onChange = jest.fn();
+    render(
+      <Tabs
+        {...defaultProps}
+        defaultValue="tab-1"
+        orientation="vertical"
+        loop={false}
+        allowTabDeactivation
+        onChange={onChange}
+      />
+    );
+
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(getTab('tab-1')).toHaveFocus();
+    expectActiveTab('tab-1');
+    expect(onChange).not.toHaveBeenCalled();
+
+    await userEvent.keyboard('{End}{ArrowDown}');
+    expect(getTab('tab-3')).toHaveFocus();
+    expectActiveTab('tab-3');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard('[Space]');
+    expectActiveTab(null);
+    await userEvent.tab({ shift: true });
+    expect(getTab('tab-2')).toHaveFocus();
+  });
+
   it('handles arrow events correctly (activateTabWithKeyboard = false)', async () => {
     render(<Tabs {...defaultProps} defaultValue="tab-2" activateTabWithKeyboard={false} />);
 
@@ -162,6 +215,70 @@ describe('@mantine/core/Tabs', () => {
 
     await userEvent.type(getTab('tab-2'), '{arrowleft}');
     expectActiveTab('tab-2');
+  });
+
+  it.each(['Home', 'End'])('exits manual tabs in one step after %s', async (key) => {
+    const onChange = jest.fn();
+    const reverse = key === 'End';
+    render(
+      <>
+        <button type="button">Before</button>
+        <Tabs
+          {...defaultProps}
+          defaultValue="tab-2"
+          activateTabWithKeyboard={false}
+          onChange={onChange}
+        />
+      </>
+    );
+
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(getTab('tab-2')).toHaveFocus();
+    await userEvent.keyboard(`{${key}}`);
+    expect(getTab(reverse ? 'tab-3' : 'tab-1')).toHaveFocus();
+    expectActiveTab('tab-2');
+
+    await userEvent.tab({ shift: reverse });
+    expect(reverse ? screen.getByText('Before') : screen.getByRole('tabpanel')).toHaveFocus();
+    await userEvent.tab({ shift: !reverse });
+    expect(getTab('tab-2')).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps explicit tabIndex and restores the latest controlled selection on re-entry', async () => {
+    const tabs = (value: string) => (
+      <Tabs value={value} activateTabWithKeyboard={false}>
+        <Tabs.List>
+          <Tabs.Tab value="notes" tabIndex={-1}>
+            Notes
+          </Tabs.Tab>
+          <Tabs.Tab value="reports">Reports</Tabs.Tab>
+          <Tabs.Tab value="tasks">Tasks</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="tasks">
+          <Tabs defaultValue="tasks" activateTabWithKeyboard={false}>
+            <Tabs.List>
+              <Tabs.Tab value="tasks">Current tasks</Tabs.Tab>
+              <Tabs.Tab value="notes">Task notes</Tabs.Tab>
+            </Tabs.List>
+          </Tabs>
+        </Tabs.Panel>
+      </Tabs>
+    );
+    const { rerender } = render(tabs('reports'));
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowLeft}');
+    rerender(tabs('tasks'));
+
+    const notes = screen.getByRole('tab', { name: 'Notes' });
+    expect(notes).toHaveFocus();
+    expect(notes).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('tab', { name: 'Current tasks' })).toHaveAttribute('tabindex', '0');
+    await userEvent.tab();
+    expect(screen.getByRole('tabpanel')).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('tab', { name: 'Tasks', selected: true })).toHaveFocus();
   });
 
   it('handles arrow events correctly (disabled tab)', async () => {
@@ -186,6 +303,68 @@ describe('@mantine/core/Tabs', () => {
 
     await userEvent.type(getTab('tab-3'), '{arrowleft}');
     expectActiveTab('tab-1');
+  });
+
+  it('prevents direct activation and navigation on a disabled tab link', () => {
+    const { onClick, onChange } = renderDisabledLink();
+    const link = screen.getByRole('tab', { name: 'Restricted' });
+    expect(fireEvent.click(link, { detail: 0 })).toBe(false);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Overview');
+  });
+
+  it('activates manual tab links and buttons once on Space and respects cancellation', async () => {
+    const onChange = jest.fn();
+    const onClick = jest.fn((event: React.MouseEvent) => event.preventDefault());
+    const onKeyDown = jest.fn().mockImplementationOnce((event: React.KeyboardEvent) => {
+      event.preventDefault();
+    });
+    render(
+      <Tabs defaultValue="overview" activateTabWithKeyboard={false} onChange={onChange}>
+        <Tabs.List>
+          <Tabs.Tab value="overview">Overview</Tabs.Tab>
+          <Tabs.Tab
+            value="reports"
+            renderRoot={(props) => <a href="#reports" {...props} />}
+            onClick={onClick}
+            onKeyDown={onKeyDown}
+          >
+            Reports
+          </Tabs.Tab>
+        </Tabs.List>
+      </Tabs>
+    );
+
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}[Space]');
+    const link = screen.getByRole('tab', { name: 'Reports' });
+    expect(link).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onClick).not.toHaveBeenCalled();
+
+    await userEvent.keyboard('[Space]');
+    expect(link).toHaveAttribute('aria-selected', 'true');
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith('reports');
+    await userEvent.keyboard('{ArrowLeft}[Space]');
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith('overview');
+  });
+
+  it('skips disabled tab links on End and when wrapping with arrows', async () => {
+    const { onChange } = renderDisabledLink();
+
+    await userEvent.tab();
+    await userEvent.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Reports', selected: true })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Overview', selected: true })).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'Reports', selected: true })).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalledWith('restricted');
   });
 
   it('handles Home and End keys correctly', async () => {
@@ -233,11 +412,6 @@ describe('@mantine/core/Tabs', () => {
     expectActiveTab(null);
   });
 
-  it('allows to set root element id', () => {
-    const view = render(<Tabs {...defaultProps} defaultValue="tab-1" id="test-id" />);
-    expect(view.container.querySelector('#test-id')).toBeInTheDocument();
-  });
-
   it('handles tab key correctly (with selected tab)', async () => {
     render(<Tabs {...defaultProps} defaultValue="tab-2" />);
     expect(document.body).toHaveFocus();
@@ -246,7 +420,50 @@ describe('@mantine/core/Tabs', () => {
     expect(getTab('tab-2')).toHaveFocus();
 
     await userEvent.tab();
+    expect(screen.getByRole('tabpanel')).toHaveFocus();
+
+    await userEvent.tab();
     expect(document.body).toHaveFocus();
+  });
+
+  it.each(['removed', 'disabled'])('keeps an entry when the selection is %s', async (change) => {
+    const onChange = jest.fn();
+    const tabs = (updated: boolean) => (
+      <>
+        <button type="button">Before</button>
+        <Tabs value="notes" onChange={onChange}>
+          <Tabs.List>
+            <Tabs.Tab value="archive" tabIndex={-1}>
+              Archive
+            </Tabs.Tab>
+            {(!updated || change === 'disabled') && (
+              <Tabs.Tab value="notes" disabled={updated}>
+                Notes
+              </Tabs.Tab>
+            )}
+            <Tabs.Tab value="tasks">Tasks</Tabs.Tab>
+            <Tabs.Tab value="files">Files</Tabs.Tab>
+          </Tabs.List>
+        </Tabs>
+        <button type="button">After</button>
+      </>
+    );
+    const { rerender } = render(tabs(false));
+    await userEvent.tab();
+    rerender(tabs(true));
+    expect(screen.getByText('Before')).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('tab', { name: 'Tasks', selected: false })).toHaveFocus();
+    expect(screen.queryAllByRole('tab', { selected: true })).toHaveLength(
+      change === 'disabled' ? 1 : 0
+    );
+
+    await userEvent.tab();
+    expect(screen.getByText('After')).toHaveFocus();
+    rerender(tabs(false));
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('tab', { name: 'Notes', selected: true })).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('handles tab key correctly (without selected tab)', async () => {
@@ -273,10 +490,75 @@ describe('@mantine/core/Tabs', () => {
     expect(container.querySelectorAll('.mantine-Tabs-panel')[1].textContent).toBe('');
   });
 
+  it('keeps inactive panels in the DOM hidden with display: none when keepMountedMode="display-none"', () => {
+    render(<Tabs {...defaultProps} keepMountedMode="display-none" defaultValue="tab-1" />);
+    expect(screen.getByText('tab-2 panel')).toBeInTheDocument();
+    expectActiveTab('tab-1');
+  });
+
+  it('keeps Tabs.Panel content mounted when panel keepMounted overrides parent keepMounted={false}', async () => {
+    render(
+      <Tabs keepMounted={false} defaultValue="tab-1">
+        <Tabs.List aria-label="test-tabs">
+          <Tabs.Tab value="tab-1">tab-1</Tabs.Tab>
+          <Tabs.Tab value="tab-2">tab-2</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="tab-1">tab-1 panel</Tabs.Panel>
+        <Tabs.Panel value="tab-2" keepMounted>
+          tab-2 panel
+        </Tabs.Panel>
+      </Tabs>
+    );
+
+    expect(screen.getByText('tab-2 panel')).toHaveStyle({ display: 'none' });
+
+    await userEvent.click(screen.getAllByRole('tab')[1]);
+    expect(screen.queryByText('tab-1 panel')).not.toBeInTheDocument();
+    expect(screen.getByText('tab-2 panel')).not.toHaveStyle({ display: 'none' });
+  });
+
+  it('makes panels focusable by default and allows overriding tabIndex', () => {
+    const { rerender } = render(
+      <Tabs defaultValue="tab-1">
+        <Tabs.Panel value="tab-1">tab-1 panel</Tabs.Panel>
+      </Tabs>
+    );
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('tabindex', '0');
+
+    rerender(
+      <Tabs defaultValue="tab-1">
+        <Tabs.Panel value="tab-1" tabIndex={-1}>
+          tab-1 panel
+        </Tabs.Panel>
+      </Tabs>
+    );
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('tabindex', '-1');
+  });
+
   it('exposes TabsList, TabsTab and TabsPanel component with as static properties', () => {
     expect(Tabs.Tab).toBe(TabsTab);
     expect(Tabs.List).toBe(TabsList);
     expect(Tabs.Panel).toBe(TabsPanel);
+  });
+
+  it('names the correct panel for spaced values and literal escape sequences', async () => {
+    render(
+      <Tabs id="trip" defaultValue="Travel plans">
+        <Tabs.List>
+          <Tabs.Tab value="Travel plans">Plans</Tabs.Tab>
+          <Tabs.Tab value="Travel%20plans">Encoded</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="Travel plans">Trip details</Tabs.Panel>
+        <Tabs.Panel value="Travel%20plans">Other details</Tabs.Panel>
+      </Tabs>
+    );
+
+    await userEvent.tab();
+    expect(screen.getByRole('tabpanel', { name: 'Plans' })).toHaveTextContent('Trip details');
+    await userEvent.keyboard('{ArrowRight}');
+    const panel = screen.getByRole('tabpanel', { name: 'Encoded' });
+    expect(panel).toHaveTextContent('Other details');
+    expect(screen.getByRole('tab', { selected: true })).toHaveAttribute('aria-controls', panel.id);
   });
 
   it('sets aria-controls to the matching panel id on the initial render', () => {

@@ -15,6 +15,30 @@ include any logic for date selection:
 
 <Demo data={CalendarDemos.usage} />
 
+## Controlling with useCalendar
+
+Use `useCalendar` as a [controller](/guides/controllers) to change the displayed date and level:
+
+<Demo data={CalendarDemos.controller} />
+
+`next()` and `previous()` follow the displayed level. To move by a specific unit, use methods like `nextMonth()`:
+
+```ts
+import type { CalendarController } from '@mantine/dates';
+
+function navigateCalendar(controller: CalendarController) {
+  controller.setDate('2024-06-15');
+  controller.setLevel('year');
+
+  controller.next();
+  controller.getDisplayedDate(); // '2025-06-15'
+
+  controller.nextMonth();
+  controller.getDisplayedDate(); // '2025-07-15'
+  controller.getDisplayedLevel(); // 'year'
+}
+```
+
 ## Custom date pickers
 
 Use `Calendar` as a base for custom date pickers. For example, you can create a date picker

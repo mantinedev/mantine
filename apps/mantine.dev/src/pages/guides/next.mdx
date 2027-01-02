@@ -1,3 +1,4 @@
+import AgentsSetupContent from '@/components/AgentsSetup/AgentsSetupContent.mdx';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -5,35 +6,50 @@ export default Layout(MDX_DATA.NextJs);
 
 # Usage with Next.js
 
+## Get started with agents
+
+<AgentsSetupContent framework="next" />
+
 <GetTemplates type="next" />
 
 ## Generate new application
 
-Follow the [create-next-app](https://nextjs.org/docs/pages/api-reference/create-next-app) guide to
-create a new Next.js application:
+The recommended Next.js defaults include Tailwind CSS. Add `--no-tailwind` if you do not plan to use it.
+
+Use [create-next-app](https://nextjs.org/docs/app/api-reference/cli/create-next-app)
+to create a TypeScript application with the App Router:
 
 <NpmScript
-  yarnScript="yarn create next-app --typescript"
-  npmScript="npx create-next-app@latest --typescript"
+  yarnScript="yarn create next-app --typescript --app"
+  npmScript="npx create-next-app@latest --typescript --app"
+  pnpmScript="pnpm create next-app@latest --typescript --app"
 />
 
 ## Installation
 
 <PackagesInstallation />
 
+Import `@mantine/core/styles.css` first, followed by styles from other Mantine packages that export them.
+Keep your [application styles](/styles/mantine-styles/#styles-import-order) last.
+
+If you use Tailwind CSS, keep its configuration and the Tailwind import in `globals.css`.
+Remove the starter's background and text color rules so they do not override Mantine's color scheme.
+
 ## PostCSS setup
 
-Install PostCSS plugins and [postcss-preset-mantine](/styles/postcss-preset):
+The [Mantine PostCSS preset](/styles/postcss-preset) is optional.
+Install it to use the CSS functions and mixins in Mantine demos:
 
 <InstallScript
   packages="postcss postcss-preset-mantine postcss-simple-vars"
   dev
 />
 
-Create a `postcss.config.cjs` file at the root of your application with the following content:
+If you already use PostCSS, add the two plugins below to your existing `plugins` object.
+Otherwise, create `postcss.config.mjs` at the root of your application:
 
 ```js
-module.exports = {
+export default {
   plugins: {
     'postcss-preset-mantine': {},
     'postcss-simple-vars': {
@@ -49,81 +65,18 @@ module.exports = {
 };
 ```
 
-## Setup with pages router
+## Setup with App Router
 
-Add styles imports and [MantineProvider](/theming/mantine-provider) to the `pages/_app.tsx` file:
+The root layout can remain a Server Component.
+Add [MantineProvider](/theming/mantine-provider), `ColorSchemeScript` and `mantineHtmlProps` to `app/layout.tsx`:
 
 ```tsx
-// Import styles of packages that you've installed.
-// All packages except `@mantine/hooks` require styles imports
 import '@mantine/core/styles.css';
-
-import type { AppProps } from 'next/app';
-import { createTheme, MantineProvider } from '@mantine/core';
-
-const theme = createTheme({
-  /** Put your mantine theme override here */
-});
-
-export default function App({ Component, pageProps }: AppProps) {
-  return (
-    <MantineProvider theme={theme}>
-      <Component {...pageProps} />
-    </MantineProvider>
-  );
-}
-```
-
-Create a `pages/_document.tsx` file with the [ColorSchemeScript](/theming/color-schemes) component.
-Note that it's required even if you use only one color scheme in your application.
-
-```tsx
-import { Head, Html, Main, NextScript } from 'next/document';
-import { ColorSchemeScript, mantineHtmlProps } from '@mantine/core';
-
-export default function Document() {
-  return (
-    <Html lang="en" {...mantineHtmlProps}>
-      <Head>
-        <ColorSchemeScript defaultColorScheme="auto" />
-      </Head>
-      <body>
-        <Main />
-        <NextScript />
-      </body>
-    </Html>
-  );
-}
-```
-
-All set! Start the development server:
-
-```bash
-npm run dev
-```
-
-## Setup with app router
-
-Add [MantineProvider](/theming/mantine-provider), [ColorSchemeScript](/theming/color-schemes)
-and styles imports to the `app/layout.tsx` file:
-
-```tsx
-// Import styles of packages that you've installed.
-// All packages except `@mantine/hooks` require styles imports
-import '@mantine/core/styles.css';
+import './globals.css';
 
 import { ColorSchemeScript, MantineProvider, mantineHtmlProps } from '@mantine/core';
 
-export const metadata = {
-  title: 'My Mantine app',
-  description: 'I have followed setup instructions carefully',
-};
-
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" {...mantineHtmlProps}>
       <head>
@@ -137,24 +90,84 @@ export default function RootLayout({
 }
 ```
 
-All set! Start the development server:
+## Setup with Pages Router
+
+Import styles and wrap your pages with [MantineProvider](/theming/mantine-provider) in `pages/_app.tsx`:
+
+```tsx
+import '@mantine/core/styles.css';
+import '../styles/globals.css';
+
+import type { AppProps } from 'next/app';
+import { MantineProvider } from '@mantine/core';
+
+export default function App({ Component, pageProps }: AppProps) {
+  return (
+    <MantineProvider>
+      <Component {...pageProps} />
+    </MantineProvider>
+  );
+}
+```
+
+Add [ColorSchemeScript](/theming/color-schemes) and `mantineHtmlProps` to `pages/_document.tsx`:
+
+```tsx
+import { Head, Html, Main, NextScript } from 'next/document';
+import { ColorSchemeScript, mantineHtmlProps } from '@mantine/core';
+
+export default function Document() {
+  return (
+    <Html lang="en" {...mantineHtmlProps}>
+      <Head>
+        <ColorSchemeScript />
+      </Head>
+      <body>
+        <Main />
+        <NextScript />
+      </body>
+    </Html>
+  );
+}
+```
+
+## App + Pages Router together
+
+If you use both routers, follow both setups. Configure `app/layout.tsx`, `pages/_app.tsx` and `pages/_document.tsx`.
+
+## Color scheme
+
+Use the same `defaultColorScheme` on `ColorSchemeScript` and `MantineProvider` to avoid a flash on page load.
+Both default to `light`. Set both to `auto` to follow the system color scheme.
+
+## Start the development server
+
+Run the following command from the root of your application:
 
 ```bash
 npm run dev
 ```
 
-## app + pages router together
+## Server Components
 
-If you use both app and pages router in one application, you need to setup both `pages/_app.tsx`
-and `app/layout.tsx` files as described above.
+Mantine components are Client Components. You can import and render them directly in a Server Component.
+Next.js renders them on the server for the initial page load and hydrates them in the browser.
+
+Put Mantine hooks, event handlers and render props in a separate file with `'use client'` at the top.
+This lets your page or layout remain a Server Component.
 
 ## Next.js Link with polymorphic components
 
+In the App Router, pass `Link` to the `component` prop inside a Client Component.
+Export the button from its own file so you can use it in a Server Component:
+
 ```tsx
+'use client';
+
 import Link from 'next/link';
 import { Button } from '@mantine/core';
 
-function Demo() {
+export function LinkButton() {
   return (
     <Button component={Link} href="/hello">
       Next link button
@@ -163,83 +176,57 @@ function Demo() {
 }
 ```
 
-## Server components
+## Compound components in Server Components
 
-All Mantine components require context to support [default props](/theming/default-props)
-and [Styles API](/styles/styles-api). Mantine components cannot be used as server components.
-This means that components will render both on the server and client.
-
-Entry points of all `@mantine/*` packages (`index.js` files) have the `'use client';` directive at the
-top of the file – you don't need to add `'use client';` to your pages/layouts/components.
-
-## Compound components in server components
-
-Some components like [Popover](/core/popover) have associated compound components (`Component.XXX`),
-where `XXX` is a compound component name. Compound components cannot be used in server components.
-Instead, use the `ComponentXXX` syntax or add the `'use client';` directive to the top of the file.
-
-Example that won't work in server components:
+Dot notation such as `Tabs.List` or `Popover.Target` requires a Client Component.
+In a Server Component, import each part by name instead.
+For example, use `PopoverTarget` and `PopoverDropdown` with [Popover](/core/popover):
 
 ```tsx
-import { Popover } from '@mantine/core';
+import { Popover, PopoverDropdown, PopoverTarget } from '@mantine/core';
 
-// This will throw an error
 export default function Page() {
   return (
     <Popover>
-      <Popover.Target>Target</Popover.Target>
-      <Popover.Dropdown>Dropdown</Popover.Dropdown>
-    </Popover>
-  );
-}
-```
-
-Example with `'use client';` directive:
-
-```tsx
-'use client';
-
-import { Popover } from '@mantine/core';
-
-// No error
-export default function Page() {
-  return (
-    <Popover>
-      <Popover.Target>Target</Popover.Target>
-      <Popover.Dropdown>Dropdown</Popover.Dropdown>
-    </Popover>
-  );
-}
-```
-
-Example with `ComponentXXX` syntax:
-
-```tsx
-import {
-  Popover,
-  PopoverDropdown,
-  PopoverTarget,
-} from '@mantine/core';
-
-// No error
-export default function Page() {
-  return (
-    <Popover>
-      <PopoverTarget>Trigger</PopoverTarget>
+      <PopoverTarget>
+        <button type="button">Toggle popover</button>
+      </PopoverTarget>
       <PopoverDropdown>Dropdown</PopoverDropdown>
     </Popover>
   );
 }
 ```
 
-## app router tree shaking
-
-To enable tree shaking with app router, enable the experimental `optimizePackageImports` feature in
-your `next.config.mjs`:
+In a Client Component, you can use dot notation:
 
 ```tsx
+'use client';
+
+import { Popover } from '@mantine/core';
+
+export function Demo() {
+  return (
+    <Popover>
+      <Popover.Target>
+        <button type="button">Toggle popover</button>
+      </Popover.Target>
+      <Popover.Dropdown>Dropdown</Popover.Dropdown>
+    </Popover>
+  );
+}
+```
+
+## App Router tree shaking
+
+[Turbopack](https://nextjs.org/docs/app/api-reference/turbopack) is the default bundler starting with Next.js 16.
+It removes unused Mantine components and hooks from production JavaScript bundles without extra configuration.
+
+If you build with Webpack, enable the experimental [package import optimization](https://nextjs.org/docs/app/api-reference/config/next-config-js/optimizePackageImports)
+to exclude unused Mantine components and hooks.
+In `next.config.ts` or `next.config.mjs`, add these packages to `experimental.optimizePackageImports` alongside any existing entries:
+
+```js
 export default {
-  // ...other configuration
   experimental: {
     optimizePackageImports: ['@mantine/core', '@mantine/hooks'],
   },
@@ -248,6 +235,5 @@ export default {
 
 ## Troubleshooting
 
-If you have any issues with Mantine in your Next.js application, please check the
-[Help Center article](https://help.mantine.dev/q/server-components) that covers
-the most common issues with app router and server components.
+See the [Help Center article](https://help.mantine.dev/q/server-components)
+for common errors when using Mantine with Server Components.

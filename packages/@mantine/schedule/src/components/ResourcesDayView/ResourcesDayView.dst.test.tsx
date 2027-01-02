@@ -1,5 +1,5 @@
 /**
- * @jest-environment ./jest.timezone-environment.ts
+ * @jest-environment <rootDir>/jest.timezone-environment.ts
  * @timezone Europe/Helsinki
  */
 import { render, screen } from '@mantine-tests/core';

@@ -68,9 +68,9 @@ export const Demo_initialFocus = {
   render: renderDemo(demos.initialFocus),
 };
 
-export const Demo_fullScreenMobile = {
-  name: '⭐ Demo: fullScreenMobile',
-  render: renderDemo(demos.fullScreenMobile),
+export const Demo_fullScreenBelow = {
+  name: '⭐ Demo: fullScreenBelow',
+  render: renderDemo(demos.fullScreenBelow),
 };
 
 export const Demo_closeIcon = {
@@ -88,7 +88,57 @@ export const Demo_stack = {
   render: renderDemo(demos.stack),
 };
 
+export const Demo_stackSizes = {
+  name: '⭐ Demo: stackSizes',
+  render: renderDemo(demos.stackSizes),
+};
+
 export const Demo_transitionEnd = {
   name: '⭐ Demo: transitionEnd',
   render: renderDemo(demos.transitionEnd),
+};
+
+export const Demo_footer = {
+  name: '⭐ Demo: footer',
+  render: renderDemo(demos.footer),
+};
+
+export const Demo_stickySections = {
+  name: '⭐ Demo: stickySections',
+  render: renderDemo(demos.stickySections),
+};
+
+export const Demo_overlayStack = {
+  name: '⭐ Demo: overlayStack',
+  render: renderDemo(demos.overlayStack),
+};
+
+export const Demo_useModalHook = {
+  name: '⭐ Demo: useModalHook',
+  render: renderDemo(demos.useModalHook),
+};
+
+export const Demo_useModalOverrides = {
+  name: '⭐ Demo: useModalOverrides',
+  render: renderDemo(demos.useModalOverrides),
+};
+
+export const Demo_useModalTable = {
+  name: '⭐ Demo: useModalTable',
+  render: renderDemo(demos.useModalTable),
+};
+
+export const Demo_useModalConfirm = {
+  name: '⭐ Demo: useModalConfirm',
+  render: renderDemo(demos.useModalConfirm),
+};
+
+export const Demo_useModalShared = {
+  name: '⭐ Demo: useModalShared',
+  render: renderDemo(demos.useModalShared),
+};
+
+export const Demo_closeGuard = {
+  name: '⭐ Demo: closeGuard',
+  render: renderDemo(demos.closeGuard),
 };

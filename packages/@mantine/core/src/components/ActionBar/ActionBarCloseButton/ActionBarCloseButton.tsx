@@ -1,5 +1,5 @@
-import { type ClassNames, factory, Factory, type Styles, useProps } from '../../../core';
-import { CloseButton, type CloseButtonProps } from '../../CloseButton';
+import { ClassNames, factory, Factory, Styles, useProps } from '../../../core';
+import { CloseButton, CloseButtonProps } from '../../CloseButton';
 import { useActionBarContext } from '../ActionBar.context';
 import classes from '../ActionBar.module.css';
 
@@ -25,7 +25,9 @@ export type ActionBarCloseButtonFactory = Factory<{
   compound: true;
 }>;
 
-const defaultProps: Partial<ActionBarCloseButtonProps> = {};
+const defaultProps = {
+  __defaultLabel: 'Close',
+} satisfies Partial<ActionBarCloseButtonProps>;
 
 export const ActionBarCloseButton = factory<ActionBarCloseButtonFactory>((_props) => {
   const props = useProps('ActionBarCloseButton', defaultProps, _props);

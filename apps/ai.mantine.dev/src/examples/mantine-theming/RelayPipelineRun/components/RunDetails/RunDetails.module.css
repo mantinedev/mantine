@@ -1,0 +1,39 @@
+.root {
+  min-width: 0;
+}
+
+.value {
+  color: var(--mantine-color-bright);
+}
+
+.caches {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cache {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.7;
+
+  & > svg {
+    flex-shrink: 0;
+  }
+}
+
+.cacheName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cacheSize {
+  white-space: nowrap;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}

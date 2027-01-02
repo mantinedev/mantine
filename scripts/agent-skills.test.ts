@@ -56,6 +56,111 @@ describeSkills('agent skills', () => {
     expect(() => run(checkIssue, '12', body)).not.toThrow();
   });
 
+  describe('parallel review', () => {
+    const script = path.resolve('.agents/skills/parallel-review/scripts/review.py');
+    const review = (...args: string[]) => run('python3', '-B', script, ...args);
+    const page = 'apps/mantine.dev/src/pages/core/button.mdx';
+    const demo = 'packages/@docs/demos/src/demos/core/Button/Button.demo.basic.tsx';
+
+    beforeEach(() => {
+      run('git', 'init');
+      run('git', 'config', 'user.name', 'Fixture');
+      run('git', 'config', 'user.email', 'fixture@example.invalid');
+      run('git', 'config', 'mantine.parallelReview', 'true');
+      fs.appendFileSync(path.join(cwd, '.git/info/exclude'), '\n/codex\n/opencode\n');
+      fs.writeFileSync(
+        path.join(cwd, 'codex'),
+        `#!/bin/sh
+case "$*" in
+  "debug models") echo '{"models":[{"slug":"gpt-6-astra","visibility":"list"}]}' ;;
+  *--uncommitted*) echo "Whole checkout" ;;
+  *" -") cat ;;
+  *) exit 1 ;;
+esac`,
+        { mode: 0o755 }
+      );
+      fs.writeFileSync(
+        path.join(cwd, 'opencode'),
+        `#!/bin/sh
+if [ "$1" = models ]; then
+  touch .git/discovered
+  echo github-copilot/claude-sonnet-5
+  echo opencode-go/kimi-k3-pro
+  echo opencode-go/deepseek-v4-flash
+else
+  cat
+  echo
+  echo REVIEW_COMPLETE
+fi`,
+        { mode: 0o755 }
+      );
+      fs.mkdirSync(path.dirname(path.join(cwd, page)), { recursive: true });
+      fs.writeFileSync(path.join(cwd, page), 'Staged page\n');
+      run('git', 'add', page);
+      fs.appendFileSync(path.join(cwd, page), 'Unstaged update\n');
+      fs.mkdirSync(path.dirname(path.join(cwd, demo)), { recursive: true });
+      fs.writeFileSync(path.join(cwd, demo), 'New demo\n');
+    });
+
+    it('reviews an isolated docs checkout once with Astra', () => {
+      const result = review();
+      expect(result).toContain('## gpt-6-astra');
+      expect(result.match(/Whole checkout/g)).toHaveLength(1);
+      expect(fs.existsSync(path.join(cwd, '.git/discovered'))).toBe(false);
+    });
+
+    it('sends only task docs to Astra without discovering secondary models', () => {
+      fs.writeFileSync(path.join(cwd, 'other.ts'), 'Unrelated');
+      const result = review('--', page, demo);
+      expect(result.match(/^## /gm)).toHaveLength(1);
+      expect(result).toContain('+Staged page');
+      expect(result).toContain('+Unstaged update');
+      expect(result).toContain('New demo');
+      expect(result).not.toContain('Unrelated');
+      expect(fs.existsSync(path.join(cwd, '.git/discovered'))).toBe(false);
+    });
+
+    it('sends a mixed task to all four reviewers without expanding literal paths', () => {
+      fs.writeFileSync(path.join(cwd, '[id].ts'), 'Task implementation\n');
+      fs.writeFileSync(path.join(cwd, 'i.ts'), 'Unrelated\n');
+      run('git', 'add', '--all');
+      const result = review('--', page, '[id].ts');
+      expect(result.match(/\+Task implementation/g)).toHaveLength(4);
+      expect(result.match(/\+Unstaged update/g)).toHaveLength(4);
+      expect(result).not.toMatch(/Unrelated|New demo|Whole checkout/);
+    });
+
+    it('rejects empty or stale scopes instead of reviewing the entire checkout', () => {
+      expect(() => review('--')).toThrow('Expected task files');
+      expect(() => review('--', page, 'missing.ts')).toThrow('missing.ts');
+    });
+
+    it('blocks environment files only when included in the review', () => {
+      fs.writeFileSync(path.join(cwd, '.env.local'), 'Unrelated');
+      expect(review('--', page)).not.toContain('Unrelated');
+      expect(() => review('--', page, '.env.local')).toThrow('skipped because');
+      expect(() => review()).toThrow('skipped because');
+    });
+
+    it('rejects a file scope that would include unselected descendants', () => {
+      run('git', 'commit', '-m', 'Add page');
+      fs.unlinkSync(path.join(cwd, page));
+      fs.mkdirSync(path.join(cwd, page));
+      fs.writeFileSync(path.join(cwd, page, 'other.ts'), 'Unrelated');
+      run('git', 'add', page);
+      expect(() => review('--', page)).toThrow('unselected descendants');
+    });
+
+    it('requires both sides of a staged rename and counts the old path for routing', () => {
+      fs.writeFileSync(path.join(cwd, 'AGENTS.override.md'), 'Instructions\n');
+      run('git', 'add', 'AGENTS.override.md');
+      run('git', 'commit', '-m', 'Add instructions');
+      run('git', 'mv', 'AGENTS.override.md', 'guide.md');
+      expect(() => review('--', 'guide.md')).toThrow('both sides');
+      expect(review('--', 'AGENTS.override.md', 'guide.md').match(/^## /gm)).toHaveLength(4);
+    });
+  });
+
   describe('upcoming releases', () => {
     const script = path.resolve('.agents/skills/contribute/scripts/upcoming-releases.mjs');
     const list = () => run(process.execPath, script, run('git', 'rev-parse', 'master').trim());

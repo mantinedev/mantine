@@ -5,7 +5,7 @@ import classes from './FunnelChart.demo.strokeColor.module.css';
 
 const cssCode = `
 .root {
-  --card-bg: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+  --card-bg: var(--mantine-color-neutral-3);
 
   background-color: var(--card-bg);
   padding: var(--mantine-spacing-md);
@@ -21,7 +21,7 @@ import classes from './Demo.module.css';
 function Demo() {
   return (
     <div className={classes.root}>
-      <FunnelChart data={data} strokeColor="var(--card-bg)" />
+      <FunnelChart data={data} strokeColor="var(--card-bg)" withLabels labelsPosition="inside" />
     </div>
   );
 }
@@ -31,7 +31,7 @@ function Demo() {
 function Demo() {
   return (
     <div className={classes.root}>
-      <FunnelChart data={data} strokeColor="var(--card-bg)" />
+      <FunnelChart data={data} strokeColor="var(--card-bg)" withLabels labelsPosition="inside" />
     </div>
   );
 }

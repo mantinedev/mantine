@@ -1,3 +1,31 @@
+.pages {
+  display: grid;
+}
+
+.page {
+  grid-area: 1 / 1;
+  min-width: 0;
+
+  &[inert] {
+    visibility: hidden;
+  }
+}
+
+.highlighted,
+.highlightedOverlay::after {
+  outline: 2px solid #fe0d45;
+  outline-offset: -2px;
+}
+
+.highlightedOverlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 .selector {
   display: block;
   width: 100%;

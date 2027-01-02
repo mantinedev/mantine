@@ -1,19 +1,33 @@
-import { useTimePickerContext } from '../TimePicker.context';
+import { AmPm, AmPmLabels } from '../utils/convert-hours/convert-hours';
 import { TimeControl } from './TimeControl';
+import { ControlGroup, TimeControlGroup } from './TimeControlGroup';
 
 interface AmPmControlsListProps {
-  value: string | null;
-  onSelect: (value: string) => void;
-  labels: { am: string; pm: string };
+  group: ControlGroup | null;
+  value: AmPm | null;
+  onSelect: (value: AmPm) => void;
+  isDisabled?: (value: AmPm) => boolean;
+  labels: AmPmLabels;
 }
 
-export function AmPmControlsList({ labels, value, onSelect }: AmPmControlsListProps) {
-  const ctx = useTimePickerContext();
-  const controls = [labels.am, labels.pm].map((control) => (
-    <TimeControl key={control} value={control} active={value === control} onSelect={onSelect} />
+export function AmPmControlsList({
+  group,
+  labels,
+  value,
+  onSelect,
+  isDisabled,
+}: AmPmControlsListProps) {
+  const controls = (['am', 'pm'] as const).map((amPm) => (
+    <TimeControl
+      key={amPm}
+      value={labels[amPm]}
+      active={value === amPm}
+      disabled={isDisabled?.(amPm)}
+      onSelect={() => onSelect(amPm)}
+    />
   ));
 
-  return <div {...ctx.getStyles('controlsList')}>{controls}</div>;
+  return <TimeControlGroup group={group}>{controls}</TimeControlGroup>;
 }
 
 AmPmControlsList.displayName = '@mantine/dates/AmPmControlsList';

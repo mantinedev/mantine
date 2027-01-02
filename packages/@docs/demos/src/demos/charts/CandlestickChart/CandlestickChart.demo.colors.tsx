@@ -12,8 +12,8 @@ function Demo() {
       h={300}
       data={data}
       dataKey="date"
-      upColor="blue.6"
-      downColor="orange.6"
+      upColor="blue.7"
+      downColor="orange.7"
     />
   );
 }
@@ -21,7 +21,7 @@ function Demo() {
 
 function Demo() {
   return (
-    <CandlestickChart h={300} data={data} dataKey="date" upColor="blue.6" downColor="orange.6" />
+    <CandlestickChart h={300} data={data} dataKey="date" upColor="blue.7" downColor="orange.7" />
   );
 }
 

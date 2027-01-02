@@ -20,10 +20,15 @@ export function getFormattedTime({
   withSeconds,
 }: GetFormattedTimeInput) {
   const splitted = splitTimeString(
-    typeof value === 'string' ? value : getTimeFromDate(value, withSeconds)
+    typeof value === 'string' ? value : getTimeFromDate(value, withSeconds),
+    0
   );
 
-  if (splitted.hours === null || splitted.minutes === null) {
+  if (
+    splitted.hours === null ||
+    splitted.minutes === null ||
+    (withSeconds && splitted.seconds === null)
+  ) {
     return null;
   }
 

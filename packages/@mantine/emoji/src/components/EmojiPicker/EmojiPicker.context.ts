@@ -1,5 +1,5 @@
-import { createSafeContext, type GetStylesApi, type MantineSize } from '@mantine/core';
-import type { EmojiPickerLabels } from '../../types';
+import { createSafeContext, GetStylesApi, MantineSize } from '@mantine/core';
+import { EmojiPickerLabels } from '../../types';
 import type { EmojiPickerFactory } from './EmojiPicker';
 
 export interface EmojiPickerContextValue {

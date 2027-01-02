@@ -1,21 +1,41 @@
-export const data = [
-  { name: '18-24', value: 31.47, color: 'blue.7' },
-  { name: '25-29', value: 26.69, color: 'orange.6' },
-  { name: '30-34', value: 15.69, color: 'yellow.7' },
-  { name: '35-39', value: 8.22, color: 'cyan.6' },
-  { name: '40-49', value: 8.63, color: 'green' },
-  { name: '50+', value: 2.63, color: 'pink' },
-  { name: 'unknown', value: 6.67, color: 'gray' },
+export const activityData = [
+  { name: 'Steps', value: 75, color: 'pink.6', description: '7,500 / 10,000 steps' },
+  { name: 'Exercise', value: 80, color: 'lime.7', description: '24 / 30 min' },
+  { name: 'Active hours', value: 75, color: 'cyan.6', description: '9 / 12 hr' },
 ];
 
-export const dataCode = `
+export const learningData = [
+  { name: 'React fundamentals', value: 80, color: 'blue.7' },
+  { name: 'TypeScript essentials', value: 50, color: 'teal.7' },
+  { name: 'Accessibility', value: 30, color: 'grape.7' },
+];
+
+export const workspaceData = [
+  { name: 'Storage', value: 64, color: 'blue.7', description: '32 / 50 GB' },
+  { name: 'Seats', value: 72, color: 'teal.7', description: '18 / 25 seats' },
+  { name: 'API requests', value: 45, color: 'grape.7', description: '45,000 / 100,000 requests' },
+];
+
+export const activityDataCode = `
 export const data = [
-  { name: '18-24', value: 31.47, color: 'blue.7' },
-  { name: '25-29', value: 26.69, color: 'orange.6' },
-  { name: '30-34', value: 15.69, color: 'yellow.7' },
-  { name: '35-39', value: 8.22, color: 'cyan.6' },
-  { name: '40-49', value: 8.63, color: 'green' },
-  { name: '50+', value: 2.63, color: 'pink' },
-  { name: 'unknown', value: 6.67, color: 'gray' },
+  { name: 'Steps', value: 75, color: 'pink.6', description: '7,500 / 10,000 steps' },
+  { name: 'Exercise', value: 80, color: 'lime.7', description: '24 / 30 min' },
+  { name: 'Active hours', value: 75, color: 'cyan.6', description: '9 / 12 hr' },
+];
+`;
+
+export const learningDataCode = `
+export const data = [
+  { name: 'React fundamentals', value: 80, color: 'blue.7' },
+  { name: 'TypeScript essentials', value: 50, color: 'teal.7' },
+  { name: 'Accessibility', value: 30, color: 'grape.7' },
+];
+`;
+
+export const workspaceDataCode = `
+export const data = [
+  { name: 'Storage', value: 64, color: 'blue.7', description: '32 / 50 GB' },
+  { name: 'Seats', value: 72, color: 'teal.7', description: '18 / 25 seats' },
+  { name: 'API requests', value: 45, color: 'grape.7', description: '45,000 / 100,000 requests' },
 ];
 `;

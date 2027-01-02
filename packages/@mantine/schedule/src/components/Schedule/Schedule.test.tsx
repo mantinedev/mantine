@@ -101,13 +101,13 @@ describe('@mantine/schedule/Schedule', () => {
     render(<Schedule {...defaultProps} defaultView="week" onDateChange={spy} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
-    expect(spy).toHaveBeenCalled();
+    expect(spy).toHaveBeenLastCalledWith('2024-01-08 00:00:00');
 
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(spy).toHaveBeenCalled();
+    expect(spy).toHaveBeenLastCalledWith('2024-01-22 00:00:00');
 
     await userEvent.click(screen.getByRole('button', { name: 'Today' }));
-    expect(spy).toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledTimes(3);
   });
 
   it('supports controlled date prop', () => {
@@ -124,17 +124,28 @@ describe('@mantine/schedule/Schedule', () => {
   });
 
   it('passes common props to all views', () => {
+    const getRadiusVar = (selector: string, variable: string) =>
+      (container.querySelector(selector) as HTMLElement).style.getPropertyValue(variable);
+
     const { container, rerender } = render(<Schedule {...defaultProps} view="day" radius="lg" />);
-    expect(container.querySelector('.mantine-DayView-dayView')).toBeInTheDocument();
+    expect(getRadiusVar('.mantine-DayView-dayView', '--day-view-radius')).toBe(
+      'var(--mantine-radius-lg)'
+    );
 
     rerender(<Schedule {...defaultProps} view="week" radius="lg" />);
-    expect(container.querySelector('.mantine-WeekView-weekView')).toBeInTheDocument();
+    expect(getRadiusVar('.mantine-WeekView-weekView', '--week-view-radius')).toBe(
+      'var(--mantine-radius-lg)'
+    );
 
     rerender(<Schedule {...defaultProps} view="month" radius="lg" />);
-    expect(container.querySelector('.mantine-MonthView-monthView')).toBeInTheDocument();
+    expect(getRadiusVar('.mantine-MonthView-monthView', '--month-view-radius')).toBe(
+      'var(--mantine-radius-lg)'
+    );
 
     rerender(<Schedule {...defaultProps} view="year" radius="lg" />);
-    expect(container.querySelector('.mantine-YearView-yearView')).toBeInTheDocument();
+    expect(getRadiusVar('.mantine-YearView-yearView', '--year-view-radius')).toBe(
+      'var(--mantine-radius-lg)'
+    );
   });
 
   it('passes dayViewProps only to day view', () => {
@@ -187,17 +198,17 @@ describe('@mantine/schedule/Schedule', () => {
   });
 
   it('passes yearViewProps only to year view', () => {
-    render(
+    const { container } = render(
       <Schedule
         {...defaultProps}
         view="year"
         yearViewProps={{
-          withWeekNumbers: false,
+          withWeekNumbers: true,
         }}
       />
     );
 
-    expect(screen.getByText('2024')).toBeInTheDocument();
+    expect(container.querySelector('.mantine-YearView-yearViewWeekNumber')).toBeInTheDocument();
   });
 
   it('supports locale prop', () => {
@@ -214,7 +225,7 @@ describe('@mantine/schedule/Schedule', () => {
     expect(screen.getByText('январь 15, 2024')).toBeInTheDocument();
   });
 
-  it('renders events in all views', () => {
+  it('renders events in day view', () => {
     render(<Schedule {...defaultProps} view="day" />);
     expect(screen.getByText('Team Meeting')).toBeInTheDocument();
   });
@@ -304,35 +315,6 @@ describe('@mantine/schedule/Schedule', () => {
     expect(container.querySelector('.mantine-WeekView-weekView')).toBeInTheDocument();
   });
 
-  it('handles both controlled and uncontrolled state simultaneously', async () => {
-    const onViewChangeSpy = jest.fn();
-    const onDateChangeSpy = jest.fn();
-
-    const { rerender } = render(
-      <Schedule
-        {...defaultProps}
-        view="week"
-        onViewChange={onViewChangeSpy}
-        onDateChange={onDateChangeSpy}
-      />
-    );
-
-    await userEvent.click(screen.getByRole('tab', { name: 'Switch to day view' }));
-    expect(onViewChangeSpy).toHaveBeenCalledWith('day');
-
-    // In controlled mode, parent needs to update the prop
-    rerender(
-      <Schedule
-        {...defaultProps}
-        view="day"
-        onViewChange={onViewChangeSpy}
-        onDateChange={onDateChangeSpy}
-      />
-    );
-
-    expect(screen.getByText('January 15, 2024')).toBeInTheDocument();
-  });
-
   describe('responsive layout', () => {
     const getMobileRoot = (container: HTMLElement) =>
       container.querySelector('.mantine-MobileMonthView-mobileMonthView') as HTMLElement;
@@ -390,9 +372,16 @@ describe('@mantine/schedule/Schedule', () => {
       expect(screen.queryByText('Agenda')).not.toBeInTheDocument();
     });
 
-    it('renders agenda button when withAgenda is true', () => {
-      render(<Schedule {...defaultProps} withAgenda />);
-      expect(screen.getAllByText('Agenda').length).toBeGreaterThan(0);
+    it('exposes the agenda toggle state in both header layouts', async () => {
+      render(<Schedule {...defaultProps} withAgenda view="day" />);
+      const controls = screen.getAllByRole('button', { name: 'Agenda' });
+      controls[0].focus();
+      expect(controls[0]).toHaveAttribute('aria-pressed', 'false');
+      await userEvent.keyboard('{Enter}');
+      expect(controls[0]).toHaveFocus();
+      controls.forEach((control) => expect(control).toHaveAttribute('aria-pressed', 'true'));
+      await userEvent.keyboard(' ');
+      controls.forEach((control) => expect(control).toHaveAttribute('aria-pressed', 'false'));
     });
 
     it('passes withAgenda to views', () => {
@@ -559,5 +548,286 @@ describe('@mantine/schedule/Schedule', () => {
       expect(canDropEvent).toHaveBeenCalledTimes(1);
       expect(onEventDrop).not.toHaveBeenCalled();
     });
+  });
+
+  it('calls onViewChange once per view change in uncontrolled and controlled mode', async () => {
+    const uncontrolledSpy = jest.fn();
+    const { unmount } = render(
+      <Schedule {...defaultProps} defaultView="week" onViewChange={uncontrolledSpy} />
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Switch to day view' }));
+    expect(uncontrolledSpy.mock.calls).toEqual([['day']]);
+    unmount();
+
+    const controlledSpy = jest.fn();
+    render(<Schedule {...defaultProps} view="week" onViewChange={controlledSpy} />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Switch to month view' }));
+    expect(controlledSpy.mock.calls).toEqual([['month']]);
+  });
+
+  it('calls onViewChange once when a month is clicked in year view', async () => {
+    const spy = jest.fn();
+    render(<Schedule {...defaultProps} defaultView="year" onViewChange={spy} />);
+    await userEvent.click(screen.getByRole('button', { name: 'March' }));
+    expect(spy.mock.calls).toEqual([['month']]);
+  });
+
+  it('does not pass unsupported props to the DOM of any view', () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const views = ['day', 'week', 'month', 'year'] as const;
+
+    views.forEach((view) => {
+      const { container, unmount } = render(
+        <Schedule
+          {...defaultProps}
+          view={view}
+          withEventsDragAndDrop
+          withEventResize
+          withDragSlotSelect
+          withAgenda
+          onEventDrop={() => {}}
+          onEventResize={() => {}}
+          canResizeEvent={() => true}
+          onTimeSlotClick={() => {}}
+          onAllDaySlotClick={() => {}}
+          onDayClick={() => {}}
+          onExternalEventDrop={() => {}}
+          onSlotDragEnd={() => {}}
+          canDropEvent={() => true}
+          canResizeEventTo={() => true}
+        />
+      );
+
+      container.querySelectorAll('*').forEach((node) => {
+        expect(node.hasAttribute('view')).toBe(false);
+      });
+      unmount();
+    });
+
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  describe('keyboard navigation with disabled dates and times', () => {
+    const timeGridProps = {
+      withHeader: false,
+      withCurrentTimeIndicator: false,
+      startTime: '09:00:00',
+      endTime: '12:00:00',
+      intervalMinutes: 60,
+    };
+
+    it('restores day entry when a slot becomes available without taking focus', async () => {
+      const schedule = (allDisabled: boolean) => (
+        <>
+          <Schedule
+            view="day"
+            date="2024-01-01"
+            dayViewProps={{
+              ...timeGridProps,
+              withAllDaySlot: false,
+              getTimeSlotProps: ({ start }) => ({
+                disabled: allDisabled || start !== '2024-01-01 11:00:00',
+              }),
+            }}
+          />
+          <button type="button">After</button>
+        </>
+      );
+      const { rerender } = render(schedule(true));
+      const slots = screen.getAllByRole('button', { name: /^Time slot/ });
+      expect(slots.map((slot) => slot.tabIndex)).toEqual([-1, -1, -1]);
+      await userEvent.tab();
+      const after = screen.getByRole('button', { name: 'After' });
+      expect(after).toHaveFocus();
+
+      rerender(schedule(false));
+      expect(after).toHaveFocus();
+      expect(slots.map((slot) => slot.tabIndex)).toEqual([-1, -1, 0]);
+      await userEvent.tab({ shift: true });
+      expect(slots[2]).toHaveFocus();
+    });
+
+    it('skips a newly disabled interval in both directions before activation', async () => {
+      const onTimeSlotClick = jest.fn();
+      const onClick = jest.fn();
+      const schedule = (disabled?: string) => (
+        <Schedule
+          view="day"
+          date="2024-01-01"
+          onTimeSlotClick={onTimeSlotClick}
+          dayViewProps={{
+            ...timeGridProps,
+            withAllDaySlot: false,
+            getTimeSlotProps: ({ start }) => ({
+              disabled: start === disabled,
+              onClick: () => onClick(start),
+            }),
+          }}
+        />
+      );
+      const { rerender } = render(schedule());
+      const slots = screen.getAllByRole('button', { name: /^Time slot/ });
+      await userEvent.tab();
+      expect(slots[0]).toHaveFocus();
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      expect(slots[2]).toHaveFocus();
+
+      rerender(schedule('2024-01-01 10:00:00'));
+      expect(slots[2]).toHaveFocus();
+      expect(slots[1]).toBeDisabled();
+      await userEvent.keyboard('{ArrowUp}');
+      expect(slots[0]).toHaveFocus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(slots[2]).toHaveFocus();
+      expect(onTimeSlotClick).not.toHaveBeenCalled();
+      await userEvent.keyboard('{Enter}');
+      expect(onTimeSlotClick).toHaveBeenCalledTimes(1);
+      expect(onTimeSlotClick).toHaveBeenCalledWith({
+        slotStart: '2024-01-01 11:00:00',
+        slotEnd: '2024-01-01 12:00:00',
+        nativeEvent: expect.anything(),
+      });
+      expect(onClick.mock.calls).toEqual([['2024-01-01 11:00:00']]);
+    });
+
+    it('links the first enabled week slot to the all-day slot on its date', async () => {
+      const onTimeSlotClick = jest.fn();
+      render(
+        <Schedule
+          view="week"
+          date="2024-01-01"
+          onTimeSlotClick={onTimeSlotClick}
+          weekViewProps={{
+            ...timeGridProps,
+            firstDayOfWeek: 1,
+            withAllDaySlots: true,
+            getTimeSlotProps: ({ start }) => ({ disabled: start < '2024-01-02 10:00:00' }),
+          }}
+        />
+      );
+      const slots = screen.getAllByRole('button', { name: /^Time slot/ });
+      const tuesday = screen.getByRole('button', {
+        name: 'Time slot 2024-01-02 10:00:00 - 11:00:00',
+      });
+      expect(slots.filter((slot) => slot.tabIndex === 0)).toEqual([tuesday]);
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'Mon 1' })).toHaveFocus();
+      await userEvent.tab();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(screen.getByRole('button', { name: 'All day 2024-01-01' })).toHaveFocus();
+      await userEvent.tab();
+      expect(tuesday).toHaveFocus();
+      await userEvent.keyboard('{ArrowUp}');
+      expect(screen.getByRole('button', { name: 'All day 2024-01-02' })).toHaveFocus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(tuesday).toHaveFocus();
+      await userEvent.keyboard(' ');
+      expect(onTimeSlotClick).toHaveBeenCalledTimes(1);
+      expect(onTimeSlotClick).toHaveBeenCalledWith({
+        slotStart: '2024-01-02 10:00:00',
+        slotEnd: '2024-01-02 11:00:00',
+        nativeEvent: expect.anything(),
+      });
+    });
+
+    it('skips a disabled week on entry and a disabled day on ArrowDown', async () => {
+      const onDayClick = jest.fn();
+      const onClick = jest.fn();
+      const schedule = (firstEnabled: string) => (
+        <Schedule
+          view="month"
+          date="2024-01-01"
+          onDayClick={onDayClick}
+          monthViewProps={{
+            withHeader: false,
+            withOutsideDays: false,
+            withWeekendDays: false,
+            firstDayOfWeek: 1,
+            getDayProps: (day) => ({
+              disabled: day < firstEnabled || day === '2024-01-15',
+              onClick: () => onClick(day),
+            }),
+          }}
+        />
+      );
+      const { rerender } = render(schedule('2024-01-08'));
+      const days = screen.getAllByRole('button');
+      const entry = screen.getByRole('button', { name: 'January 8, 2024' });
+      expect(days.filter((day) => day.tabIndex === 0)).toEqual([entry]);
+      await userEvent.tab();
+      expect(entry).toHaveFocus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(screen.getByRole('button', { name: 'January 22, 2024' })).toHaveFocus();
+      await userEvent.keyboard(' ');
+      expect(onDayClick).toHaveBeenCalledTimes(1);
+      expect(onDayClick).toHaveBeenCalledWith('2024-01-22', expect.anything());
+      expect(onClick.mock.calls).toEqual([['2024-01-22']]);
+      await userEvent.keyboard('{ArrowUp}');
+      expect(entry).toHaveFocus();
+
+      rerender(schedule('2024-01-01'));
+      expect(entry).toHaveFocus();
+      expect(days.filter((day) => day.tabIndex === 0)).toEqual([days[0]]);
+    });
+
+    it('keeps a separate first enabled inside date per month in year view', async () => {
+      const onDayClick = jest.fn();
+      const onViewChange = jest.fn();
+      render(
+        <Schedule
+          view="year"
+          date="2024-01-01"
+          onDayClick={onDayClick}
+          onViewChange={onViewChange}
+          yearViewProps={{
+            withHeader: false,
+            withOutsideDays: true,
+            getDayProps: (day) => ({
+              disabled: day === '2024-01-01' || day.startsWith('2024-02-'),
+            }),
+          }}
+        />
+      );
+      await userEvent.tab();
+      expect(document.activeElement).toHaveAccessibleName('January');
+      await userEvent.tab();
+      expect(document.activeElement).toHaveAccessibleName('January 2, 2024');
+      await userEvent.keyboard(' ');
+      expect(onDayClick).toHaveBeenCalledWith('2024-01-02', expect.anything());
+      expect(onViewChange).not.toHaveBeenCalled();
+      await userEvent.tab();
+      expect(document.activeElement).toHaveAccessibleName('February');
+      await userEvent.tab();
+      expect(document.activeElement).toHaveAccessibleName('March');
+      await userEvent.tab();
+      expect(document.activeElement).toHaveAccessibleName('March 1, 2024');
+    });
+  });
+
+  it('keeps focus on the view control after switching views with the keyboard', async () => {
+    render(<Schedule {...defaultProps} defaultView="week" />);
+    screen.getByRole('tab', { name: 'Switch to week view' }).focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'Switch to day view' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('tab', { name: 'Switch to day view' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByRole('tab', { name: 'Switch to day view' })).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowRight}{ArrowRight} ');
+    expect(screen.getByRole('tab', { name: 'Switch to month view' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByRole('tab', { name: 'Switch to month view' })).toHaveFocus();
+  });
+
+  it('does not move focus to the view control when the view changes from outside', () => {
+    const { rerender } = render(<Schedule {...defaultProps} view="week" />);
+    rerender(<Schedule {...defaultProps} view="day" />);
+    expect(document.body).toHaveFocus();
   });
 });

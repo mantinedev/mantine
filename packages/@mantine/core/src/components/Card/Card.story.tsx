@@ -25,18 +25,3 @@ export function Usage() {
     </div>
   );
 }
-
-export function HorizontalOrientation() {
-  return (
-    <div style={{ maxWidth: 800, padding: 40, margin: 'auto' }}>
-      <Card withBorder orientation="horizontal">
-        <Card.Section bg="blue">Card section 1</Card.Section>
-        <Card.Section bg="orange">Card section 2</Card.Section>
-        <div>Content</div>
-        <Card.Section bg="red" flex={1}>
-          Card section 3
-        </Card.Section>
-      </Card>
-    </div>
-  );
-}

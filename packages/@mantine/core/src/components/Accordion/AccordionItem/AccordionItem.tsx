@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   Box,
   BoxProps,
@@ -8,7 +9,7 @@ import {
   useProps,
 } from '../../../core';
 import { useAccordionContext } from '../Accordion.context';
-import { AccordionItemProvider } from '../AccordionItem.context';
+import { AccordionItemProvider, AccordionPanelProvider } from '../AccordionItem.context';
 import classes from '../Accordion.module.css';
 
 export type AccordionItemStylesNames = 'item';
@@ -34,14 +35,19 @@ export const AccordionItem = factory<AccordionItemFactory>((props) => {
   );
 
   const ctx = useAccordionContext();
+  const [panelMounted, setPanelMounted] = useState<boolean | 'pending'>(false);
+
+  useEffect(() => ctx.registerItem(value), [value, ctx.registerItem]);
 
   return (
     <AccordionItemProvider value={{ value }}>
-      <Box
-        mod={[{ active: ctx.isItemActive(value) }, mod]}
-        {...ctx.getStyles('item', { className, classNames, styles, style, variant: ctx.variant })}
-        {...others}
-      />
+      <AccordionPanelProvider value={{ panelMounted, setPanelMounted }}>
+        <Box
+          mod={['accordion-item', { active: ctx.isItemActive(value) }, mod]}
+          {...ctx.getStyles('item', { className, classNames, styles, style, variant: ctx.variant })}
+          {...others}
+        />
+      </AccordionPanelProvider>
     </AccordionItemProvider>
   );
 });

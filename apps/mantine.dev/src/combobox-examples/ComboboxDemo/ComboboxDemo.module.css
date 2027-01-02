@@ -1,7 +1,7 @@
 .root {
   --preview-size: 600px;
   padding-bottom: 50px;
-  max-width: calc(100vw - var(--combobox-shell-navbar-width));
+  max-width: calc(100vw - var(--examples-shell-navbar-width));
 
   @mixin smaller-than $docs-mdx-breakpoint {
     max-width: calc(100vw - var(--mantine-spacing-md));
@@ -34,20 +34,20 @@
 
 .title {
   font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
 }
 
 .description {
   font-size: var(--mantine-font-size-xs);
-  color: var(--mantine-color-gray-6);
   margin-top: 3px;
 }
 
 .inner {
   display: flex;
   justify-content: center;
-  height: 100%;
   padding-top: 180px;
+  padding-bottom: var(--mantine-spacing-xl);
 }
 
 .wrapper {

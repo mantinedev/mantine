@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { datesTests } from '@mantine-tests/dates';
+import { DatesDropdownProvider } from '../PickerInputBase/DatesDropdown.context';
 import { Calendar, CalendarProps, CalendarStylesNames } from './Calendar';
 
 const defaultProps: CalendarProps = {
@@ -59,6 +60,14 @@ describe('@mantine/dates/Calendar', () => {
 
   datesTests.itSupportsMonthProps({ component: Calendar, props: defaultProps });
   datesTests.itSupportsNativeLevelSelect({ component: Calendar, props: defaultProps });
+  datesTests.itSupportsMonthsListProps({
+    component: Calendar,
+    props: { ...defaultProps, defaultLevel: 'year' },
+  });
+  datesTests.itSupportsYearsListProps({
+    component: Calendar,
+    props: { ...defaultProps, defaultLevel: 'decade' },
+  });
   datesTests.itHandlesMonthKeyboardEvents({
     component: Calendar,
     props: defaultProps,
@@ -393,8 +402,14 @@ describe('@mantine/dates/Calendar', () => {
     expect(document.activeElement!.closest('table')).not.toBeNull();
   });
 
-  it('does not move focus after level change with __preventFocus', async () => {
-    render(<Calendar {...defaultProps} __preventFocus />);
+  it('does not move focus after level change when dropdown context has preventFocus', async () => {
+    render(
+      <DatesDropdownProvider
+        value={{ preventFocus: true, stopPropagation: false, layout: 'default' }}
+      >
+        <Calendar {...defaultProps} />
+      </DatesDropdownProvider>
+    );
     const monthLevel = screen.getByRole('button', {
       name: defaultProps.ariaLabels!.monthLevelControl,
     });
@@ -426,8 +441,13 @@ describe('@mantine/dates/Calendar', () => {
     expect(getDay('1 April 2022')).toHaveAttribute('data-outside');
 
     await userEvent.keyboard('{ArrowDown}');
-    expectHeaderLevel('month', 'April 2022');
+    expectHeaderLevel('month', 'March 2022');
     expect(getDay('8 April 2022')).toHaveFocus();
+    expect(getDay('8 April 2022')).toHaveAttribute('data-outside');
+
+    await userEvent.keyboard('{ArrowDown}');
+    expectHeaderLevel('month', 'April 2022');
+    expect(getDay('15 April 2022')).toHaveFocus();
   });
 
   it('switches month when hidden outside dates are reached with keyboard', async () => {
@@ -585,13 +605,11 @@ describe('@mantine/dates/Calendar', () => {
     expectHeaderLevel('month', dayjs().format('MMMM YYYY'));
 
     rerender(
-      <>
-        <Calendar
-          {...defaultProps}
-          defaultDate={undefined}
-          minDate={dayjs().add(2, 'year').format('YYYY-MM-DD')}
-        />
-      </>
+      <Calendar
+        {...defaultProps}
+        defaultDate={undefined}
+        minDate={dayjs().add(2, 'year').format('YYYY-MM-DD')}
+      />
     );
 
     expectHeaderLevel('month', dayjs().format('MMMM YYYY'));
@@ -621,5 +639,230 @@ describe('@mantine/dates/Calendar', () => {
 
     await userEvent.tab();
     expect(document.body).toHaveFocus();
+  });
+
+  it('clamps defaultLevel on mount and keeps it when maxLevel is relaxed later', () => {
+    const { rerender } = render(
+      <Calendar {...defaultProps} defaultLevel="decade" maxLevel="year" />
+    );
+    expectHeaderLevel('year', '2022');
+
+    rerender(<Calendar {...defaultProps} defaultLevel="decade" maxLevel="decade" />);
+    expectHeaderLevel('year', '2022');
+  });
+
+  it('moves the date and descends when a year is clicked at decade level and minLevel allows it', async () => {
+    const onDateChange = jest.fn();
+    const onYearSelect = jest.fn();
+    const { container } = render(
+      <Calendar
+        {...defaultProps}
+        defaultLevel="decade"
+        onDateChange={onDateChange}
+        onYearSelect={onYearSelect}
+      />
+    );
+
+    await userEvent.click(container.querySelectorAll('table button')[3]);
+    expect(onDateChange).toHaveBeenCalledWith('2023-01-01');
+    expect(onYearSelect).toHaveBeenCalledWith('2023-01-01');
+    expectHeaderLevel('year', '2023');
+  });
+
+  it('does not move the date when a year is clicked and minLevel is decade', async () => {
+    const onDateChange = jest.fn();
+    const onYearSelect = jest.fn();
+    const { container } = render(
+      <Calendar
+        {...defaultProps}
+        minLevel="decade"
+        onDateChange={onDateChange}
+        onYearSelect={onYearSelect}
+      />
+    );
+
+    await userEvent.click(container.querySelectorAll('table button')[3]);
+    expect(onDateChange).not.toHaveBeenCalled();
+    expect(onYearSelect).toHaveBeenCalledWith('2023-01-01');
+    expectLevelsCount([0, 0]);
+    expect(container.querySelector('[data-decade-level]')).toBeInTheDocument();
+  });
+
+  it('moves the date and descends when a month is clicked at year level and minLevel allows it', async () => {
+    const onDateChange = jest.fn();
+    const onMonthSelect = jest.fn();
+    const { container } = render(
+      <Calendar
+        {...defaultProps}
+        defaultLevel="year"
+        onDateChange={onDateChange}
+        onMonthSelect={onMonthSelect}
+      />
+    );
+
+    await userEvent.click(container.querySelectorAll('table button')[4]);
+    expect(onDateChange).toHaveBeenCalledWith('2022-05-01');
+    expect(onMonthSelect).toHaveBeenCalledWith('2022-05-01');
+    expectHeaderLevel('month', 'May 2022');
+  });
+
+  it('does not move the date when a month is clicked and minLevel is year', async () => {
+    const onDateChange = jest.fn();
+    const onMonthSelect = jest.fn();
+    const { container } = render(
+      <Calendar
+        {...defaultProps}
+        minLevel="year"
+        onDateChange={onDateChange}
+        onMonthSelect={onMonthSelect}
+      />
+    );
+
+    await userEvent.click(container.querySelectorAll('table button')[4]);
+    expect(onDateChange).not.toHaveBeenCalled();
+    expect(onMonthSelect).toHaveBeenCalledWith('2022-05-01');
+    expectHeaderLevel('year', '2022');
+  });
+
+  describe('enableKeyboardNavigation', () => {
+    const focusDay = () => screen.getByLabelText('11 April 2022').focus();
+
+    it('navigates by year with Ctrl/Cmd + ArrowUp/ArrowDown', async () => {
+      render(<Calendar {...defaultProps} />);
+      focusDay();
+
+      await userEvent.keyboard('{Control>}{ArrowDown}{/Control}');
+      expectHeaderLevel('month', 'April 2023');
+      expect(document.activeElement).toHaveAttribute('aria-label', '11 April 2023');
+
+      await userEvent.keyboard('{Meta>}{ArrowUp}{/Meta}');
+      await userEvent.keyboard('{Control>}{ArrowUp}{/Control}');
+      expectHeaderLevel('month', 'April 2021');
+    });
+
+    it('navigates by decade with Ctrl/Cmd + Shift + ArrowUp/ArrowDown', async () => {
+      render(<Calendar {...defaultProps} />);
+      focusDay();
+
+      await userEvent.keyboard('{Control>}{Shift>}{ArrowDown}{/Shift}{/Control}');
+      expectHeaderLevel('month', 'April 2032');
+      expect(document.activeElement).toHaveAttribute('aria-label', '11 April 2032');
+
+      await userEvent.keyboard('{Meta>}{Shift>}{ArrowUp}{/Shift}{/Meta}');
+      expectHeaderLevel('month', 'April 2022');
+    });
+
+    it('switches directly between levels with M, Y and D without changing the date', async () => {
+      const onDateChange = jest.fn();
+      render(<Calendar {...defaultProps} onDateChange={onDateChange} />);
+      focusDay();
+
+      await userEvent.keyboard('y');
+      expectHeaderLevel('year', '2022');
+      await userEvent.keyboard('d');
+      expect(screen.getByRole('grid', { name: '2020 – 2029' })).toBeInTheDocument();
+      await userEvent.keyboard('m');
+      expectHeaderLevel('month', 'April 2022');
+
+      await userEvent.keyboard('D');
+      expect(screen.getByRole('grid', { name: '2020 – 2029' })).toBeInTheDocument();
+      await userEvent.keyboard('Y');
+      expectHeaderLevel('year', '2022');
+      await userEvent.keyboard('M');
+      expectHeaderLevel('month', 'April 2022');
+      expect(onDateChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps focus in the calendar when M opens a month with no available days', async () => {
+      render(<Calendar {...defaultProps} defaultLevel="year" maxDate="2023-02-10" />);
+      await clickNext('year');
+      screen.getByRole('grid').querySelector<HTMLElement>('[tabindex="0"]')!.focus();
+
+      await userEvent.keyboard('m');
+      expectHeaderLevel('month', 'April 2023');
+      expect(screen.getByLabelText('month-level')).toHaveFocus();
+      await userEvent.keyboard('y');
+      expectHeaderLevel('year', '2023');
+    });
+
+    it('keeps shortcuts available when the new level has no enabled controls', async () => {
+      render(
+        <Calendar
+          {...defaultProps}
+          minDate="2022-01-01"
+          maxDate="2022-12-31"
+          getYearControlProps={() => ({ disabled: true })}
+        />
+      );
+      focusDay();
+
+      await userEvent.keyboard('d');
+      expect(screen.getByRole('grid', { name: '2020 – 2029' })).toHaveFocus();
+      await userEvent.keyboard('m');
+      expectHeaderLevel('month', 'April 2022');
+    });
+
+    it('ignores shortcuts for the current level and levels outside the allowed range', async () => {
+      const onLevelChange = jest.fn();
+      const { rerender } = render(
+        <Calendar {...defaultProps} maxLevel="year" onLevelChange={onLevelChange} />
+      );
+      focusDay();
+      await userEvent.keyboard('md');
+      expect(onLevelChange).not.toHaveBeenCalled();
+
+      rerender(<Calendar {...defaultProps} minLevel="year" onLevelChange={onLevelChange} />);
+      screen.getByLabelText('year-level').focus();
+      await userEvent.keyboard('d');
+      expect(onLevelChange).toHaveBeenCalledWith('decade');
+      await userEvent.keyboard('m');
+      expect(onLevelChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves modified letter shortcuts and native select typeahead to the browser', async () => {
+      const onLevelChange = jest.fn();
+      render(<Calendar {...defaultProps} withNativeLevelSelect onLevelChange={onLevelChange} />);
+      focusDay();
+      await userEvent.keyboard('{Control>}d{/Control}{Meta>}y{/Meta}{Alt>}d{/Alt}');
+      screen.getAllByRole('combobox')[0].focus();
+      await userEvent.keyboard('d');
+      expect(onLevelChange).not.toHaveBeenCalled();
+    });
+
+    it('ignores shortcuts when enableKeyboardNavigation is false', async () => {
+      render(<Calendar {...defaultProps} enableKeyboardNavigation={false} />);
+      focusDay();
+
+      await userEvent.keyboard('{Control>}{ArrowDown}{/Control}');
+      await userEvent.keyboard('{Control>}{Shift>}{ArrowDown}{/Shift}{/Control}');
+      await userEvent.keyboard('yd');
+      expectHeaderLevel('month', 'April 2022');
+    });
+
+    it('ignores shortcuts when calendar is static', async () => {
+      render(<Calendar {...defaultProps} static />);
+      screen.getByLabelText('next-month').focus();
+
+      await userEvent.keyboard('{Control>}{ArrowDown}{/Control}');
+      await userEvent.keyboard('yd');
+      expectHeaderLevel('month', 'April 2022');
+    });
+  });
+
+  it('exposes month grid with accessible name', async () => {
+    render(<Calendar {...defaultProps} />);
+    expect(screen.getByRole('grid', { name: 'April 2022' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByLabelText('month-level'));
+    expect(screen.getByRole('grid', { name: '2022' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByLabelText('year-level'));
+    expect(screen.getByRole('grid', { name: '2020 – 2029' })).toBeInTheDocument();
+  });
+
+  it('renders static month as a table without grid role', () => {
+    render(<Calendar {...defaultProps} static />);
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'April 2022' })).toBeInTheDocument();
   });
 });

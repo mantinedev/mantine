@@ -8,9 +8,10 @@ function Demo() {
   return (
     <Switch.Group
       defaultValue={['react']}
+      withBlockChildren
       {{props}}
     >
-      <Group mt="xs">
+      <Group>
         <Switch value="react" label="React" />
         <Switch value="svelte" label="Svelte" />
         <Switch value="ng" label="Angular" />
@@ -23,8 +24,8 @@ function Demo() {
 
 function Wrapper(props: SwitchGroupProps) {
   return (
-    <Switch.Group defaultValue={['react']} {...props}>
-      <Group mt="xs">
+    <Switch.Group defaultValue={['react']} withBlockChildren {...props}>
+      <Group>
         <Switch value="react" label="React" />
         <Switch value="svelte" label="Svelte" />
         <Switch value="ng" label="Angular" />
@@ -47,7 +48,6 @@ export const groupConfigurator: MantineDemo = {
       libraryValue: '',
     },
     { prop: 'description', type: 'string', initialValue: 'This is anonymous', libraryValue: '' },
-    { prop: 'error', type: 'string', initialValue: '', libraryValue: '' },
     { prop: 'withAsterisk', type: 'boolean', initialValue: true, libraryValue: false },
   ],
 };

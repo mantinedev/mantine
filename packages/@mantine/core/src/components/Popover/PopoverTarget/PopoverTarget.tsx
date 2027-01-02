@@ -3,6 +3,7 @@ import cx from 'clsx';
 import { useMergedRef } from '@mantine/hooks';
 import { factory, Factory, getRefProp, getSingleElementChild, useProps } from '../../../core';
 import { usePopoverContext } from '../Popover.context';
+import { useDropdownPress } from '../use-dropdown-press/use-dropdown-press';
 
 export interface PopoverTargetProps {
   /** Target element */
@@ -13,6 +14,9 @@ export interface PopoverTargetProps {
 
   /** Popup accessible type @default 'dialog' */
   popupType?: string;
+
+  /** Toggle the dropdown on primary mouse press instead of click, including in controlled mode @default false */
+  toggleOnPress?: boolean;
 }
 
 const defaultProps = {
@@ -27,7 +31,7 @@ export type PopoverTargetFactory = Factory<{
 }>;
 
 export const PopoverTarget = factory<PopoverTargetFactory>((props) => {
-  const { children, refProp, popupType, ref, ...others } = useProps(
+  const { children, refProp, popupType, toggleOnPress, ref, ...others } = useProps(
     'PopoverTarget',
     defaultProps,
     props
@@ -43,31 +47,42 @@ export const PopoverTarget = factory<PopoverTargetFactory>((props) => {
   const forwardedProps: any = others;
   const ctx = usePopoverContext();
   const targetRef = useMergedRef(ctx.reference, getRefProp(child), ref);
+  const expanded = ctx.opened && !ctx.disabled;
 
   const accessibleProps = ctx.withRoles
     ? {
         'aria-haspopup': popupType,
-        'aria-expanded': ctx.opened,
-        'aria-controls': ctx.opened ? ctx.getDropdownId() : undefined,
+        'aria-expanded': expanded,
+        'aria-controls': expanded ? ctx.getDropdownId() : undefined,
         id: ctx.getTargetId(),
       }
     : {};
 
   const childProps = child.props as any;
+  const pressProps = useDropdownPress({
+    targetType: 'button',
+    disabled: ctx.disabled,
+    withOverlay: ctx.withOverlay,
+    onPress: ctx.onToggle,
+    handlers: { ...childProps, ...forwardedProps, ...ctx.targetProps },
+  });
+
   return cloneElement(child, {
     ...forwardedProps,
     ...accessibleProps,
     ...ctx.targetProps,
+    'data-mantine-escape-popover':
+      (ctx.getFloatingProps && expanded && ctx.closeOnEscape) || undefined,
     className: cx(ctx.targetProps.className, forwardedProps.className, childProps.className),
     [refProp]: targetRef,
-    ...(!ctx.controlled
-      ? {
+    ...(toggleOnPress
+      ? pressProps
+      : !ctx.controlled && {
           onClick: (event: React.MouseEvent<HTMLElement>) => {
             ctx.onToggle();
             childProps.onClick?.(event);
           },
-        }
-      : null),
+        }),
   });
 });
 

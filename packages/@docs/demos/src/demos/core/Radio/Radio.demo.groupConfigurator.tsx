@@ -9,9 +9,10 @@ function Demo() {
   return (
     <Radio.Group
       name="favoriteFramework"
+      withBlockChildren
       {{props}}
     >
-      <Group mt="xs">
+      <Group>
         <Radio value="react" label="React" />
         <Radio value="svelte" label="Svelte" />
         <Radio value="ng" label="Angular" />
@@ -24,8 +25,8 @@ function Demo() {
 
 function Wrapper(props: Partial<RadioGroupProps>) {
   return (
-    <Radio.Group defaultValue="react" name="favoriteFramework" {...props}>
-      <Group mt="xs">
+    <Radio.Group defaultValue="react" name="favoriteFramework" withBlockChildren {...props}>
+      <Group>
         <Radio value="react" label="React" />
         <Radio value="svelte" label="Svelte" />
         <Radio value="ng" label="Angular" />
@@ -48,7 +49,6 @@ export const groupConfigurator: MantineDemo = {
       libraryValue: '',
     },
     { prop: 'description', type: 'string', initialValue: 'This is anonymous', libraryValue: '' },
-    { prop: 'error', type: 'string', initialValue: '', libraryValue: '' },
     { prop: 'withAsterisk', type: 'boolean', initialValue: true, libraryValue: false },
   ],
 };

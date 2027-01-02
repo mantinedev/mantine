@@ -6,7 +6,6 @@ const code = `
 import { LineChart } from '@mantine/charts';
 import { data } from './data';
 
-
 function Demo() {
   return (
     <LineChart
@@ -18,7 +17,6 @@ function Demo() {
         { name: 'Oranges', color: 'blue.6', curveType: 'bump' },
         { name: 'Tomatoes', color: 'teal.6', curveType: 'stepAfter' },
       ]}
-      {{props}}
     />
   );
 }

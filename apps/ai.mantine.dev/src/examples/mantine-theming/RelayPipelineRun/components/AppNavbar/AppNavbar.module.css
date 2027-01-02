@@ -1,0 +1,36 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.switcher {
+  padding: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--mantine-color-border);
+}
+
+.links {
+  flex: 1;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm) var(--mantine-spacing-xs) 0;
+}
+
+.minutes {
+  padding: var(--mantine-spacing-md);
+  border-top: 1px solid var(--mantine-color-border);
+}
+
+.minutesHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.minutesLabel {
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.nowrap {
+  white-space: nowrap;
+}

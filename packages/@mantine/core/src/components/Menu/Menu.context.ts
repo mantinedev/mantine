@@ -1,5 +1,5 @@
 import { createSafeContext, GetStylesApi } from '../../core';
-import type { MenuFactory } from './Menu';
+import type { MenuFactory, MenuVariant } from './Menu';
 
 export interface MenuContextValue {
   targetRef: React.RefObject<HTMLElement | null>;
@@ -22,11 +22,17 @@ export interface MenuContextValue {
   registerOpenSub: (closeFn: () => void) => () => void;
   hasSearch: boolean;
   registerSearch: () => () => void;
-  searchExitClearRef: React.RefObject<(() => void) | null>;
+  registerSearchExitClear: (clear: () => void) => () => void;
   alignItemsLabels: 'all' | 'with-indicators' | 'none';
   checkIcon: React.ReactNode;
+  variant: MenuVariant | undefined;
 }
 
-export const [MenuContextProvider, useMenuContext] = createSafeContext<MenuContextValue>(
-  'Menu component was not found in the tree'
-);
+interface MenuInternalContextValue extends MenuContextValue {
+  closeDropdownImmediately: (event?: MouseEvent) => void;
+}
+
+export const [MenuContextProvider, useMenuItemContext] =
+  createSafeContext<MenuInternalContextValue>('Menu component was not found in the tree');
+
+export const useMenuContext: () => MenuContextValue = useMenuItemContext;

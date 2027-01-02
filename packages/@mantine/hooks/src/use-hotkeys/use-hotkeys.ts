@@ -1,22 +1,32 @@
 import { useEffect, useEffectEvent } from 'react';
-import { getHotkeyHandler, getHotkeyMatcher, HotkeyItemOptions } from './parse-hotkey';
+import {
+  fireHotkeys,
+  getHotkeyHandler,
+  getMatchPrecision,
+  HotkeyItemOptions,
+} from './parse-hotkey';
 
 export type { HotkeyItemOptions };
 export { getHotkeyHandler };
 
 export type HotkeyItem = [string, (event: KeyboardEvent) => void, HotkeyItemOptions?];
 
+const registry = new Set<(event: KeyboardEvent) => HotkeyItem[]>();
+const eventPrecision = new WeakMap<KeyboardEvent, number>();
+
 function shouldFireEvent(
   event: KeyboardEvent,
   tagsToIgnore: string[],
   triggerOnContentEditable = false
 ) {
-  if (event.target instanceof HTMLElement) {
+  const target = event.composedPath()[0];
+
+  if (target instanceof HTMLElement) {
     if (triggerOnContentEditable) {
-      return !tagsToIgnore.includes(event.target.tagName);
+      return !tagsToIgnore.includes(target.tagName);
     }
 
-    return !event.target.isContentEditable && !tagsToIgnore.includes(event.target.tagName);
+    return !target.isContentEditable && !tagsToIgnore.includes(target.tagName);
   }
 
   return true;
@@ -27,26 +37,26 @@ export function useHotkeys(
   tagsToIgnore: string[] = ['INPUT', 'TEXTAREA', 'SELECT'],
   triggerOnContentEditable = false
 ) {
+  const getActiveHotkeys = useEffectEvent((event: KeyboardEvent) =>
+    shouldFireEvent(event, tagsToIgnore, triggerOnContentEditable) ? hotkeys : []
+  );
+
   const handleKeydown = useEffectEvent((event: KeyboardEvent) => {
-    hotkeys.forEach(([hotkey, handler, options]) => {
-      const { preventDefault = true, usePhysicalKeys = false } = options || {};
+    if (!eventPrecision.has(event)) {
+      const activeHotkeys = [...registry].flatMap((getHotkeys) => getHotkeys(event));
+      eventPrecision.set(event, getMatchPrecision(activeHotkeys, event));
+    }
 
-      if (
-        getHotkeyMatcher(hotkey, usePhysicalKeys)(event) &&
-        shouldFireEvent(event, tagsToIgnore, triggerOnContentEditable)
-      ) {
-        if (preventDefault) {
-          event.preventDefault();
-        }
-
-        handler(event);
-      }
-    });
+    fireHotkeys(getActiveHotkeys(event), event, eventPrecision.get(event));
   });
 
   useEffect(() => {
+    registry.add(getActiveHotkeys);
     document.documentElement.addEventListener('keydown', handleKeydown);
-    return () => document.documentElement.removeEventListener('keydown', handleKeydown);
+    return () => {
+      registry.delete(getActiveHotkeys);
+      document.documentElement.removeEventListener('keydown', handleKeydown);
+    };
   }, []);
 }
 

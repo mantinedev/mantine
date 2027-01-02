@@ -8,14 +8,14 @@ import { FunnelChart } from '@mantine/charts';
 import { data } from './data';
 
 function Demo() {
-  return <FunnelChart{{props}} data={data} />;
+  return <FunnelChart{{props}} data={data} withLabels labelsPosition="inside" />;
 }
 `;
 
 function Wrapper(props: any) {
   return (
     <Center mih={300}>
-      <FunnelChart {...props} data={data} />
+      <FunnelChart {...props} data={data} withLabels labelsPosition="inside" />
     </Center>
   );
 }

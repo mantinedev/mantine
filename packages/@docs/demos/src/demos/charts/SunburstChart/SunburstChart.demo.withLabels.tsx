@@ -1,18 +1,35 @@
 import { SunburstChart } from '@mantine/charts';
+import { Stack, Text } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
-import { data, dataCode } from './_data';
+import { salesData as data, salesDataCode as dataCode } from './_data';
 
 const code = `
 import { SunburstChart } from '@mantine/charts';
+import { Stack, Text } from '@mantine/core';
 import { data } from './data';
 
 function Demo() {
-  return <SunburstChart data={data} withLabels size={400} />;
+  return (
+    <Stack align="center">
+      <Text fw={500}>Sales by category · October 2026</Text>
+      <SunburstChart data={data} withLabels withLegend valueFormatter={(value) => \`$\${value / 1000}k\`} />
+    </Stack>
+  );
 }
 `;
 
 function Demo() {
-  return <SunburstChart data={data} withLabels size={400} />;
+  return (
+    <Stack align="center">
+      <Text fw={500}>Sales by category · October 2026</Text>
+      <SunburstChart
+        data={data}
+        withLabels
+        withLegend
+        valueFormatter={(value) => `$${value / 1000}k`}
+      />
+    </Stack>
+  );
 }
 
 export const withLabels: MantineDemo = {

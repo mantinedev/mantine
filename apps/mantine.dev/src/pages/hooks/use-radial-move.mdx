@@ -17,6 +17,9 @@ Example of creating a custom radial slider:
 
 ```tsx
 interface UseRadialMoveOptions {
+  /** Return false to leave a gesture to the browser */
+  shouldStart?: (event: MouseEvent | TouchEvent) => boolean;
+
   /** Number by which value is incremented/decremented with mouse and touch events, `0.01` by default */
   step?: number;
 
@@ -26,7 +29,7 @@ interface UseRadialMoveOptions {
   /** Called in `onMouseDown` and `onTouchStart` events */
   onScrubStart?: () => void;
 
-  /** Called in `onMouseUp` and `onTouchEnd` events */
+  /** Called in `onMouseUp`, `onTouchEnd` and `onTouchCancel` events */
   onScrubEnd?: () => void;
 }
 
@@ -38,7 +41,7 @@ interface UseRadialMoveReturnValue<T extends HTMLElement = any> {
   active: boolean;
 }
 
-function useRadialMove<T extends HTMLElement = HTMLDivElement>(
+declare function useRadialMove<T extends HTMLElement = HTMLDivElement>(
   onChange: (value: number) => void,
   options?: UseRadialMoveOptions,
 ): UseRadialMoveReturnValue<T>;

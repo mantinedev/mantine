@@ -15,26 +15,14 @@
     flex-direction: column;
   }
 
-  @mixin where-light {
-    background-color: var(--mantine-color-white);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-6);
-  }
+  background-color: var(--mantine-color-surface-page);
 }
 
 .section {
   display: block;
   margin-inline: calc(var(--card-padding) * -1);
 
-  @mixin where-light {
-    --border-color: var(--mantine-color-gray-3);
-  }
-
-  @mixin where-dark {
-    --border-color: var(--mantine-color-dark-4);
-  }
+  --border-color: var(--mantine-color-border);
 
   &:where([data-orientation='vertical']) {
     &:first-child {

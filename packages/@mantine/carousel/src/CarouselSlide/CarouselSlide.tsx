@@ -1,3 +1,4 @@
+import { createContext, use, useId } from 'react';
 import {
   Box,
   BoxProps,
@@ -22,6 +23,10 @@ export type CarouselSlideFactory = Factory<{
   compound: true;
 }>;
 
+export const CarouselSlideLabelContext = createContext<string | ReadonlyMap<string, string> | null>(
+  null
+);
+
 export const CarouselSlide = factory<CarouselSlideFactory>((props) => {
   const { classNames, className, style, styles, vars, mod, ...others } = useProps(
     'CarouselSlide',
@@ -30,15 +35,24 @@ export const CarouselSlide = factory<CarouselSlideFactory>((props) => {
   );
 
   const ctx = useCarouselContext();
+  const labels = use(CarouselSlideLabelContext);
+  const slideId = useId();
+  const defaultLabel =
+    typeof labels === 'string' ? labels : (labels?.get(slideId) ?? 'Carousel slide');
+  const slideProps = {
+    ...ctx.getStyles('slide', { className, style, classNames, styles }),
+    ...others,
+  };
+  const hasName = slideProps['aria-labelledby']?.trim() || slideProps.title?.trim();
 
   return (
     <Box
       mod={[{ orientation: ctx.orientation }, mod]}
       role="group"
       aria-roledescription="slide"
-      aria-label="Carousel slide"
-      {...ctx.getStyles('slide', { className, style, classNames, styles })}
-      {...others}
+      data-mantine-carousel-slide-id={labels && typeof labels !== 'string' ? slideId : undefined}
+      {...slideProps}
+      aria-label={slideProps['aria-label'] ?? (hasName ? undefined : defaultLabel)}
     />
   );
 });

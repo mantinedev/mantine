@@ -10,6 +10,7 @@ import {
   useProps,
 } from '../../../core';
 import { InputsGroupFieldset } from '../../../utils/InputsGroupFieldset';
+import { useDisabledInputsGroup } from '../../../utils/InputsGroupFieldset/use-disabled-inputs-group';
 import { Input, InputWrapperProps, InputWrapperStylesNames } from '../../Input';
 
 export interface CheckboxGroupContextValue<Value extends Primitive = string> {
@@ -17,6 +18,7 @@ export interface CheckboxGroupContextValue<Value extends Primitive = string> {
   onChange: (event: React.ChangeEvent<HTMLInputElement> | Value) => void;
   size: MantineSize | (string & {}) | undefined;
   isDisabled?: (value: Value) => boolean;
+  readOnly?: boolean;
 }
 
 export const CheckboxGroupContext = createContext<CheckboxGroupContextValue<Primitive> | null>(
@@ -98,6 +100,13 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
     disabled,
     ...others
   } = useProps('CheckboxGroup', defaultProps, props);
+  const groupDisabled = useDisabledInputsGroup(
+    'Checkbox',
+    disabled,
+    children,
+    others,
+    wrapperProps
+  );
 
   const [_value, setValue] = useUncontrolled({
     value,
@@ -109,7 +118,7 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
   const handleChange: CheckboxGroupContextValue<Primitive>['onChange'] = (event) => {
     const itemValue = isPrimitive(event) ? event : event.currentTarget.value;
 
-    if (readOnly) {
+    if (readOnly || disabled) {
       return;
     }
 
@@ -141,7 +150,9 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
   const hiddenInputValue = _value.join(hiddenInputValuesSeparator);
 
   return (
-    <CheckboxGroupContext value={{ value: _value, onChange: handleChange, size, isDisabled }}>
+    <CheckboxGroupContext
+      value={{ value: _value, onChange: handleChange, size, isDisabled, readOnly }}
+    >
       <Input.Wrapper
         size={size}
         {...wrapperProps}
@@ -149,7 +160,9 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
         labelElement="div"
         __staticSelector="CheckboxGroup"
       >
-        <InputsGroupFieldset role="group">{children}</InputsGroupFieldset>
+        <InputsGroupFieldset role="group" disabled={groupDisabled}>
+          {children}
+        </InputsGroupFieldset>
         <input type="hidden" name={name} value={hiddenInputValue} {...hiddenInputProps} />
       </Input.Wrapper>
     </CheckboxGroupContext>

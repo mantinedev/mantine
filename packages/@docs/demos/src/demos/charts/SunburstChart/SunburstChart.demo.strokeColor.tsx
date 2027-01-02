@@ -7,12 +7,16 @@ import { SunburstChart } from '@mantine/charts';
 import { data } from './data';
 
 function Demo() {
-  return <SunburstChart data={data} strokeColor="gray.3" />;
+  return (
+    <SunburstChart data={data} strokeColor="gray.3" valueFormatter={(value) => \`\${value} GB\`} />
+  );
 }
 `;
 
 function Demo() {
-  return <SunburstChart data={data} strokeColor="gray.3" />;
+  return (
+    <SunburstChart data={data} strokeColor="gray.3" valueFormatter={(value) => `${value} GB`} />
+  );
 }
 
 export const strokeColor: MantineDemo = {

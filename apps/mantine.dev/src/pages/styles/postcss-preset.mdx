@@ -25,10 +25,10 @@ Install `postcss-preset-mantine` as a dev dependency:
 
 Note that setting up PostCSS may be different depending on your build tool/framework. Check
 a [dedicated framework guide](/getting-started) to learn more.
-Add `postcss-preset-mantine` to your `postcss.config.cjs` file (usually it is located in the root of your project):
+Add `postcss-preset-mantine` to your `postcss.config.mjs` file (usually it is located in the root of your project):
 
 ```js
-module.exports = {
+export default {
   plugins: {
     'postcss-preset-mantine': {},
   },
@@ -71,7 +71,7 @@ Will be transformed to:
 in `.css` files:
 
 ```js
-module.exports = {
+export default {
   plugins: {
     'postcss-preset-mantine': {
       autoRem: true,
@@ -444,7 +444,7 @@ in the `mixins` option. To learn about mixins syntax, follow [postcss-mixins doc
 Example of adding `clearfix` and `circle` mixins:
 
 ```tsx
-module.exports = {
+export default {
   plugins: {
     'postcss-preset-mantine': {
       autoRem: true,
@@ -482,7 +482,7 @@ Then you can use these mixins in your styles:
 You can disable specific features of the preset by setting them to `false`:
 
 ```tsx
-module.exports = {
+export default {
   'postcss-preset-mantine': {
     features: {
       // Turn off `light-dark` function

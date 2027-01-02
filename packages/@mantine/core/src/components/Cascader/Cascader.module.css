@@ -9,6 +9,7 @@
 .column {
   display: flex;
   flex-direction: column;
+  padding: var(--combobox-padding);
   width: var(--cascader-column-width);
   min-width: var(--cascader-column-width);
   border-inline-end: rem(1px) solid var(--popover-border-color, var(--mantine-color-default-border));
@@ -20,8 +21,8 @@
 }
 
 .columnScroll {
+  --scrollarea-content-min-width: 0;
   flex: 1;
-  padding: var(--combobox-padding);
 }
 
 .columnsOverflow {
@@ -35,13 +36,7 @@
   border-inline-end: rem(1px) solid var(--popover-border-color, var(--mantine-color-default-border));
 
   @mixin hover {
-    @mixin where-light {
-      background-color: var(--mantine-color-gray-0);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-7);
-    }
+    background-color: var(--mantine-color-hover);
   }
 
   & > svg {
@@ -91,32 +86,20 @@
   cursor: var(--mantine-cursor-type);
 
   @mixin hover {
-    &:where(:not([data-disabled], [data-active])) {
-      @mixin where-light {
-        background-color: var(--mantine-color-gray-0);
-      }
-
-      @mixin where-dark {
-        background-color: var(--mantine-color-dark-7);
-      }
+    &:where(:not([data-disabled], [data-current])) {
+      background-color: var(--mantine-color-hover);
     }
   }
 
   /* Selected options in the ancestor columns (the navigation trail) */
   &:where([data-in-path]) {
-    @mixin where-light {
-      background-color: var(--mantine-color-gray-1);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-6);
-    }
+    background-color: var(--mantine-color-selected);
   }
 
-  /* Option in the column that is currently being navigated */
-  &:where([data-active]) {
+  /* Keyboard-current option in the column that is being navigated */
+  &:where([data-current]) {
     background-color: var(--mantine-primary-color-filled);
-    color: var(--mantine-color-white);
+    color: var(--mantine-primary-color-contrast);
 
     @mixin hover {
       background-color: var(--mantine-primary-color-filled-hover);
@@ -124,9 +107,8 @@
   }
 
   &:where([data-disabled]) {
-    color: var(--mantine-color-dimmed);
     cursor: not-allowed;
-    opacity: 0.5;
+    opacity: var(--mantine-disabled-opacity);
   }
 }
 
@@ -154,7 +136,7 @@
   color: var(--mantine-color-dimmed);
   transform: rotate(-90deg);
 
-  :where([data-active]) & {
+  :where([data-current]) & {
     color: inherit;
   }
 
@@ -169,7 +151,7 @@
   height: 0.8em;
   opacity: 0.4;
 
-  :where([data-active]) &,
+  :where([data-current]) &,
   :where([data-combobox-selected]) & {
     opacity: 1;
   }

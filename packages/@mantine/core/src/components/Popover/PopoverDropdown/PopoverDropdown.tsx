@@ -1,4 +1,5 @@
-import { useFocusReturn, useMergedRef } from '@mantine/hooks';
+import { FloatingNode } from '@floating-ui/react';
+import { useMergedRef } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -56,11 +57,6 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
       ? getArrowMergeDropdownStyles({ position: ctx.placement, dir })
       : undefined;
 
-  const returnFocus = useFocusReturn({
-    opened: ctx.opened,
-    shouldReturnFocus: ctx.returnFocus,
-  });
-
   const accessibleProps = ctx.withRoles
     ? {
         'aria-labelledby': ctx.getTargetId(),
@@ -98,23 +94,30 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
           >
             <Box
               {...accessibleProps}
-              {...others}
+              {...(ctx.getFloatingProps ? ctx.getFloatingProps(others) : others)}
               variant={variant}
-              onKeyDownCapture={closeOnEscape(
-                (event: React.KeyboardEvent<HTMLDivElement>) => {
-                  const layer = getEscapeLayer(event.nativeEvent);
-                  if (layer && layer !== event.currentTarget) {
-                    return;
-                  }
-                  ctx.onClose?.();
-                  ctx.onDismiss?.();
-                  returnFocus();
-                },
-                {
-                  active: ctx.opened && ctx.closeOnEscape,
-                  onKeyDown: onKeyDownCapture,
-                }
-              )}
+              onKeyDownCapture={
+                ctx.getFloatingProps
+                  ? (event) => {
+                      ctx.captureEscape(event);
+                      onKeyDownCapture?.(event);
+                    }
+                  : closeOnEscape(
+                      (event: React.KeyboardEvent<HTMLDivElement>) => {
+                        const layer = getEscapeLayer(event.nativeEvent);
+                        if (layer && layer !== event.currentTarget) {
+                          return;
+                        }
+                        ctx.onClose?.();
+                        ctx.onDismiss?.('escape-key');
+                        ctx.restoreFocus();
+                      },
+                      {
+                        active: ctx.opened && ctx.closeOnEscape,
+                        onKeyDown: onKeyDownCapture,
+                      }
+                    )
+              }
               data-mantine-escape-popover={(ctx.opened && ctx.closeOnEscape) || undefined}
               data-position={ctx.placement}
               data-fixed={ctx.floatingStrategy === 'fixed' || undefined}
@@ -131,7 +134,7 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
                     ...(waitingForPosition
                       ? { top: 0, left: 0, visibility: 'hidden' }
                       : { top: ctx.y ?? 0, left: ctx.x ?? 0 }),
-                    width: ctx.width === 'target' ? undefined : rem(ctx.width),
+                    width: ctx.width === 'target' ? 'var(--popover-target-width)' : rem(ctx.width),
                     ...(ctx.referenceHidden ? { display: 'none' } : null),
                   },
                   ctx.resolvedStyles?.dropdown,
@@ -140,7 +143,7 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
                 ],
               })}
             >
-              {children}
+              <FloatingNode id={ctx.nodeId}>{children}</FloatingNode>
 
               <FloatingArrow
                 ref={ctx.arrowRef}

@@ -22,7 +22,6 @@ function loadInitialValues(): Promise<FormValues> {
 
 function Demo() {
   const form = useForm<FormValues>({
-    mode: 'uncontrolled',
     initialValues: { email: '', terms: false },
   });
 
@@ -38,13 +37,11 @@ function Demo() {
       <TextInput
         label="Email"
         placeholder="Email"
-        key={form.key('email')}
         {...form.getInputProps('email')}
       />
       <Checkbox
         mt="sm"
         label="I accept terms and conditions"
-        key={form.key('terms')}
         {...form.getInputProps('terms', { type: 'checkbox' })}
       />
     </form>
@@ -65,7 +62,6 @@ function loadInitialValues(): Promise<FormValues> {
 
 function Demo() {
   const form = useForm<FormValues>({
-    mode: 'uncontrolled',
     initialValues: { email: '', terms: false },
   });
 
@@ -78,16 +74,10 @@ function Demo() {
 
   return (
     <form onSubmit={form.onSubmit(console.log)}>
-      <TextInput
-        label="Email"
-        placeholder="Email"
-        key={form.key('email')}
-        {...form.getInputProps('email')}
-      />
+      <TextInput label="Email" placeholder="Email" {...form.getInputProps('email')} />
       <Checkbox
         mt="sm"
         label="I accept terms and conditions"
-        key={form.key('terms')}
         {...form.getInputProps('terms', { type: 'checkbox' })}
       />
     </form>

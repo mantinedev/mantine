@@ -1,0 +1,17 @@
+.root {
+  flex-shrink: 0;
+}
+
+.spin {
+  animation: spin 1.2s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

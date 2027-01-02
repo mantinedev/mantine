@@ -1,38 +1,65 @@
 import { defaultOptionsFilter } from './default-options-filter';
 
-const data = [
-  { group: 'Europe', items: [{ value: 'Germany', label: 'Germany' }] },
-  { group: 'Asia', items: [{ value: 'Japan', label: 'Japan' }] },
+const flat = [
+  { value: 'react', label: 'React' },
+  { value: 'vue', label: 'Vue' },
+  { value: 'preact', label: 'Preact' },
 ];
 
-describe('@mantine/core/default-options-filter', () => {
-  it('filters flat options by search', () => {
-    const result = defaultOptionsFilter({
-      options: [
-        { value: 'test-1', label: 'test-1' },
-        { value: 'test-2', label: 'test-2' },
-      ],
-      search: 'test-2',
-      limit: Infinity,
-    });
+const grouped = [
+  {
+    group: 'Frontend',
+    items: [
+      { value: 'react', label: 'React' },
+      { value: 'vue', label: 'Vue' },
+      { value: 'preact', label: 'Preact' },
+    ],
+  },
+  {
+    group: 'Backend',
+    items: [
+      { value: 'express', label: 'Express' },
+      { value: 'nest', label: 'Nest' },
+    ],
+  },
+];
 
-    expect(result).toStrictEqual([{ value: 'test-2', label: 'test-2' }]);
-  });
-
-  it('filters options inside groups', () => {
-    const result = defaultOptionsFilter({ options: data, search: 'Germany', limit: Infinity });
-    expect(result).toStrictEqual([
-      { group: 'Europe', items: [{ value: 'Germany', label: 'Germany' }] },
+describe('@mantine/core/Combobox/default-options-filter', () => {
+  it('filters options by label, case-insensitive and ignoring surrounding whitespace', () => {
+    expect(defaultOptionsFilter({ options: flat, search: '  REACT ', limit: Infinity })).toEqual([
+      { value: 'react', label: 'React' },
+      { value: 'preact', label: 'Preact' },
     ]);
   });
 
-  it('does not include groups with no matching items', () => {
-    const result = defaultOptionsFilter({ options: data, search: 'Jap', limit: Infinity });
-    expect(result).toStrictEqual([{ group: 'Asia', items: [{ value: 'Japan', label: 'Japan' }] }]);
+  it('returns all options for empty search', () => {
+    expect(defaultOptionsFilter({ options: flat, search: '', limit: Infinity })).toEqual(flat);
   });
 
-  it('returns empty array when no options match search', () => {
-    const result = defaultOptionsFilter({ options: data, search: 'test-3', limit: Infinity });
-    expect(result).toStrictEqual([]);
+  it('limits the number of options', () => {
+    expect(defaultOptionsFilter({ options: flat, search: '', limit: 2 })).toEqual(flat.slice(0, 2));
+  });
+
+  it('filters options inside groups', () => {
+    expect(defaultOptionsFilter({ options: grouped, search: 'press', limit: Infinity })).toEqual([
+      { group: 'Backend', items: [{ value: 'express', label: 'Express' }] },
+    ]);
+  });
+
+  it('counts options across groups when applying limit', () => {
+    expect(defaultOptionsFilter({ options: grouped, search: '', limit: 4 })).toEqual([
+      { group: 'Frontend', items: grouped[0].items },
+      { group: 'Backend', items: [{ value: 'express', label: 'Express' }] },
+    ]);
+
+    expect(defaultOptionsFilter({ options: grouped, search: '', limit: 2 })).toEqual([
+      { group: 'Frontend', items: grouped[0].items.slice(0, 2) },
+    ]);
+  });
+
+  it('returns an empty array when no options match search', () => {
+    expect(defaultOptionsFilter({ options: grouped, search: 'missing', limit: Infinity })).toEqual(
+      []
+    );
   });
 });

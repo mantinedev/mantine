@@ -7,7 +7,7 @@ function Demo() {
 
   return (
     <>
-      <Splitter sizes={sizes} onSizeChange={(next) => setSizes(next as number[])} h={200}>
+      <Splitter sizes={sizes} onSizeChange={(next) => setSizes(next.map(Number))} h={200}>
         <Splitter.Pane
           defaultSize={50}
           min={20}
@@ -33,13 +33,13 @@ function Demo() {
         Current sizes: [{sizes.map((s) => Math.round(s)).join(', ')}]
       </Text>
       <Group mt="xs">
-        <Button size="xs" onClick={() => setSizes([30, 70])}>
+        <Button variant="default" size="xs" onClick={() => setSizes([30, 70])}>
           30 / 70
         </Button>
-        <Button size="xs" onClick={() => setSizes([50, 50])}>
+        <Button variant="default" size="xs" onClick={() => setSizes([50, 50])}>
           50 / 50
         </Button>
-        <Button size="xs" onClick={() => setSizes([70, 30])}>
+        <Button variant="default" size="xs" onClick={() => setSizes([70, 30])}>
           70 / 30
         </Button>
       </Group>
@@ -56,7 +56,7 @@ function Demo() {
 
   return (
     <>
-      <Splitter sizes={sizes} onSizeChange={setSizes} h={200}>
+      <Splitter sizes={sizes} onSizeChange={(next) => setSizes(next.map(Number))} h={200}>
         <Splitter.Pane defaultSize={50} min={20} bg="blue">
           Panel A ({Math.round(sizes[0])}%)
         </Splitter.Pane>
@@ -68,9 +68,15 @@ function Demo() {
         Current sizes: [{sizes.map((s) => Math.round(s)).join(', ')}]
       </Text>
       <Group mt="xs">
-        <Button size="xs" onClick={() => setSizes([30, 70])}>30 / 70</Button>
-        <Button size="xs" onClick={() => setSizes([50, 50])}>50 / 50</Button>
-        <Button size="xs" onClick={() => setSizes([70, 30])}>70 / 30</Button>
+        <Button variant="default" size="xs" onClick={() => setSizes([30, 70])}>
+          30 / 70
+        </Button>
+        <Button variant="default" size="xs" onClick={() => setSizes([50, 50])}>
+          50 / 50
+        </Button>
+        <Button variant="default" size="xs" onClick={() => setSizes([70, 30])}>
+          70 / 30
+        </Button>
       </Group>
     </>
   );

@@ -4,16 +4,18 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.QuarterPickerInput);
 
-## QuarterPicker props
-
-`QuarterPickerInput` supports most of the [QuarterPicker](/dates/quarter-picker/) props.
-Read through the [QuarterPicker](/dates/quarter-picker/) documentation to learn about all component features that are not listed on this page.
-
 ## Usage
 
 The value is a date string in `YYYY-MM-DD` format pointing to the first day of the selected quarter:
 
 <Demo data={QuarterPickerInputDemos.usage} />
+
+## Allow deselect
+
+Set `allowDeselect` to clear the value by selecting the same quarter again.
+In single selection mode, clearing the value calls `onChange` with `null`:
+
+<Demo data={QuarterPickerInputDemos.deselect} />
 
 ## Multiple quarters
 
@@ -21,16 +23,26 @@ Set `type="multiple"` to allow users to pick multiple quarters:
 
 <Demo data={QuarterPickerInputDemos.multiple} />
 
+Set `valueDisplay="pills"` to make each selection removable. Backspace removes the last pill:
+
+<Demo data={QuarterPickerInputDemos.pills} />
+
 ## Quarters range
 
 Set `type="range"` to allow users to pick a quarters range:
 
 <Demo data={QuarterPickerInputDemos.range} />
 
+## Single quarter in range
+
+By default, selecting the same quarter twice clears the range.
+Set `allowSingleDateInRange` to use that quarter as both ends of the range:
+
+<Demo data={QuarterPickerInputDemos.singleRange} />
+
 ## Presets
 
-Use the `presets` prop to add custom quarter presets. Presets are displayed next to the calendar.
-Any date inside the quarter can be used as a preset value:
+Use any date within a quarter as its preset value:
 
 <Demo data={QuarterPickerInputDemos.presets} />
 
@@ -38,12 +50,39 @@ To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={QuarterPickerInputDemos.presetsRange} />
 
-## Open picker in modal
+## Default date
 
-By default, [QuarterPicker](/dates/quarter-picker/) is rendered inside [Popover](/core/popover/).
-You can change that to [Modal](/core/modal/) by setting `dropdownType="modal"`:
+Use `defaultDate` to set the initial year without selecting a quarter.
+If the input has a value, the dropdown opens at the first selected quarter instead:
 
-<Demo data={QuarterPickerInputDemos.modal} />
+<Demo data={QuarterPickerInputDemos.defaultDate} />
+
+## Controlled date
+
+Use `date` and `onDateChange` to control the displayed year independently of the selected value.
+In this example, the dropdown remembers the last year you viewed:
+
+<Demo data={QuarterPickerInputDemos.controlledDate} />
+
+## Controlling with useQuarterPickerInput
+
+Use `useQuarterPickerInput` as a [controller](/guides/controllers) for the dropdown and calendar. Keep the selected quarter on the input.
+
+Call `setDate()` after `openDropdown()` to show a different year:
+
+<Demo data={QuarterPickerInputDemos.controller} />
+
+## Dropdown type
+
+By default, the picker opens a drawer below `sm` and a popover at larger widths. Use `dropdownType` to select a different layout per breakpoint:
+
+<Demo data={QuarterPickerInputDemos.dropdownType} />
+
+## Submit button
+
+Drawers and modals apply the value on submit. Set `applyOnSubmit={false}` to apply it immediately. Customize the button with `submitButtonProps` or translate `submitButtonLabel` in [DatesProvider](/dates/getting-started/#datesprovider):
+
+<Demo data={QuarterPickerInputDemos.applyOnSubmit} />
 
 ## Value format
 
@@ -54,25 +93,11 @@ The default format is `[Q]Q YYYY`, for example `Q2 2026`:
 
 ## Value formatter
 
-`valueFormatter` is a more powerful alternative to the `valueFormat` prop.
-It allows formatting the value label with a custom function.
-The function is the same for all component types (`default`, `multiple` and `range`)
-– you need to perform additional checks inside the function to handle different types.
-
-Example of using a custom formatter function with `type="multiple"`:
+`valueFormatter` formats the value label with a custom function.
+The same function is called for all `type` values, so check the value type inside it.
+Example with `type="multiple"`:
 
 <Demo data={QuarterPickerInputDemos.valueFormatter} />
-
-## Clearable
-
-Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
-prop, the clear button will not be displayed.
-
-<Demo data={QuarterPickerInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={QuarterPickerInputDemos.clearSectionMode} />
 
 ## Disabled state
 
@@ -80,16 +105,49 @@ prop, the clear button will not be displayed.
 
 ## Min and max dates
 
-`minDate` and `maxDate` props define the minimum and maximum dates that can be picked.
 Quarters that end before `minDate` or start after `maxDate` are disabled:
 
 <Demo data={QuarterPickerInputDemos.minMax} />
 
+## Default level
+
+Set `defaultLevel="decade"` to let users choose a year before picking a quarter:
+
+<Demo data={QuarterPickerInputDemos.defaultLevel} />
+
 ## Max level
 
-`maxLevel` prop allows to set the maximum level that can be reached by clicking on the label in the header.
+Set `maxLevel` to limit the level that can be reached by clicking on the header label:
 
 <Demo data={QuarterPickerInputDemos.maxLevel} />
+
+## Control props
+
+Use `getQuarterControlProps` and `getYearControlProps` to customize individual buttons.
+This example disables the fourth quarter of each year and the 2027 button in the decade view.
+Users can still reach 2027 with the navigation arrows:
+
+<Demo data={QuarterPickerInputDemos.controlProps} />
+
+## Label format
+
+Use `yearLabelFormat` and `decadeLabelFormat` to format the calendar header with [dayjs tokens](https://day.js.org/docs/en/display/format):
+
+<Demo data={QuarterPickerInputDemos.labelFormat} />
+
+## Header controls order
+
+Use `headerControlsOrder` to place the navigation buttons after the calendar label:
+
+<Demo data={QuarterPickerInputDemos.headerControlsOrder} />
+
+## Number of columns
+
+Use `numberOfColumns` to show multiple years side by side.
+Set `columnsToScroll={1}` to move one year at a time with the navigation buttons.
+The drawer always shows a single column:
+
+<Demo data={QuarterPickerInputDemos.numberOfColumns} />
 
 ## Input props
 
@@ -97,13 +155,34 @@ Quarters that end before `minDate` or start after `maxDate` are disabled:
 
 <Demo data={QuarterPickerInputDemos.configurator} />
 
+## Error, warning and success states
+
+Set `error`, `warning` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input.
+Set `withStateTextColor` to match the text color to the state:
+
+<Demo data={QuarterPickerInputDemos.validationStates} />
+
 ## With icon
 
 <Demo data={QuarterPickerInputDemos.icon} />
 
 ## Native level select
 
+Set `withNativeLevelSelect` to choose the year with a native select element in the header:
+
 <Demo data={QuarterPickerInputDemos.nativeLevelSelect} />
+
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section.
+The clear button is not displayed when the `rightSection` prop is set:
+
+<Demo data={QuarterPickerInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={QuarterPickerInputDemos.clearSectionMode} />
 
 <GetElementRef
   component="QuarterPickerInput"
@@ -111,7 +190,71 @@ Quarters that end before `minDate` or start after `maxDate` are disabled:
   package="@mantine/dates"
 />
 
+## QuarterPickerInput with uncontrolled forms
+
+Set `name` to submit the first day of the selected quarter as `YYYY-MM-DD`:
+
+```tsx
+import { QuarterPickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('quarter'));
+      }}
+    >
+      <QuarterPickerInput
+        name="quarter"
+        label="Quarter"
+        defaultValue="2025-04-01"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 <InputAccessibility
   component="QuarterPickerInput"
-  packageName="@mantine/dates"
+  package="@mantine/dates"
+/>
+
+## Keyboard interactions
+
+<KeyboardEventsTable
+  data={[
+    { key: 'Enter/Space', description: 'Opens the dropdown', condition: 'Input' },
+    { key: 'ArrowDown', description: 'Opens the dropdown', condition: 'Pills input' },
+    { key: 'Backspace', description: 'Removes the last pill', condition: 'Pills input' },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available quarter',
+      condition: 'Quarter',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the same quarter in the previous or next year',
+      condition: 'Quarter',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused quarter', condition: 'Quarter' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in popover or modal',
+    },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in drawer',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    {
+      key: 'Escape',
+      description: 'Closes the dropdown and returns focus to the input',
+      condition: 'Dropdown',
+    },
+  ]}
 />

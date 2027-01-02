@@ -85,7 +85,6 @@ export function getFirstMonthColumnIndex(
 ): number {
   for (let i = 0; i < columns.length; i += 1) {
     const c = columns[i];
-    // The month may begin in the middle of the previous week
     if (c.type === 'column' && c.month === month && c.weekIndex >= position - 1) {
       return i;
     }

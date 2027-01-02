@@ -4,6 +4,8 @@ import { useDidUpdate } from '../use-did-update/use-did-update';
 export interface UseFocusReturnInput {
   opened: boolean;
   shouldReturnFocus?: boolean;
+  /** Ref used to store the element that should regain focus */
+  returnTargetRef?: React.RefObject<HTMLElement | null>;
 }
 
 export type UseFocusReturnReturnValue = () => void;
@@ -11,8 +13,10 @@ export type UseFocusReturnReturnValue = () => void;
 export function useFocusReturn({
   opened,
   shouldReturnFocus = true,
+  returnTargetRef,
 }: UseFocusReturnInput): UseFocusReturnReturnValue {
-  const lastActiveElement = useRef<HTMLElement>(null);
+  const localTargetRef = useRef<HTMLElement>(null);
+  const lastActiveElement = returnTargetRef ?? localTargetRef;
   const returnFocus = () => {
     if (
       lastActiveElement.current &&

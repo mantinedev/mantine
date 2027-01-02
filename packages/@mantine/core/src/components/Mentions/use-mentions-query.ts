@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MentionDataFn, MentionItem, MentionResult, MentionsFilter } from './Mentions.types';
-import type { ResolvedMentionSource } from './resolve-sources';
+import { MentionDataFn, MentionItem, MentionResult, MentionsFilter } from './Mentions.types';
+import { ResolvedMentionSource } from './resolve-sources';
 
 export interface MentionsQueryState {
   items: MentionItem[];

@@ -10,6 +10,7 @@ function Demo() {
       label="Phone number"
       placeholder="Your phone number"
       defaultCountry="us"
+      dropdownType="popover"
       comboboxProps={{ position: 'top', middlewares: { flip: false, shift: false } }}
       renderFlag={(country) => (
         <img
@@ -29,6 +30,7 @@ function Demo() {
       label="Phone number"
       placeholder="Your phone number"
       defaultCountry="us"
+      dropdownType="popover"
       comboboxProps={{ position: 'top', middlewares: { flip: false, shift: false } }}
       renderFlag={(country) => (
         <img

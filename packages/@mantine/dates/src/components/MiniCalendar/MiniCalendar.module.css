@@ -33,23 +33,13 @@
   }
 
   &:where([data-disabled]) {
-    opacity: 0.3;
+    opacity: var(--mantine-disabled-opacity);
     cursor: not-allowed;
   }
 
-  @mixin where-light {
-    @mixin hover {
-      &:where(:not([data-disabled], [data-selected])) {
-        background-color: var(--mantine-color-gray-1);
-      }
-    }
-  }
-
-  @mixin where-dark {
-    @mixin hover {
-      &:where(:not([data-disabled], [data-selected])) {
-        background-color: var(--mantine-color-dark-5);
-      }
+  @mixin hover {
+    &:where(:not([data-disabled], [data-selected])) {
+      background-color: var(--mantine-color-hover);
     }
   }
 }
@@ -76,7 +66,7 @@
   color: var(--mantine-color-bright);
 
   &:where([data-disabled]) {
-    opacity: 0.3;
+    opacity: var(--mantine-disabled-opacity);
     cursor: not-allowed;
   }
 
@@ -101,19 +91,9 @@
     }
   }
 
-  @mixin where-light {
-    @mixin hover {
-      &:where(:not([data-disabled])) {
-        background-color: var(--mantine-color-gray-1);
-      }
-    }
-  }
-
-  @mixin where-dark {
-    @mixin hover {
-      &:where(:not([data-disabled])) {
-        background-color: var(--mantine-color-dark-5);
-      }
+  @mixin hover {
+    &:where(:not([data-disabled])) {
+      background-color: var(--mantine-color-hover);
     }
   }
 }

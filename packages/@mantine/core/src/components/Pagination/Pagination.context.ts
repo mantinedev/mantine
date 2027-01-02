@@ -3,9 +3,9 @@ import type { PaginationRootFactory } from './PaginationRoot/PaginationRoot';
 
 export interface PaginationContextValue {
   total: number;
+  startValue: number;
   range: (number | 'dots')[];
   active: number;
-  startValue: number;
   disabled: boolean | undefined;
   layout?: 'default' | 'responsive';
   getItemProps?: (page: number) => Record<string, any>;
@@ -15,6 +15,7 @@ export interface PaginationContextValue {
   onFirst: () => void;
   onLast: () => void;
   getStyles: GetStylesApi<PaginationRootFactory>;
+  rootRef: React.RefObject<HTMLElement | null>;
 }
 
 export const [PaginationProvider, usePaginationContext] = createSafeContext<PaginationContextValue>(

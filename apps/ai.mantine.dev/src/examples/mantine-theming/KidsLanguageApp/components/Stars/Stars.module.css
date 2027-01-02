@@ -1,0 +1,7 @@
+.star {
+  color: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+
+  &[data-earned] {
+    color: light-dark(var(--mantine-color-brand-7), var(--mantine-color-yellow-5));
+  }
+}

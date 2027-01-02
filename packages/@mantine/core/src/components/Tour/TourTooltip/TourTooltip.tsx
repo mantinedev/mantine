@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { flip, offset, shift, useFloating } from '@floating-ui/react';
-import { useMergedRef } from '@mantine/hooks';
+import { useMergedRef, usePrevious } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -11,11 +11,11 @@ import {
   useDirection,
   useProps,
 } from '../../../core';
-import { getFloatingPosition, type FloatingPosition } from '../../../utils/Floating';
+import { getFloatingPosition, FloatingPosition } from '../../../utils/Floating';
 import { FocusTrap } from '../../FocusTrap';
 import { Transition, type TransitionOverride } from '../../Transition';
 import { pressAwareAutoUpdate } from '../press-aware-auto-update';
-import { useTourContext } from '../Tour.context';
+import { TourProgressContext, useTourContext, useTourOverlayContext } from '../Tour.context';
 import { useTooltipAutoFocus } from '../use-tooltip-auto-focus';
 import classes from '../Tour.module.css';
 
@@ -85,7 +85,16 @@ export const TourTooltip = factory<TourTooltipFactory>((_props) => {
     middleware: [offset(12), flip(), shift({ padding: 8, crossAxis: true })],
   });
 
-  const trapActive = !!mounted && ctx.withOverlay && !ctx.withOverlayInteraction;
+  const tooltipStyles: React.HTMLAttributes<HTMLDivElement> = ctx.getStyles('tooltip', {
+    className,
+    classNames,
+    style,
+    styles,
+  });
+  const modal = { ...tooltipStyles, ...others }['aria-modal'];
+  const interactive = useTourOverlayContext(ctx)?.interactive && modal !== true && modal !== 'true';
+  const trapActive = !!mounted && ctx.withOverlay && !ctx.withOverlayInteraction && !interactive;
+  const wasInteractive = usePrevious(mounted && interactive);
   const autoFocusRef = useTooltipAutoFocus({
     autoFocus: !!mounted && !trapActive,
     opened: !!mounted,
@@ -93,7 +102,6 @@ export const TourTooltip = factory<TourTooltipFactory>((_props) => {
   });
   const transition = { ...ctx.transitionProps, ...transitionProps };
   const mergedRef = useMergedRef(refs.setFloating, autoFocusRef, ref);
-  const tooltipStyles = ctx.getStyles('tooltip', { className, classNames, style, styles });
 
   return (
     <Transition
@@ -114,6 +122,7 @@ export const TourTooltip = factory<TourTooltipFactory>((_props) => {
             }
             aria-describedby={ariaDescribedBy ?? (ctx.bodyMounted ? ctx.bodyId : undefined)}
             {...tooltipStyles}
+            data-mantine-preserve-focus={(trapActive && wasInteractive) || undefined}
             data-centered={!targetElement || undefined}
             style={{
               ...tooltipStyles.style,
@@ -123,7 +132,7 @@ export const TourTooltip = factory<TourTooltipFactory>((_props) => {
             {...others}
           >
             {trapActive && <FocusTrap.InitialFocus />}
-            {children}
+            <TourProgressContext value={!!mounted}>{children}</TourProgressContext>
           </Box>
         </FocusTrap>
       )}

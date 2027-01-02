@@ -1,4 +1,4 @@
-import { useId, useUncontrolled } from '@mantine/hooks';
+import { useId } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -11,17 +11,20 @@ import {
   MantineRadius,
   rem,
   StylesApiProps,
+  useController,
   useProps,
   useStyles,
 } from '../../core';
 import { AccordionProvider } from './Accordion.context';
 import { AccordionChevronPosition, AccordionHeadingOrder, AccordionValue } from './Accordion.types';
 import { AccordionChevron } from './AccordionChevron';
-import { AccordionControl, type AccordionControlProps } from './AccordionControl/AccordionControl';
-import type { AccordionItemContextValue } from './AccordionItem.context';
-import { AccordionItem, type AccordionItemProps } from './AccordionItem/AccordionItem';
-import { AccordionPanel, type AccordionPanelProps } from './AccordionPanel/AccordionPanel';
+import { AccordionControl, AccordionControlProps } from './AccordionControl/AccordionControl';
+import { AccordionItemContextValue } from './AccordionItem.context';
+import { AccordionItem, AccordionItemProps } from './AccordionItem/AccordionItem';
+import { AccordionPanel, AccordionPanelProps } from './AccordionPanel/AccordionPanel';
+import { useAccordion, AccordionController } from './use-accordion/use-accordion';
 import classes from './Accordion.module.css';
+
 export type AccordionStylesNames =
   | 'root'
   | 'content'
@@ -34,6 +37,7 @@ export type AccordionStylesNames =
   | 'control';
 
 export type AccordionVariant = 'default' | 'contained' | 'filled' | 'separated';
+
 export type AccordionCssVariables = {
   root: '--accordion-transition-duration' | '--accordion-chevron-size' | '--accordion-radius';
 };
@@ -43,46 +47,49 @@ export interface AccordionProps<Multiple extends boolean = false>
     BoxProps,
     StylesApiProps<AccordionFactory>,
     ElementProps<'div', 'value' | 'defaultValue' | 'onChange'> {
-  /** If set, multiple items can be opened at the same time @default false */
+  /** Controller returned by the `useAccordion` hook. When provided, the state is owned by the controller and `multiple`, `value`, `defaultValue`, `onChange` and `disableCollapse` props are ignored @category state */
+  controller?: AccordionController<Multiple>;
+
+  /** If set, multiple items can be opened at the same time. Ignored when `controller` is set @default false @category state */
   multiple?: Multiple;
 
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: AccordionValue<Multiple>;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: AccordionValue<Multiple>;
 
-  /** Called when value changes, payload type depends on `multiple` prop */
+  /** Called when value changes, payload type depends on `multiple` prop @category state */
   onChange?: (value: AccordionValue<Multiple>) => void;
 
-  /** If set, arrow keys loop through items (first to last and last to first) @default true */
+  /** If set, arrow keys loop through items (first to last and last to first) @default true @category behavior */
   loop?: boolean;
 
-  /** Transition duration in ms @default 200 */
+  /** Transition duration in ms @default 200 @category appearance */
   transitionDuration?: number;
 
-  /** If set, chevron rotation is disabled @default false */
+  /** If set, chevron rotation is disabled @default false @category appearance */
   disableChevronRotation?: boolean;
 
-  /** If set, the open item cannot be collapsed by clicking it again, so one item always stays open. Only applies when `multiple` is `false`. @default false */
+  /** If set, the open item cannot be collapsed by clicking it again, so one item always stays open. Only applies when `multiple` is `false`. @default false @category behavior */
   disableCollapse?: boolean;
 
-  /** Position of the chevron relative to the item label @default right */
+  /** Position of the chevron relative to the item label @default right @category appearance */
   chevronPosition?: AccordionChevronPosition;
 
-  /** Size of the chevron icon container @default auto */
+  /** Size of the chevron icon container @default auto @category appearance */
   chevronSize?: number | string;
 
-  /** Size of the default chevron icon. Ignored when `chevron` prop is set. Use `chevronSize` instead when using custom chevron. @default 16 */
+  /** Size of the default chevron icon. Ignored when `chevron` prop is set. Use `chevronSize` instead when using custom chevron. @default 16 @category appearance */
   chevronIconSize?: number | string;
 
-  /** Sets heading level (h2-h6) for `Accordion.Control` elements. Wraps each control in the corresponding heading tag, recommended to meet WAI-ARIA accessibility requirements. Has no visual effect. */
+  /** Sets heading level (h2-h6) for `Accordion.Control` elements. Wraps each control in the corresponding heading tag, recommended to meet WAI-ARIA accessibility requirements. Has no visual effect. @category accessibility */
   order?: AccordionHeadingOrder;
 
-  /** Custom chevron icon */
+  /** Custom chevron icon @category appearance */
   chevron?: React.ReactNode;
 
-  /** Key of `theme.radius` or any valid CSS value to set border-radius. Numbers are converted to rem. @default theme.defaultRadius */
+  /** Key of `theme.radius` or any valid CSS value to set border-radius. Numbers are converted to rem. @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
   /** If set to `false`, panels are unmounted when collapsed. By default, panels stay mounted when collapsed. @default true */
@@ -142,6 +149,7 @@ export const Accordion = genericFactory<AccordionFactory>((_props) => {
     unstyled,
     vars,
     children,
+    controller,
     multiple,
     value,
     defaultValue,
@@ -165,31 +173,14 @@ export const Accordion = genericFactory<AccordionFactory>((_props) => {
   } = props;
 
   const uid = useId(id);
-  const [_value, handleChange] = useUncontrolled({
+
+  const accordion = useController(useAccordion, controller, {
+    multiple,
     value,
     defaultValue,
-    finalValue: multiple ? ([] as any) : null,
     onChange,
+    disableCollapse,
   });
-
-  const isItemActive = (itemValue: string) =>
-    Array.isArray(_value) ? _value.includes(itemValue) : itemValue === _value;
-
-  const handleItemChange = (itemValue: string) => {
-    if (!Array.isArray(_value) && disableCollapse && itemValue === _value) {
-      return;
-    }
-
-    const nextValue = Array.isArray(_value)
-      ? _value.includes(itemValue)
-        ? _value.filter((selectedValue) => selectedValue !== itemValue)
-        : [..._value, itemValue]
-      : itemValue === _value
-        ? null
-        : (itemValue as any);
-
-    handleChange(nextValue);
-  };
 
   const getStyles = useStyles<AccordionFactory>({
     name: 'Accordion',
@@ -208,8 +199,9 @@ export const Accordion = genericFactory<AccordionFactory>((_props) => {
   return (
     <AccordionProvider
       value={{
-        isItemActive,
-        onChange: handleItemChange,
+        isItemActive: accordion.isExpanded,
+        onChange: accordion.toggle,
+        registerItem: accordion.registerItem,
         getControlId: getSafeId(
           `${uid}-control`,
           'Accordion.Item component was rendered with invalid value or without value'
@@ -218,9 +210,10 @@ export const Accordion = genericFactory<AccordionFactory>((_props) => {
           `${uid}-panel`,
           'Accordion.Item component was rendered with invalid value or without value'
         ),
-        chevron: chevron === null ? null : chevron || <AccordionChevron size={chevronIconSize} />,
+        chevron: chevron === undefined ? <AccordionChevron size={chevronIconSize} /> : chevron,
         transitionDuration,
         disableChevronRotation,
+        disableCollapse: !accordion.multiple && accordion.disableCollapse,
         chevronPosition,
         order,
         loop,
@@ -248,6 +241,7 @@ Accordion.Chevron = AccordionChevron;
 
 export namespace Accordion {
   export type Props = AccordionProps;
+  export type Controller<Multiple extends boolean = false> = AccordionController<Multiple>;
   export type StylesNames = AccordionStylesNames;
   export type CssVariables = AccordionCssVariables;
   export type Factory = AccordionFactory;

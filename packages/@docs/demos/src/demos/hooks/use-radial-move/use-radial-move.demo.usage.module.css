@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
 
-  --empty-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-6));
+  --empty-color: var(--mantine-color-neutral-3);
   --filled-color: light-dark(var(--mantine-color-blue-6), var(--mantine-color-blue-8));
 
   background-image: conic-gradient(

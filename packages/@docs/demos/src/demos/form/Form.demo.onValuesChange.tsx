@@ -10,7 +10,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       name: '',
       email: '',
@@ -25,14 +24,12 @@ function Demo() {
       <TextInput
         label="Name"
         placeholder="Name"
-        key={form.key('name')}
         {...form.getInputProps('name')}
       />
       <TextInput
         mt="md"
         label="Email"
         placeholder="Email"
-        key={form.key('email')}
         {...form.getInputProps('email')}
       />
     </div>
@@ -42,7 +39,6 @@ function Demo() {
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       name: '',
       email: '',
@@ -54,19 +50,8 @@ function Demo() {
 
   return (
     <div>
-      <TextInput
-        label="Name"
-        placeholder="Name"
-        key={form.key('name')}
-        {...form.getInputProps('name')}
-      />
-      <TextInput
-        mt="md"
-        label="Email"
-        placeholder="Email"
-        key={form.key('email')}
-        {...form.getInputProps('email')}
-      />
+      <TextInput label="Name" placeholder="Name" {...form.getInputProps('name')} />
+      <TextInput mt="md" label="Email" placeholder="Email" {...form.getInputProps('email')} />
     </div>
   );
 }

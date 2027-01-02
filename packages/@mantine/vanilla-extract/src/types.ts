@@ -2,6 +2,7 @@ import {
   MantineBreakpoint,
   MantineColor,
   MantineFontSize,
+  MantineFontWeight,
   MantineLineHeight,
   MantineRadius,
   MantineShadow,
@@ -36,7 +37,9 @@ export type Colors = {
   black: string;
   primaryColors: ColorValues;
   text: string;
+  bright: string;
   body: string;
+  hover: string;
   error: string;
   placeholder: string;
   anchor: string;
@@ -57,6 +60,10 @@ export type Spacing = {
 
 export type FontSizes = {
   [key in MantineFontSize | (string & {})]: string;
+};
+
+export type FontWeights = {
+  [key in MantineFontWeight | (string & {})]: string;
 };
 
 export type LineHeights = {
@@ -96,6 +103,7 @@ export interface MantineVars {
   breakpoints: Breakpoints;
   spacing: Spacing;
   fontSizes: FontSizes;
+  fontWeights: FontWeights;
   lineHeights: LineHeights;
   shadows: Shadows;
   radius: Radius;

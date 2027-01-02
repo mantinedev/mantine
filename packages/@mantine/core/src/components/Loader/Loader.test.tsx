@@ -45,15 +45,18 @@ describe('@mantine/core/Loader', () => {
     expect(container.querySelector('[data-custom-loader]')).toBeInTheDocument();
   });
 
-  it('sets data-size attribute', () => {
-    const { container, rerender } = render(<Loader size="xl" />);
-    expect(container.querySelector('[data-size="xl"]')).toBeInTheDocument();
-
-    rerender(<Loader size={100} />);
-    expect(container.querySelector('[data-size]')).not.toBeInTheDocument();
-  });
-
   it('exposes defaultLoaders as static property', () => {
     expect(Loader.defaultLoaders).toStrictEqual(defaultLoaders);
+  });
+
+  it('renders children instead of the default loader', () => {
+    const { container } = render(
+      <Loader loaders={{ ...defaultLoaders, oval: customLoader }}>
+        <span data-children-loader />
+      </Loader>
+    );
+
+    expect(container.querySelector('[data-children-loader]')).toBeInTheDocument();
+    expect(container.querySelector('[data-custom-loader]')).not.toBeInTheDocument();
   });
 });

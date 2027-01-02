@@ -1,0 +1,30 @@
+.runline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-sm);
+
+  & b {
+    font-family: var(--mantine-font-family-monospace);
+    font-size: calc(var(--mantine-font-size-sm) * 0.962);
+    font-weight: var(--mantine-font-weight-bold);
+    color: var(--mantine-color-bright);
+  }
+}
+
+.ok {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-2xs);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--quarry-good);
+}
+
+.running {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-primary-color-filled);
+}

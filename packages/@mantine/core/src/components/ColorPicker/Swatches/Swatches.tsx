@@ -27,16 +27,18 @@ export function Swatches({
   ...others
 }: SwatchesProps) {
   const ctx = use(ColorPickerContext)!;
+  const hasUniqueMatch = data.filter((color) => value === color).length === 1;
 
   const colors = data.map((color, index) => (
     <ColorSwatch
+      aria-current={hasUniqueMatch && value === color ? true : undefined}
       {...ctx.getStyles('swatch')}
       unstyled={ctx.unstyled}
       component="button"
       type="button"
       color={color}
       key={index}
-      radius="sm"
+      radius="var(--cp-radius)"
       onClick={() => {
         setValue(color);
         onChangeEnd?.(color);

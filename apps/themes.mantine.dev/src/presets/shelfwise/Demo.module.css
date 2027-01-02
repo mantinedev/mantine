@@ -1,0 +1,51 @@
+.section {
+  padding: 0 var(--sw-gutter) var(--mantine-spacing-4xl);
+}
+
+.demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  gap: var(--mantine-spacing-xl);
+  align-items: center;
+  padding: var(--mantine-spacing-2xl);
+  border-radius: var(--mantine-radius-xl);
+  background: var(--sw-marigold);
+  color: var(--sw-marigold-ink);
+
+  @container preset (max-width: 980px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @container preset (max-width: 520px) {
+    padding: var(--mantine-spacing-lg) var(--mantine-spacing-md);
+    border-radius: 18px;
+  }
+}
+
+.demo .title {
+  font-size: calc(var(--mantine-h2-font-size) * 0.95);
+  color: inherit;
+}
+
+.text {
+  margin-top: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-lg);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: calc(var(--mantine-spacing-sm) * 2);
+  border-radius: 18px;
+  background: var(--mantine-color-surface-panel);
+  box-shadow: var(--mantine-shadow-md);
+  color: var(--mantine-color-text);
+}
+
+.sent {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--mantine-spacing-sm) / 2);
+  padding: var(--mantine-spacing-xs) 0;
+}

@@ -67,7 +67,7 @@ the `reinitialize` function:
 import { useEffect } from 'react';
 import { useScrollSpy } from '@mantine/hooks';
 
-function Demo({ dependency }) {
+function Demo({ dependency }: { dependency: string }) {
   const { reinitialize } = useScrollSpy();
 
   useEffect(() => {

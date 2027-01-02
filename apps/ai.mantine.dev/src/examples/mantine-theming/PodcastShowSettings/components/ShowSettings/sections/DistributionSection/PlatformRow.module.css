@@ -1,0 +1,43 @@
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'icon texts action';
+  align-items: center;
+  column-gap: var(--mantine-spacing-sm);
+  row-gap: var(--mantine-spacing-xs);
+  padding-block: var(--mantine-spacing-sm);
+}
+
+.icon {
+  grid-area: icon;
+}
+
+.texts {
+  grid-area: texts;
+  min-width: 0;
+}
+
+.nameLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--mantine-spacing-xs);
+}
+
+.name {
+  color: var(--mantine-color-bright);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.action {
+  grid-area: action;
+}
+
+@media (max-width: $mantine-breakpoint-xs) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'icon texts'
+      '. action';
+  }
+}

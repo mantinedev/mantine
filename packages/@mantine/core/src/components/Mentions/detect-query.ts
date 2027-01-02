@@ -1,5 +1,5 @@
-import type { ResolvedMentionSource } from './resolve-sources';
-import type { MentionSpan } from './utils/walk-mentions';
+import { ResolvedMentionSource } from './resolve-sources';
+import { MentionSpan } from './utils/walk-mentions';
 
 export interface ActiveMentionQuery {
   sourceIndex: number;

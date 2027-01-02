@@ -127,11 +127,6 @@ describe('@mantine/dates/YearPicker', () => {
     expect(spy).toHaveBeenCalledWith([null, null]);
   });
 
-  it('has correct default __staticSelector', () => {
-    const { container } = render(<YearPicker />);
-    expect(container.querySelector('.mantine-YearPicker-yearsList')).toBeInTheDocument();
-  });
-
   it('supports custom __staticSelector', () => {
     const { container } = render(<YearPicker __staticSelector="Calendar" />);
     expect(container.querySelector('.mantine-Calendar-yearsList')).toBeInTheDocument();
@@ -180,9 +175,20 @@ describe('@mantine/dates/YearPicker', () => {
     expect(document.body).toHaveFocus();
   });
 
-  it('correctly handles presets', () => {
+  it('calls onYearSelect with selected year', async () => {
+    const onYearSelect = jest.fn();
+    const onChange = jest.fn();
+    const { container } = render(
+      <YearPicker date="2022-04-11" onYearSelect={onYearSelect} onChange={onChange} />
+    );
+    await userEvent.click(container.querySelectorAll('table button')[2]);
+    expect(onYearSelect).toHaveBeenCalledWith('2022-01-01');
+    expect(onChange).toHaveBeenCalledWith('2022-01-01');
+  });
+
+  it('correctly handles presets', async () => {
     const spy = jest.fn();
-    render(
+    const { container } = render(
       <YearPicker
         onChange={spy}
         presets={[
@@ -193,7 +199,9 @@ describe('@mantine/dates/YearPicker', () => {
     );
 
     expect(screen.getByText('This year')).toBeInTheDocument();
-    expect(screen.getByText('Next year')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Next year'));
+    expect(spy).toHaveBeenCalledWith('2023-01-01');
+    expect(container.querySelector('[data-selected]')!.textContent).toBe('2023');
   });
 
   it('only adds first non-disabled year of decade to tab order', async () => {

@@ -179,7 +179,7 @@ function Demo() {
         </ScrollArea>
       </Card>
 
-      <Button mt="md" onClick={() => { setStep(0); setActive(true); }}>
+      <Button variant="default" mt="md" onClick={() => { setStep(0); setActive(true); }}>
         Start tour
       </Button>
 
@@ -379,6 +379,7 @@ function Demo() {
       </Card>
 
       <Button
+        variant="default"
         mt="md"
         onClick={() => {
           setStep(0);

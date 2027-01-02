@@ -29,7 +29,8 @@ import {
 } from '@mantine/core';
 import { ChartAnnouncer } from '../ChartAnnouncer/ChartAnnouncer';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip';
-import type { BaseChartStylesNames, GridChartBaseProps } from '../types';
+import { BaseChartStylesNames, GridChartBaseProps } from '../types';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import { getCandleGeometry } from './get-candle-geometry/get-candle-geometry';
 import {
   getCandlestickDomain,
@@ -104,31 +105,31 @@ export interface CandlestickChartProps
     >,
     StylesApiProps<CandlestickChartFactory>,
     ElementProps<'div'> {
-  /** Data used to display chart */
+  /** Data used to display chart @category appearance */
   data: Record<string, any>[];
 
-  /** Keys of the `data` object used to read open, high, low and close values @default `{ open: 'open', high: 'high', low: 'low', close: 'close' }` */
+  /** Keys of the `data` object used to read open, high, low and close values @default `{ open: 'open', high: 'high', low: 'low', close: 'close' }` @category appearance */
   dataKeys?: CandlestickChartDataKeys;
 
-  /** Labels of open, high, low and close values displayed in the tooltip @default `{ open: 'Open', high: 'High', low: 'Low', close: 'Close' }` */
+  /** Labels of open, high, low and close values displayed in the tooltip @default `{ open: 'Open', high: 'High', low: 'Low', close: 'Close' }` @category appearance */
   labels?: Partial<CandlestickChartLabels>;
 
-  /** Color of candles with `close >= open`, key of `theme.colors` or any valid CSS color @default 'teal.6' */
+  /** Color of candles with `close >= open`, key of `theme.colors` or any valid CSS color @default 'teal.6' @category appearance */
   upColor?: MantineColor;
 
-  /** Color of candles with `close < open`, key of `theme.colors` or any valid CSS color @default 'red.6' */
+  /** Color of candles with `close < open`, key of `theme.colors` or any valid CSS color @default 'red.6' @category appearance */
   downColor?: MantineColor;
 
-  /** Maximum candle width in px */
+  /** Maximum candle width in px @category appearance */
   maxCandleWidth?: number;
 
-  /** Stroke width of the candle wick and body outline @default 1 */
+  /** Stroke width of the candle wick and body outline @default 1 @category appearance */
   candleStrokeWidth?: number;
 
   /** Props passed down to recharts `ComposedChart` component */
   composedChartProps?: React.ComponentProps<typeof ReChartsComposedChart>;
 
-  /** Additional components that are rendered inside recharts `ComposedChart` component */
+  /** Additional components that are rendered inside recharts `ComposedChart` component @category appearance */
   children?: React.ReactNode;
 }
 
@@ -213,7 +214,7 @@ export const CandlestickChart = factory<CandlestickChartFactory>((_props) => {
   const theme = useMantineTheme();
   const seriesKeys = dataKeysProp!;
   const seriesLabels = { open: 'Open', high: 'High', low: 'Low', close: 'Close', ...labels };
-  const tooltipSeries = [
+  const tooltipSeries: { name: keyof CandlestickChartDataKeys; label: string }[] = [
     { name: 'open', label: seriesLabels.open },
     { name: 'high', label: seriesLabels.high },
     { name: 'low', label: seriesLabels.low },
@@ -246,6 +247,14 @@ export const CandlestickChart = factory<CandlestickChartFactory>((_props) => {
   const downColorResolved = getThemeColor(downColor, theme);
 
   const candleStyles = getStyles('candle');
+
+  const isRenderableCandle = (entry: Record<string, unknown>) =>
+    [
+      entry[seriesKeys.open],
+      entry[seriesKeys.high],
+      entry[seriesKeys.low],
+      entry[seriesKeys.close],
+    ].every(isRenderableValue);
 
   const renderCandle = (shapeProps: BarShapeProps) => {
     const { x, y, width, height, payload } = shapeProps as BarShapeProps & {
@@ -372,8 +381,16 @@ export const CandlestickChart = factory<CandlestickChartFactory>((_props) => {
     }
   );
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    root: { ...getStyles('root'), dir: dir || 'ltr', mod, ...others },
+    props: others,
+    chart: composedChartProps,
+    accessibilityLayer,
+    children,
+  });
+
   return (
-    <Box {...getStyles('root')} dir={dir || 'ltr'} mod={mod} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer {...getStyles('container')}>
         <ReChartsComposedChart
           data={data}
@@ -383,15 +400,17 @@ export const CandlestickChart = factory<CandlestickChartFactory>((_props) => {
             left: yAxisLabel ? 10 : undefined,
             right: yAxisLabel ? 5 : undefined,
           }}
-          accessibilityLayer={accessibilityLayer}
           {...composedChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(composedChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+          {enabled && (
             <ChartAnnouncer
-              series={Object.entries(seriesKeys).map(([key, name]) => ({
-                name,
-                label: seriesLabels[key as keyof CandlestickChartDataKeys],
-              }))}
+              series={(point) =>
+                isRenderableCandle(point)
+                  ? tooltipSeries.map(({ name, label }) => ({ name: seriesKeys[name], label }))
+                  : []
+              }
               valueFormatter={valueFormatter}
               unit={unit}
             />
@@ -468,23 +487,14 @@ export const CandlestickChart = factory<CandlestickChartFactory>((_props) => {
               content={({ label, payload, labelFormatter }) => {
                 const entry = payload?.[0]?.payload as Record<string, any> | undefined;
 
-                if (!entry) {
+                // Rows the candle renderer skipped must not produce a tooltip either,
+                // otherwise `valueFormatter` is handed undefined or a string.
+                if (!entry || !isRenderableCandle(entry)) {
                   return null;
                 }
 
                 const open = entry[seriesKeys.open];
                 const close = entry[seriesKeys.close];
-
-                // Rows the candle renderer skipped must not produce a tooltip either,
-                // otherwise `valueFormatter` is handed undefined or a string.
-                if (
-                  ![open, close, entry[seriesKeys.high], entry[seriesKeys.low]].every(
-                    isRenderableValue
-                  )
-                ) {
-                  return null;
-                }
-
                 const color = getThemeColor(close >= open ? upColor : downColor, theme);
 
                 const ohlcPayload = [

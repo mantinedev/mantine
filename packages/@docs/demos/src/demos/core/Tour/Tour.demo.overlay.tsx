@@ -13,11 +13,15 @@ function Demo() {
   return (
     <>
       <Group>
-        <Button id="overlay-target-1">First target</Button>
-        <Button id="overlay-target-2" variant="light">Second target</Button>
+        <Button id="overlay-target-1" variant="default">
+          First target
+        </Button>
+        <Button id="overlay-target-2" variant="default">
+          Second target
+        </Button>
       </Group>
 
-      <Button mt="md" onClick={() => { setStep(0); setActive(true); }}>
+      <Button variant="default" mt="md" onClick={() => { setStep(0); setActive(true); }}>
         Start tour
       </Button>
 
@@ -47,13 +51,16 @@ function Wrapper(props: any) {
   return (
     <>
       <Group>
-        <Button id="overlay-target-1">First target</Button>
-        <Button id="overlay-target-2" variant="light">
+        <Button id="overlay-target-1" variant="default">
+          First target
+        </Button>
+        <Button id="overlay-target-2" variant="default">
           Second target
         </Button>
       </Group>
 
       <Button
+        variant="default"
         mt="md"
         onClick={() => {
           setStep(0);

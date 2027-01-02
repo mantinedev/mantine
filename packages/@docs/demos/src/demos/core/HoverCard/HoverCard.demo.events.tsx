@@ -9,7 +9,7 @@ function Demo() {
     <Group justify="center">
       <HoverCard width={280} shadow="md" events={{ focus: false }}>
         <HoverCard.Target>
-          <Button>Hover only</Button>
+          <Button variant="default">Hover only</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">Focusing the target does not open this dropdown</Text>
@@ -18,7 +18,7 @@ function Demo() {
 
       <HoverCard width={280} shadow="md" events={{ touch: true }}>
         <HoverCard.Target>
-          <Button>Hover, focus and touch</Button>
+          <Button variant="default">Hover, focus and touch</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">This dropdown is also opened by a tap on touch devices</Text>
@@ -34,7 +34,7 @@ function Demo() {
     <Group justify="center">
       <HoverCard width={280} shadow="md" events={{ focus: false }}>
         <HoverCard.Target>
-          <Button>Hover only</Button>
+          <Button variant="default">Hover only</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">Focusing the target does not open this dropdown</Text>
@@ -43,7 +43,7 @@ function Demo() {
 
       <HoverCard width={280} shadow="md" events={{ touch: true }}>
         <HoverCard.Target>
-          <Button>Hover, focus and touch</Button>
+          <Button variant="default">Hover, focus and touch</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">This dropdown is also opened by a tap on touch devices</Text>

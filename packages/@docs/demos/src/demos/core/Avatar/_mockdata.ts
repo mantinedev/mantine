@@ -6,20 +6,20 @@ export const avatars = [
 
 export const names = [
   'John Doe',
-  'Jane Mol',
+  'Noah Patel',
   'Alex Lump',
-  'Sarah Condor',
+  'Ava Brooks',
   'Mike Johnson',
-  'Kate Kok',
+  'Sam Rivera',
   'Tom Smith',
 ];
 
 export const namesCode = `const names = [
   'John Doe',
-  'Jane Mol',
+  'Noah Patel',
   'Alex Lump',
-  'Sarah Condor',
+  'Ava Brooks',
   'Mike Johnson',
-  'Kate Kok',
+  'Sam Rivera',
   'Tom Smith',
 ];`;

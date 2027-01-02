@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { type GetStylesApi, Tooltip, UnstyledButton } from '@mantine/core';
+import { useId, useState } from 'react';
+import { GetStylesApi, Tooltip, UnstyledButton } from '@mantine/core';
 import { useClipboard } from '@mantine/hooks';
 import { handleJsonViewerKeyDown } from './json-viewer-keyboard';
 import {
@@ -33,6 +33,7 @@ export interface JsonViewerNodeProps {
   withQuotes: boolean;
   withKeyQuotes: boolean;
   collapseStringsAfterLength: number | false;
+  linkStrings: boolean;
   sortKeys: boolean | ((a: string, b: string) => number);
   groupArraysAfterLength: number | false;
   copyLabel: string;
@@ -123,9 +124,18 @@ function NodeKey({
   return (
     <span {...getStyles('key')} data-key>
       {withKeyQuotes ? JSON.stringify(nodeKey) : nodeKey}
-      {': '}
+      <span data-separator>{': '}</span>
     </span>
   );
+}
+
+function getBranchRowProps(props: React.ComponentProps<'div'>, groupId?: string) {
+  if (!groupId) {
+    return props;
+  }
+
+  const owns = props['aria-owns'];
+  return { ...props, 'aria-owns': owns ? `${owns} ${groupId}` : groupId };
 }
 
 function CollapsibleNode({
@@ -144,6 +154,7 @@ function CollapsibleNode({
   withQuotes,
   withKeyQuotes,
   collapseStringsAfterLength,
+  linkStrings,
   sortKeys,
   groupArraysAfterLength,
   copyLabel,
@@ -158,6 +169,7 @@ function CollapsibleNode({
   withChevrons,
   isRoot,
 }: JsonViewerNodeProps) {
+  const groupId = useId();
   const pathStr = serializePath(path);
   const isArray = Array.isArray(value);
   const type = isArray ? 'array' : 'object';
@@ -201,6 +213,7 @@ function CollapsibleNode({
     withQuotes,
     withKeyQuotes,
     collapseStringsAfterLength,
+    linkStrings,
     sortKeys,
     groupArraysAfterLength,
     copyLabel,
@@ -254,7 +267,7 @@ function CollapsibleNode({
 
   const childContent = isExpanded ? (
     <>
-      <div role="group" style={{ paddingLeft: 'var(--jv-indent)' }}>
+      <div id={groupId} role="group" style={{ paddingLeft: 'var(--jv-indent)' }}>
         {chunks
           ? chunks.map((chunk) => (
               <ArrayChunkNode
@@ -300,7 +313,7 @@ function CollapsibleNode({
       data-highlight={highlightType || undefined}
     >
       <div
-        {...getStyles('row')}
+        {...getBranchRowProps(getStyles('row'), isExpanded ? groupId : undefined)}
         role="treeitem"
         aria-expanded={isEmpty ? undefined : isExpanded}
         aria-level={level}
@@ -346,6 +359,7 @@ function ArrayChunkNode({
   ancestors: object[];
   nodeProps: SharedNodeProps;
 }) {
+  const groupId = useId();
   const label = getChunkSegment(chunk);
   const chunkPathStr = serializePath([...parentPath, label]);
   const isExpanded = nodeProps.allExpanded || nodeProps.expandedPaths.includes(chunkPathStr);
@@ -354,7 +368,7 @@ function ArrayChunkNode({
   return (
     <div {...nodeProps.getStyles('node')} data-type="array" data-jv-node-wrapper>
       <div
-        {...nodeProps.getStyles('row')}
+        {...getBranchRowProps(nodeProps.getStyles('row'), isExpanded ? groupId : undefined)}
         role="treeitem"
         aria-expanded={isExpanded}
         aria-level={level}
@@ -393,7 +407,7 @@ function ArrayChunkNode({
       </div>
       {isExpanded && (
         <>
-          <div role="group" style={{ paddingLeft: 'var(--jv-indent)' }}>
+          <div id={groupId} role="group" style={{ paddingLeft: 'var(--jv-indent)' }}>
             {entries.map(([key, val]) => (
               <JsonViewerNode
                 key={key}
@@ -425,6 +439,7 @@ function PrimitiveNode({
   withQuotes,
   withKeyQuotes,
   collapseStringsAfterLength,
+  linkStrings,
   copyLabel,
   copiedLabel,
   showMoreLabel,
@@ -435,6 +450,7 @@ function PrimitiveNode({
   circular,
 }: JsonViewerNodeProps) {
   const [isStringExpanded, setIsStringExpanded] = useState(false);
+  const id = useId();
   const type = circular ? 'circular' : getValueType(value);
   const highlightType = highlightItems?.[serializePath(path)];
   const select = onValueSelect ? () => onValueSelect(path, value) : undefined;
@@ -443,6 +459,7 @@ function PrimitiveNode({
     typeof value === 'string' &&
     collapseStringsAfterLength !== false &&
     value.length > collapseStringsAfterLength;
+  const valueId = shouldCollapseString && linkStrings ? id : undefined;
 
   let formatted: { display: string; collapsed: boolean };
   if (circular) {
@@ -482,6 +499,7 @@ function PrimitiveNode({
       >
         <NodeKey nodeKey={nodeKey} withKeyQuotes={withKeyQuotes} getStyles={getStyles} />
         <span
+          {...(valueId && { id: valueId })}
           {...getStyles('value')}
           data-value-type={type}
           data-wrap={
@@ -497,6 +515,7 @@ function PrimitiveNode({
               setIsStringExpanded(!isStringExpanded);
             }}
             aria-expanded={isStringExpanded}
+            {...(valueId && { 'aria-controls': valueId })}
             {...getStyles('ellipsis')}
             data-clickable
           >

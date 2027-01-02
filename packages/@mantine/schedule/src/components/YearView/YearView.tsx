@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import {
   Box,
   BoxProps,
@@ -18,22 +18,14 @@ import {
 } from '@mantine/core';
 import { useDatesContext } from '@mantine/dates';
 import { DateStringValue, ScheduleEventData, ScheduleMode, ScheduleViewLevel } from '../../types';
-import {
-  expandRecurringEvents,
-  getMonthDays,
-  getMonthsByQuarter,
-  isSameMonth,
-  toDateString,
-} from '../../utils';
-import {
-  getHiddenWeekendColumns,
-  getVisibleWeekDays,
-} from '../../utils/get-visible-week-days/get-visible-week-days';
+import { expandRecurringEvents, getMonthsByQuarter, toDateString } from '../../utils';
+import { getHiddenWeekendColumns } from '../../utils/get-visible-week-days/get-visible-week-days';
 import { MonthYearSelectProps } from '../ScheduleHeader/MonthYearSelect/MonthYearSelect';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
+import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
-import { getYearViewEvents } from './get-year-view-events/get-year-view-events';
+import { getYearViewEvents, getYearViewRange } from './get-year-view-events/get-year-view-events';
 import { handleYearViewKeyDown, YearViewControlsRef } from './handle-year-view-key-down';
 import { YearViewMonth, YearViewMonthSettings } from './YearViewMonth';
 import classes from './YearView.module.css';
@@ -61,34 +53,34 @@ export interface YearViewProps
   extends YearViewMonthSettings, BoxProps, StylesApiProps<YearViewFactory>, ElementProps<'div'> {
   __staticSelector?: string;
 
-  /** Date to display, Date object or date string in `YYYY-MM-DD 00:00:00` format */
+  /** Date to display, Date object or date string in `YYYY-MM-DD 00:00:00` format @category state */
   date: Date | string;
 
-  /** Called with the new date value when a date is selected */
+  /** Called with the new date value when a date is selected @category state */
   onDateChange?: (value: DateStringValue) => void;
 
-  /** Events to display, must be a stable reference */
+  /** Events to display, must be a stable reference @category appearance */
   events?: ScheduleEventData[];
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
-  /** If set, highlights the current day @default true */
+  /** If set, highlights the current day @default true @category appearance */
   highlightToday?: boolean;
 
-  /** If set, the header is displayed @default true */
+  /** If set, the header is displayed @default true @category appearance */
   withHeader?: boolean;
 
   /** Props passed down to `MonthYearSelect` component in the header */
   monthYearSelectProps?: Partial<MonthYearSelectProps>;
 
-  /** Called when view level select button is clicked */
+  /** Called when view level select button is clicked @category state */
   onViewChange?: (view: ScheduleViewLevel) => void;
 
-  /** Props passed to previous month control */
+  /** Props passed to previous year control */
   previousControlProps?: React.ComponentProps<'button'> & DataAttributes;
 
-  /** Props passed to next month control */
+  /** Props passed to next year control */
   nextControlProps?: React.ComponentProps<'button'> & DataAttributes;
 
   /** Props passed to today control */
@@ -97,7 +89,7 @@ export interface YearViewProps
   /** Props passed to view level select */
   viewSelectProps?: Partial<ViewSelectProps> & DataAttributes;
 
-  /** Interaction mode: 'default' allows all interactions, 'static' disables event interactions @default default */
+  /** Interaction mode: 'default' allows all interactions, 'static' disables event interactions @default default @category behavior */
   mode?: ScheduleMode;
 
   /** Max number of generated recurring instances per recurring series @default 2000 */
@@ -178,6 +170,8 @@ export const YearView = factory<YearViewFactory>((_props) => {
   } = props;
 
   const ctx = useDatesContext();
+  const panel = useSchedulePanel(props, attributes?.yearViewMonths);
+
   const { dir } = useDirection();
 
   const getStyles = useStyles<YearViewFactory>({
@@ -209,15 +203,6 @@ export const YearView = factory<YearViewFactory>((_props) => {
     radius,
   };
 
-  const expandedEvents = expandRecurringEvents({
-    events,
-    rangeStart: dayjs(date).startOf('year').toDate(),
-    rangeEnd: dayjs(date).endOf('year').toDate(),
-    expansionLimit: recurrenceExpansionLimit,
-  });
-
-  const groupedEvents = getYearViewEvents({ date, events: expandedEvents });
-
   // [monthIndex][weekIndex][dayIndex]
   const daysRef = useRef<HTMLButtonElement[][][]>([]) as YearViewControlsRef;
 
@@ -230,30 +215,36 @@ export const YearView = factory<YearViewFactory>((_props) => {
   });
   const columnsCount = 7 - hiddenColumns.length;
 
-  const getFirstDayIndex = (month: string): { weekIndex: number; dayIndex: number } | undefined => {
-    const weeks = getMonthDays({
-      month: dayjs(month).format('YYYY-MM-DD'),
-      firstDayOfWeek: resolvedFirstDayOfWeek,
-      consistentWeeks: true,
+  const yearStart = toDateString(dayjs(date).startOf('year'));
+  const yearRange = getYearViewRange({
+    date: yearStart,
+    firstDayOfWeek: resolvedFirstDayOfWeek,
+    withOutsideDays,
+  });
+
+  const groupedEvents = useMemo(() => {
+    const expandedEvents = expandRecurringEvents({
+      events,
+      rangeStart: dayjs(yearRange.start).startOf('day').toDate(),
+      rangeEnd: dayjs(yearRange.end).endOf('day').toDate(),
+      expansionLimit: recurrenceExpansionLimit,
     });
 
-    for (let weekIndex = 0; weekIndex < weeks.length; weekIndex++) {
-      const week = getVisibleWeekDays({
-        week: weeks[weekIndex],
-        weekendDays: resolvedWeekendDays,
-        withWeekendDays,
-      });
-
-      for (let dayIndex = 0; dayIndex < week.length; dayIndex++) {
-        const dayDate = week[dayIndex];
-        if (isSameMonth(dayDate, month)) {
-          return { weekIndex, dayIndex };
-        }
-      }
-    }
-
-    return undefined;
-  };
+    return getYearViewEvents({
+      date: yearStart,
+      events: expandedEvents,
+      firstDayOfWeek: resolvedFirstDayOfWeek,
+      withOutsideDays,
+    });
+  }, [
+    events,
+    yearStart,
+    yearRange.start,
+    yearRange.end,
+    resolvedFirstDayOfWeek,
+    withOutsideDays,
+    recurrenceExpansionLimit,
+  ]);
 
   let globalMonthIndex = 0;
   const months = getMonthsByQuarter(dayjs(date).format('YYYY-MM-DD'))
@@ -284,11 +275,11 @@ export const YearView = factory<YearViewFactory>((_props) => {
           onDayClick={onDayClick}
           onWeekNumberClick={onWeekNumberClick}
           highlightToday={highlightToday}
+          labels={labels}
           groupedEvents={groupedEvents}
           mode={mode}
           withOutsideDays={withOutsideDays}
           renderDay={renderDay}
-          firstDayIndex={getFirstDayIndex(month)}
           __getDayRef={(weekIndex, dayIndex, node) => {
             if (!Array.isArray(daysRef.current[currentMonthIndex])) {
               daysRef.current[currentMonthIndex] = [];
@@ -296,7 +287,17 @@ export const YearView = factory<YearViewFactory>((_props) => {
             if (!Array.isArray(daysRef.current[currentMonthIndex][weekIndex])) {
               daysRef.current[currentMonthIndex][weekIndex] = [];
             }
-            daysRef.current[currentMonthIndex][weekIndex][dayIndex] = node;
+            const week = daysRef.current[currentMonthIndex][weekIndex];
+            week[dayIndex] = node;
+
+            return () => {
+              if (week[dayIndex] === node) {
+                delete week[dayIndex];
+              }
+              while (week.length > 0 && !week[week.length - 1]) {
+                week.pop();
+              }
+            };
           }}
           __onDayKeyDown={(event, payload) => {
             handleYearViewKeyDown({
@@ -321,6 +322,7 @@ export const YearView = factory<YearViewFactory>((_props) => {
     >
       {withHeader && (
         <ScheduleHeaderBase
+          panelTab={panel.tab}
           view="year"
           navigationHandlers={{
             previous: () => toDateString(dayjs(date).subtract(1, 'year').startOf('year')),
@@ -349,7 +351,9 @@ export const YearView = factory<YearViewFactory>((_props) => {
         />
       )}
 
-      <div {...getStyles('yearViewMonths')}>{months}</div>
+      <div {...getStyles('yearViewMonths')} {...panel.props}>
+        {months}
+      </div>
     </Box>
   );
 });

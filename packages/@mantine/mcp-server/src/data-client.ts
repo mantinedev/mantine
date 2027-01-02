@@ -165,7 +165,13 @@ export class MantineMcpDataClient {
 
     return index
       .filter((item) => (args.kind ? item.kind === args.kind : true))
-      .filter((item) => (args.group ? item.group === args.group : true))
+      .filter(
+        (item) =>
+          !args.group ||
+          item.group === args.group ||
+          (args.group === 'components' &&
+            ['core', 'dates', 'charts', 'schedule', 'dataGrid'].includes(item.group))
+      )
       .filter((item) =>
         args.category ? normalize(item.category) === normalize(args.category) : true
       )
@@ -184,6 +190,8 @@ export class MantineMcpDataClient {
     return (
       candidates.find((item) => normalize(item.id) === requested) ||
       candidates.find((item) => normalize(item.name) === requested) ||
+      candidates.find((item) => compact(item.name) === compact(requested)) ||
+      candidates.find((item) => hasSearchTag(item, requested)) ||
       candidates.find((item) => normalize(item.name).startsWith(requested)) ||
       candidates.find((item) => item.searchText.includes(requested)) ||
       null
@@ -297,7 +305,7 @@ export class MantineMcpDataClient {
 
   /** The section that most plausibly documents a page's API, when no structured props or signature exist */
   private findApiSection(sections: DocData['sections']) {
-    return sections.find((s) => /api|return type|overview/i.test(s.heading));
+    return sections.find((s) => /api|return type|overview|^form object$/i.test(s.heading));
   }
 
   async getProps(args: GetItemArgs) {

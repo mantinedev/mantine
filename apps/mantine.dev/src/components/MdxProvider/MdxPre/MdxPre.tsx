@@ -20,8 +20,8 @@ function getLanguage(children: any) {
     return 'scss';
   }
 
-  if (['html', 'bash', 'json'].includes(matchedLanguage)) {
-    return matchedLanguage;
+  if (['html', 'bash', 'json', 'md', 'markdown'].includes(matchedLanguage)) {
+    return matchedLanguage === 'md' ? 'markdown' : matchedLanguage;
   }
 
   throw new Error(`Unknown language: ${matchedLanguage}`);

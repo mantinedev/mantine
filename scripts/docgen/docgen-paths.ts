@@ -7,6 +7,8 @@ const FILES_PATHS = getPaths([
   'packages/@mantine/core/src/components/Input/InputWrapper/InputWrapper.tsx',
   'packages/@mantine/core/src/components/Input/InputDescription/InputDescription.tsx',
   'packages/@mantine/core/src/components/Input/InputError/InputError.tsx',
+  'packages/@mantine/core/src/components/Input/InputWarning/InputWarning.tsx',
+  'packages/@mantine/core/src/components/Input/InputSuccess/InputSuccess.tsx',
 
   // Button
   'packages/@mantine/core/src/components/Button/ButtonGroup/ButtonGroup.tsx',
@@ -22,6 +24,7 @@ const FILES_PATHS = getPaths([
   'packages/@mantine/core/src/components/Popover/PopoverTarget/PopoverTarget.tsx',
   'packages/@mantine/core/src/components/Popover/PopoverDropdown/PopoverDropdown.tsx',
   'packages/@mantine/core/src/components/Popover/PopoverContextMenu/PopoverContextMenu.tsx',
+  'packages/@mantine/core/src/components/Popover/PopoverScrollArea/PopoverScrollArea.tsx',
 
   // Slider
   'packages/@mantine/core/src/components/Slider/Slider/Slider.tsx',
@@ -45,6 +48,9 @@ const FILES_PATHS = getPaths([
   'packages/@mantine/core/src/components/Tabs/TabsList/TabsList.tsx',
   'packages/@mantine/core/src/components/Tabs/TabsPanel/TabsPanel.tsx',
 
+  // Table
+  'packages/@mantine/core/src/components/Table/TableScrollContainer.tsx',
+
   // Toolbar
   'packages/@mantine/core/src/components/Toolbar/ToolbarToggle/ToolbarToggle.tsx',
   'packages/@mantine/core/src/components/Toolbar/ToolbarToggleGroup/ToolbarToggleGroup.tsx',
@@ -60,6 +66,7 @@ const FILES_PATHS = getPaths([
   // Accordion
   'packages/@mantine/core/src/components/Accordion/AccordionItem/AccordionItem.tsx',
   'packages/@mantine/core/src/components/Accordion/AccordionControl/AccordionControl.tsx',
+  'packages/@mantine/core/src/components/Accordion/AccordionPanel/AccordionPanel.tsx',
 
   // Pill
   'packages/@mantine/core/src/components/Pill/PillGroup/PillGroup.tsx',
@@ -80,7 +87,6 @@ const FILES_PATHS = getPaths([
   'packages/@mantine/core/src/components/Combobox/ComboboxTarget/ComboboxTarget.tsx',
   'packages/@mantine/core/src/components/Combobox/ComboboxDropdownTarget/ComboboxDropdownTarget.tsx',
   'packages/@mantine/core/src/components/Combobox/ComboboxEventsTarget/ComboboxEventsTarget.tsx',
-  'packages/@mantine/core/src/components/Combobox/ComboboxDropdown/ComboboxDropdown.tsx',
   'packages/@mantine/core/src/components/Combobox/ComboboxGroup/ComboboxGroup.tsx',
 
   // AppShell
@@ -101,6 +107,7 @@ const FILES_PATHS = getPaths([
   'packages/@mantine/core/src/components/Menu/MenuItem/MenuItem.tsx',
   'packages/@mantine/core/src/components/Menu/MenuTarget/MenuTarget.tsx',
   'packages/@mantine/core/src/components/Menu/MenuSearch/MenuSearch.tsx',
+  'packages/@mantine/core/src/components/Menu/MenuLoadMore/MenuLoadMore.tsx',
   'packages/@mantine/core/src/components/Menu/MenuCheckboxItem/MenuCheckboxItem.tsx',
   'packages/@mantine/core/src/components/Menu/MenuRadioItem/MenuRadioItem.tsx',
   'packages/@mantine/core/src/components/Menu/MenuRadioGroup/MenuRadioGroup.tsx',
@@ -126,6 +133,21 @@ const FILES_PATHS = getPaths([
   // Timeline
   'packages/@mantine/core/src/components/Timeline/TimelineItem/TimelineItem.tsx',
 
+  // Timer
+  'packages/@mantine/core/src/components/Timer/TimerSegment.tsx',
+  'packages/@mantine/core/src/components/Timer/TimerSeparator.tsx',
+  'packages/@mantine/core/src/components/Timer/TimerControl.tsx',
+
+  // Editable
+  'packages/@mantine/core/src/components/Editable/EditableArea.tsx',
+  'packages/@mantine/core/src/components/Editable/EditablePreview.tsx',
+  'packages/@mantine/core/src/components/Editable/EditableInput.tsx',
+  'packages/@mantine/core/src/components/Editable/EditableTextarea.tsx',
+  'packages/@mantine/core/src/components/Editable/EditableControl.tsx',
+  'packages/@mantine/core/src/components/Editable/EditableEditTrigger.tsx',
+  'packages/@mantine/core/src/components/Editable/EditableSubmitTrigger.tsx',
+  'packages/@mantine/core/src/components/Editable/EditableCancelTrigger.tsx',
+
   // Persona
   'packages/@mantine/core/src/components/Persona/PersonaAvatar.tsx',
   'packages/@mantine/core/src/components/Persona/PersonaPresence.tsx',
@@ -143,6 +165,31 @@ const FILES_PATHS = getPaths([
 
   // List
   'packages/@mantine/core/src/components/List/ListItem/ListItem.tsx',
+
+  // DataList
+  'packages/@mantine/core/src/components/DataList/DataListItem/DataListItem.tsx',
+  'packages/@mantine/core/src/components/DataList/DataListItemLabel/DataListItemLabel.tsx',
+  'packages/@mantine/core/src/components/DataList/DataListItemValue/DataListItemValue.tsx',
+
+  // EmptyState
+  'packages/@mantine/core/src/components/EmptyState/EmptyStateIndicator/EmptyStateIndicator.tsx',
+  'packages/@mantine/core/src/components/EmptyState/EmptyStateTitle/EmptyStateTitle.tsx',
+  'packages/@mantine/core/src/components/EmptyState/EmptyStateDescription/EmptyStateDescription.tsx',
+  'packages/@mantine/core/src/components/EmptyState/EmptyStateActions/EmptyStateActions.tsx',
+
+  // Menubar
+  'packages/@mantine/core/src/components/Menubar/MenubarMenu/MenubarMenu.tsx',
+  'packages/@mantine/core/src/components/Menubar/MenubarTarget/MenubarTarget.tsx',
+  'packages/@mantine/core/src/components/Menubar/MenubarDropdown/MenubarDropdown.tsx',
+
+  // Mentions
+  'packages/@mantine/core/src/components/Mentions/Mention.tsx',
+
+  // Splitter
+  'packages/@mantine/core/src/components/Splitter/SplitterPane/SplitterPane.tsx',
+
+  // Tilt
+  'packages/@mantine/core/src/components/Tilt/TiltLayer.tsx',
 
   // ColorPicker
   'packages/@mantine/core/src/components/ColorPicker/AlphaSlider/AlphaSlider.tsx',
@@ -166,6 +213,7 @@ const FILES_PATHS = getPaths([
   // CodeHighlight
   'packages/@mantine/code-highlight/src/CodeHighlight/CodeHighlight.tsx',
   'packages/@mantine/code-highlight/src/CodeHighlightTabs/CodeHighlightTabs.tsx',
+  'packages/@mantine/code-highlight/src/CodeHighlightFileTree/CodeHighlightFileTree.tsx',
   'packages/@mantine/code-highlight/src/CodeHighlight/InlineCodeHighlight.tsx',
   'packages/@mantine/code-highlight/src/JsonViewer/JsonViewer.tsx',
   'packages/@mantine/code-highlight/src/Diff/Diff.tsx',
@@ -201,6 +249,7 @@ const FILES_PATHS = getPaths([
 
   // Schedule
   'packages/@mantine/schedule/src/components/DayView/DayView.tsx',
+  'packages/@mantine/schedule/src/components/AgendaView/AgendaView.tsx',
   'packages/@mantine/schedule/src/components/MonthView/MonthView.tsx',
   'packages/@mantine/schedule/src/components/WeekView/WeekView.tsx',
   'packages/@mantine/schedule/src/components/YearView/YearView.tsx',
@@ -210,11 +259,15 @@ const FILES_PATHS = getPaths([
   'packages/@mantine/schedule/src/components/ResourcesWeekView/ResourcesWeekView.tsx',
   'packages/@mantine/schedule/src/components/ResourcesMonthView/ResourcesMonthView.tsx',
   'packages/@mantine/schedule/src/components/ResourcesSchedule/ResourcesSchedule.tsx',
+
+  // DataGrid
+  'packages/@mantine/data-grid/src/DataGrid.tsx',
 ]);
 
 export const DOCGEN_PATHS = getDeclarationsPaths([
   { type: 'package', path: getPath('packages/@mantine/core/src/components') },
   { type: 'package', path: getPath('packages/@mantine/dates/src/components') },
   { type: 'package', path: getPath('packages/@mantine/charts/src') },
+  { type: 'package', path: getPath('packages/@mantine/data-grid/src') },
   ...FILES_PATHS.map((filePath) => ({ type: 'file' as const, path: filePath })),
 ]);

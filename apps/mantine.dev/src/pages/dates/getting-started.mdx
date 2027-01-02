@@ -2,10 +2,17 @@ import {
   DatePickerInputDemos,
   DatesProviderDemos,
 } from '@docs/demos';
+import { PackageInstallPrompt } from '@/components/AgentsSetup';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.GettingStartedDates);
+
+## Get started with agent
+
+Paste the prompt into your coding agent to install `@mantine/dates` with `dayjs` and import the date picker styles.
+
+<PackageInstallPrompt pkg="dates" dependencies="dayjs" />
 
 ## Installation
 
@@ -16,17 +23,6 @@ After installation import package styles at the root of your application:
 ```tsx
 import '@mantine/core/styles.css';
 // ‼️ import dates styles after core package styles
-import '@mantine/dates/styles.css';
-```
-
-## Do not forget to import styles
-
-Followed the installation instructions above but something is not working
-(calendars and date pickers have no styles and look broken)?
-You've fallen into the trap of not importing dates styles!
-To fix this issue, import dates styles at the root of your application:
-
-```tsx
 import '@mantine/dates/styles.css';
 ```
 
@@ -54,16 +50,19 @@ components exported from the `@mantine/dates` package. `DatesProvider` supports 
 - `locale` – dayjs locale. Note that you also need to import the corresponding locale module from dayjs. The default value is `en`.
 - `firstDayOfWeek` – a number from 0 to 6, where 0 is Sunday and 6 is Saturday. The default value is 1 – Monday.
 - `weekendDays` – an array of numbers from 0 to 6, where 0 is Sunday and 6 is Saturday. The default value is `[0, 6]` – Saturday and Sunday.
-- `consistentWeeks` – boolean. If `true`, every month will have 6 weeks. The default value is `false`.
+- `labelSeparator` – string. Separator between start and end dates in the input value of range picker inputs. The default value is `–`.
+- `consistentWeeks` – boolean. If `true`, every month has 6 weeks unless outside dates are hidden. The default value is `true`.
+- `submitButtonLabel` – string. Label of the submit button in the dropdowns of picker inputs. The default value is `Save`.
 
 <Demo data={DatesProviderDemos.usage} />
 
 ## Consistent weeks
 
-If you want to avoid layout shifts, set `consistentWeeks: true` in the `DatesProvider` settings.
-This will ensure that every month has 6 weeks, even if outside days are not in the same month.
+By default, calendars show 6 weeks to keep the same height when you change months.
+With `hideOutsideDates`, calendars ignore `consistentWeeks` and omit weeks that would be empty.
+To omit extra weeks while keeping outside dates visible, set `consistentWeeks: false` in `DatesProvider`:
 
-<Demo data={DatesProviderDemos.consistentWeeks} />
+<Demo data={DatesProviderDemos.consistentWeeksDisabled} />
 
 ## Formatting without dayjs
 
@@ -81,12 +80,12 @@ The following props accept a function:
   data={[
     [<><code>valueFormatter</code></>, <><code>DatePickerInput</code>, <code>MonthPickerInput</code>, <code>YearPickerInput</code></>],
     [<><code>valueFormat</code></>, <><code>DateInput</code>, <code>DateTimePicker</code>, <code>InlineDateTimePicker</code></>],
-    [<><code>monthLabelFormat</code></>, <><code>Calendar</code>, <code>DatePicker</code>, <code>DateInput</code>, <code>MiniCalendar</code>, <code>MonthLevel</code> and all components that use them</>],
-    [<><code>yearLabelFormat</code></>, <><code>Calendar</code>, <code>DatePicker</code>, <code>YearLevel</code> and all components that use them</>],
-    [<><code>decadeLabelFormat</code></>, <><code>Calendar</code>, <code>DatePicker</code>, <code>DecadeLevel</code> and all components that use them</>],
+    [<><code>monthLabelFormat</code></>, <><code>Calendar</code>, <code>DatePicker</code>, <code>DateInput</code>, <code>MiniCalendar</code> and all components that use them</>],
+    [<><code>yearLabelFormat</code></>, <><code>Calendar</code>, <code>DatePicker</code> and all components that use them</>],
+    [<><code>decadeLabelFormat</code></>, <><code>Calendar</code>, <code>DatePicker</code> and all components that use them</>],
     [<><code>weekdayFormat</code></>, <><code>Calendar</code>, <code>DatePicker</code>, <code>Month</code>, <code>WeekdaysRow</code> and all components that use them</>],
-    [<><code>monthsListFormat</code></>, <><code>Calendar</code>, <code>MonthPicker</code>, <code>MonthsList</code> and all components that use them</>],
-    [<><code>yearsListFormat</code></>, <><code>Calendar</code>, <code>YearPicker</code>, <code>YearsList</code> and all components that use them</>],
+    [<><code>monthsListFormat</code></>, <><code>Calendar</code>, <code>MonthPicker</code> and all components that use them</>],
+    [<><code>yearsListFormat</code></>, <><code>Calendar</code>, <code>YearPicker</code> and all components that use them</>],
   ]}
 />
 

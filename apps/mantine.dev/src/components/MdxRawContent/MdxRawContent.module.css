@@ -7,6 +7,10 @@
   width: 100%;
   flex: 1;
 
+  &:has(:global(.mantine-Popover-overlay)) {
+    z-index: auto;
+  }
+
   @mixin smaller-than 1450px {
     width: 100%;
     flex: 0 0 calc(100% - var(--docs-table-of-contents-width) - var(--docs-navbar-width));
@@ -21,6 +25,10 @@
   padding-inline: var(--docs-inline-spacing);
   padding-block: var(--mantine-spacing-xl);
   max-width: 994px;
+
+  & > [data-heading]:first-child + * {
+    margin-top: 0;
+  }
 
   @mixin smaller-than 1750px {
     max-width: 914px;

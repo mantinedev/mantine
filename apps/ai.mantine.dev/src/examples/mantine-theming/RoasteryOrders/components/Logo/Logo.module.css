@@ -1,0 +1,6 @@
+.name {
+  font-weight: 700;
+  font-size: var(--mantine-font-size-lg);
+  color: var(--mantine-color-bright);
+  letter-spacing: -0.01em;
+}

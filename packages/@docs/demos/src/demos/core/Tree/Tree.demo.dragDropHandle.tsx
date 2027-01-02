@@ -15,11 +15,8 @@ const cssCode = `.handle {
   justify-content: center;
   width: 18px;
   height: 22px;
-  padding: 0;
-  border: 0;
-  background: transparent;
   border-radius: var(--mantine-radius-sm);
-  color: light-dark(var(--mantine-color-gray-5), var(--mantine-color-dark-3));
+  color: var(--mantine-color-neutral-5);
   cursor: grab;
   transition:
     background-color 100ms ease,
@@ -27,13 +24,13 @@ const cssCode = `.handle {
 }
 
 .handle:hover {
-  background-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
-  color: light-dark(var(--mantine-color-gray-9), var(--mantine-color-dark-0));
+  background-color: var(--mantine-color-neutral-3);
+  color: var(--mantine-color-neutral-8);
 }
 
 .handle:active {
   cursor: grabbing;
-  background-color: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  background-color: var(--mantine-color-neutral-4);
 }`;
 
 const code = `
@@ -76,14 +73,9 @@ function Leaf({
 }: RenderTreeNodePayload) {
   return (
     <Group gap={4} {...elementProps}>
-      <button
-        type="button"
-        {...dragHandleProps}
-        className={classes.handle}
-        aria-label="Drag to reorder"
-      >
+      <div {...dragHandleProps} className={classes.handle}>
         <DotsSixVerticalIcon size={14} weight="bold" />
-      </button>
+      </div>
       {hasChildren ? (
         expanded ? (
           <FolderOpenIcon size={14} style={{ opacity: 0.75 }} />
@@ -144,14 +136,9 @@ function Leaf({
 }: RenderTreeNodePayload) {
   return (
     <Group gap={4} {...elementProps}>
-      <button
-        type="button"
-        {...dragHandleProps}
-        className={classes.handle}
-        aria-label="Drag to reorder"
-      >
+      <div {...dragHandleProps} className={classes.handle}>
         <DotsSixVerticalIcon size={14} weight="bold" />
-      </button>
+      </div>
       {hasChildren ? (
         expanded ? (
           <FolderOpenIcon size={14} style={{ opacity: 0.75 }} />

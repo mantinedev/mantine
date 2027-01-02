@@ -1,0 +1,45 @@
+.sectionTitle.sectionTitle {
+  font-size: var(--mantine-font-size-lg);
+}
+
+.ticketLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-surface-sunken);
+}
+
+.ticketName {
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}
+
+.price {
+  font-size: var(--mantine-font-size-sm);
+  white-space: nowrap;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-lg);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-sm);
+  margin-left: auto;
+
+  & > * {
+    flex: none;
+  }
+}

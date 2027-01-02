@@ -19,6 +19,7 @@ import {
   useProps,
   useStyles,
 } from '../../../core';
+import { groupControlTypes } from '../../../utils/InputsGroupFieldset/use-disabled-inputs-group';
 import type { CheckboxIconComponent } from '../Checkbox';
 import { CheckboxCardContext } from '../CheckboxCard/CheckboxCard';
 import { CheckboxIcon } from '../CheckIcon';
@@ -82,11 +83,6 @@ const defaultProps = {
 const varsResolver = createVarsResolver<CheckboxIndicatorFactory>(
   (theme, { radius, color, size, iconColor, variant, autoContrast }) => {
     const parsedColor = parseThemeColor({ color: color || theme.primaryColor, theme });
-    const outlineColor =
-      parsedColor.isThemeColor && parsedColor.shade === undefined
-        ? `var(--mantine-color-${parsedColor.color}-outline)`
-        : parsedColor.color;
-
     const lightColors =
       variant === 'light'
         ? theme.variantColorResolver({
@@ -98,8 +94,8 @@ const varsResolver = createVarsResolver<CheckboxIndicatorFactory>(
         : undefined;
 
     const resolvedColor =
-      variant === 'outline'
-        ? outlineColor
+      variant === 'outline' && parsedColor.isThemeColor && parsedColor.shade === undefined
+        ? `var(--mantine-color-${parsedColor.color}-outline)`
         : lightColors
           ? lightColors.color
           : getThemeColor(color, theme);
@@ -114,7 +110,7 @@ const varsResolver = createVarsResolver<CheckboxIndicatorFactory>(
           ? getThemeColor(iconColor, theme)
           : lightColors
             ? lightColors.color
-            : getAutoContrastValue(autoContrast, theme)
+            : variant !== 'outline' && getAutoContrastValue(autoContrast, theme)
               ? getContrastColor({ color, theme, autoContrast })
               : undefined,
       },
@@ -180,5 +176,6 @@ export const CheckboxIndicator = factory<CheckboxIndicatorFactory>((_props) => {
 });
 
 CheckboxIndicator.displayName = '@mantine/core/CheckboxIndicator';
+groupControlTypes.set(CheckboxIndicator, 'CheckboxIndicator');
 CheckboxIndicator.classes = classes;
 CheckboxIndicator.varsResolver = varsResolver;

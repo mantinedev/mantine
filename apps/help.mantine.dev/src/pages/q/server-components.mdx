@@ -59,7 +59,7 @@ Example of code that will throw this error:
 import { useDisclosure } from '@mantine/hooks';
 
 function Demo() {
-  const { opened, toggle } = useDisclosure();
+  const [opened, { toggle }] = useDisclosure();
   return (
     <button onClick={toggle}>{opened ? 'Opened' : 'Closed'}</button>
   );
@@ -75,7 +75,7 @@ Example of code that will work:
 import { useDisclosure } from '@mantine/hooks';
 
 function Demo() {
-  const { opened, toggle } = useDisclosure();
+  const [opened, { toggle }] = useDisclosure();
   return (
     <button onClick={toggle}>{opened ? 'Opened' : 'Closed'}</button>
   );
@@ -143,7 +143,7 @@ Example of code that will throw this error:
 import { useRef } from 'react';
 
 function Demo() {
-  const ref = useRef();
+  const ref = useRef<HTMLDivElement>(null);
 }
 ```
 
@@ -156,7 +156,7 @@ Example of code that will work:
 import { useRef } from 'react';
 
 function Demo() {
-  const ref = useRef();
+  const ref = useRef<HTMLDivElement>(null);
 }
 ```
 

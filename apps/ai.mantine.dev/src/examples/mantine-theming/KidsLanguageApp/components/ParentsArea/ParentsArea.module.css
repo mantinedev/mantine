@@ -1,0 +1,6 @@
+.question {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+  margin-bottom: 6px;
+}

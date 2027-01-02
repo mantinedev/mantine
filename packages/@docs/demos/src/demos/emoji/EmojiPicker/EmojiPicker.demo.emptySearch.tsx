@@ -29,7 +29,7 @@ function Demo() {
             <Text size="sm" c="dimmed" ta="center">
               No emojis match your search
             </Text>
-            <Button variant="light" size="compact-sm" onClick={() => setSearch('')}>
+            <Button variant="default" size="compact-sm" onClick={() => setSearch('')}>
               Clear search
             </Button>
           </Stack>
@@ -55,7 +55,7 @@ function Demo() {
             <Text size="sm" c="dimmed" ta="center">
               No emojis match your search
             </Text>
-            <Button variant="light" size="compact-sm" onClick={() => setSearch('')}>
+            <Button variant="default" size="compact-sm" onClick={() => setSearch('')}>
               Clear search
             </Button>
           </Stack>

@@ -1,0 +1,241 @@
+.layout {
+  display: grid;
+  max-width: 1020px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: var(--mantine-spacing-xl);
+  align-items: start;
+}
+
+.form,
+.aside,
+.output {
+  min-width: 0;
+}
+
+.periodInput {
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.placeholder {
+  color: var(--mantine-color-placeholder);
+}
+
+.dropdown {
+  max-width: calc(100vw - 32px);
+  padding: var(--mantine-spacing-md);
+}
+
+.day {
+  position: relative;
+}
+
+.marks {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  transform: translateX(-50%);
+}
+
+.mark {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.day[data-weekend]:not([data-selected], [data-in-range]) {
+  color: var(--mantine-color-dimmed);
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.day[data-holiday]:not([data-selected], [data-in-range]) {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+
+.day[data-blackout]::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 2px;
+  background: currentColor;
+}
+
+.day[data-request]::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px solid currentColor;
+  border-radius: var(--mantine-radius-sm);
+  pointer-events: none;
+}
+
+.day[data-request='approved']:not([data-selected], [data-in-range]) {
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.day[data-request='pending']::after {
+  border-style: dashed;
+}
+
+.day[data-request='rejected']::after {
+  border-style: dotted;
+}
+
+.day[data-request='rejected']:not([data-selected], [data-in-range]) {
+  color: var(--mantine-color-dimmed);
+  text-decoration: line-through;
+}
+
+.day[data-in-range]:not([data-selected]) {
+  background: color-mix(in srgb, var(--mantine-primary-color-filled) 18%, transparent);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin-top: var(--mantine-spacing-sm);
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend i {
+  position: relative;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--mantine-radius-sm);
+  flex: none;
+}
+
+.legend .holidayLegend {
+  border-bottom: 1px dotted currentColor;
+}
+
+.legend .weekendLegend {
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.legend .awayLegend::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.legend .blackoutLegend::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 12px;
+  height: 2px;
+  background: currentColor;
+}
+
+.legend .approvedLegend,
+.legend .pendingLegend,
+.legend .rejectedLegend {
+  border: 1px solid currentColor;
+}
+
+.legend .approvedLegend {
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.legend .pendingLegend {
+  border-style: dashed;
+}
+
+.legend .rejectedLegend {
+  border-style: dotted;
+  color: var(--mantine-color-dimmed);
+}
+
+.legend .rejectedLegend::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 2px;
+  width: 8px;
+  height: 1px;
+  background: currentColor;
+}
+
+.hint {
+  min-height: 3em;
+  margin-top: var(--mantine-spacing-xs);
+  max-width: 650px;
+}
+
+.summary {
+  width: min(100%, 330px);
+  margin-inline-start: auto;
+  display: grid;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sectionLabel {
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.balance {
+  font-size: 32px;
+  line-height: 1.25;
+  color: var(--mantine-color-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.requestRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+}
+
+.requestRow > div {
+  min-width: 0;
+}
+
+.requestRow :global(.mantine-Badge-root) {
+  flex: none;
+}
+
+.output {
+  grid-column: 1 / -1;
+}
+
+.output pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 1020px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

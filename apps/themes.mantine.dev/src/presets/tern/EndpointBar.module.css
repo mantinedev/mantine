@@ -1,0 +1,56 @@
+.root {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+  height: 48px;
+  margin-top: var(--mantine-spacing-md);
+  padding: 0 calc(var(--mantine-spacing-sm) / 2);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--tern-subtle);
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.verb {
+  --badge-height: 34px;
+  --badge-padding-x: 12px;
+  --badge-fz: calc(var(--mantine-font-size-sm) * 0.929);
+
+  flex: none;
+  font-family: var(--mantine-font-family-monospace);
+
+  & > span {
+    font-weight: var(--mantine-font-weight-bold);
+    letter-spacing: 0.03em;
+  }
+}
+
+.path {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-md);
+  color: var(--mantine-color-bright);
+}
+
+.pathRest {
+  color: var(--mantine-color-dimmed);
+}
+
+.copy {
+  flex: none;
+  font-family: var(--mantine-font-family);
+}
+
+.copyLabel {
+  @container preset (max-width: 480px) {
+    display: none;
+  }
+}
+
+.copySection {
+  @container preset (max-width: 480px) {
+    margin: 0;
+  }
+}

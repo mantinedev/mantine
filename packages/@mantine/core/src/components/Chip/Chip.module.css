@@ -36,7 +36,7 @@
   --chip-checked-padding: var(--chip-checked-padding-sm);
   --chip-bg: var(--mantine-primary-color-filled);
   --chip-hover: var(--mantine-primary-color-filled-hover);
-  --chip-color: var(--mantine-color-white);
+  --chip-color: var(--mantine-primary-color-contrast);
   --chip-bd: 1px solid transparent;
 }
 
@@ -63,29 +63,18 @@
 
   &:where([data-disabled]) {
     cursor: not-allowed;
-    background-color: var(--mantine-color-disabled);
-    color: var(--mantine-color-disabled-color);
+    opacity: var(--mantine-disabled-opacity);
   }
 }
 
-.label--outline:not([data-disabled]) {
-  @mixin where-light {
-    background-color: var(--mantine-color-white);
-    border: 1px solid var(--mantine-color-gray-3);
-  }
+.label--outline {
+  border: 1px solid var(--mantine-color-border);
 
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-6);
-    border: 1px solid var(--mantine-color-dark-4);
-  }
+  background-color: var(--mantine-color-default);
 
   @mixin hover {
-    @mixin where-light {
-      background-color: var(--mantine-color-gray-0);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-5);
+    &:where(:not([data-disabled])) {
+      background-color: var(--mantine-color-default-hover);
     }
   }
 
@@ -94,31 +83,32 @@
     border: var(--chip-bd);
 
     @mixin hover {
-      background-color: var(--chip-hover);
+      &:where(:not([data-disabled])) {
+        background-color: var(--chip-hover);
+      }
     }
   }
 }
 
-.label--filled:not([data-disabled]),
-.label--light:not([data-disabled]) {
+.label--filled,
+.label--light {
   border: 1px solid transparent;
   color: var(--mantine-color-text);
-
-  @mixin where-light {
-    background-color: var(--mantine-color-gray-1);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-5);
-  }
+  background-color: var(--mantine-color-neutral-2);
 
   @mixin hover {
-    @mixin where-light {
-      background-color: var(--mantine-color-gray-2);
+    &:where(:not([data-disabled])) {
+      background-color: var(--mantine-color-neutral-3);
     }
+  }
 
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-4);
+  @mixin where-light {
+    background-color: var(--mantine-color-neutral-3);
+
+    @mixin hover {
+      &:where(:not([data-disabled])) {
+        background-color: var(--mantine-color-neutral-4);
+      }
     }
   }
 
@@ -128,7 +118,9 @@
     background-color: var(--chip-bg);
 
     @mixin hover {
-      background-color: var(--chip-hover);
+      &:where(:not([data-disabled])) {
+        background-color: var(--chip-hover);
+      }
     }
   }
 }
@@ -157,7 +149,7 @@
   margin: 0;
 
   &:focus-visible + .label {
-    outline: 2px solid var(--mantine-primary-color-filled);
+    outline: 2px solid var(--mantine-color-focus-ring);
     outline-offset: 2px;
   }
 }

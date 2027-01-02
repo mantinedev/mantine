@@ -40,6 +40,75 @@ describe('@mantine/core/Chip', () => {
     expect(ref.current).toBeInstanceOf(HTMLDivElement);
   });
 
+  it('toggles uncontrolled standalone chip and calls onChange', async () => {
+    const spy = jest.fn();
+    render(<Chip onChange={spy}>Chip</Chip>);
+    const input = screen.getByRole('checkbox');
+    expect(input).not.toBeChecked();
+
+    await userEvent.click(input);
+    expect(input).toBeChecked();
+    expect(spy).toHaveBeenLastCalledWith(true);
+
+    await userEvent.click(input);
+    expect(input).not.toBeChecked();
+    expect(spy).toHaveBeenLastCalledWith(false);
+  });
+
+  it('sets aria-readonly only on read-only checkboxes', () => {
+    const { rerender } = render(<Chip {...defaultProps} readOnly />);
+    expect(screen.getByRole('checkbox')).toHaveAttribute('aria-readonly', 'true');
+
+    rerender(<Chip {...defaultProps} />);
+    expect(screen.getByRole('checkbox')).not.toHaveAttribute('aria-readonly');
+
+    rerender(<Chip {...defaultProps} readOnly type="radio" />);
+    expect(screen.getByRole('radio')).not.toHaveAttribute('aria-readonly');
+
+    rerender(<Chip {...defaultProps} readOnly attributes={{ input: { type: 'radio' } }} />);
+    expect(screen.getByRole('radio')).not.toHaveAttribute('aria-readonly');
+  });
+
+  it('uses the input type set by Chip.Group for aria-readonly', () => {
+    render(
+      <>
+        <Chip.Group multiple>
+          <Chip value="ferry" type="radio" readOnly>
+            Ferry
+          </Chip>
+        </Chip.Group>
+        <Chip.Group>
+          <Chip value="train" type="checkbox" readOnly>
+            Train
+          </Chip>
+        </Chip.Group>
+      </>
+    );
+
+    expect(screen.getByRole('checkbox', { name: 'Ferry' })).toHaveAttribute(
+      'aria-readonly',
+      'true'
+    );
+    expect(screen.getByRole('radio', { name: 'Train' })).not.toHaveAttribute('aria-readonly');
+  });
+
+  it('allows attributes.input and direct props to override aria-readonly', () => {
+    const { rerender } = render(
+      <Chip {...defaultProps} readOnly attributes={{ input: { 'aria-readonly': false } }} />
+    );
+    expect(screen.getByRole('checkbox')).toHaveAttribute('aria-readonly', 'false');
+
+    rerender(
+      <Chip
+        {...defaultProps}
+        readOnly
+        aria-readonly={false}
+        attributes={{ input: { 'aria-readonly': true } }}
+      />
+    );
+    expect(screen.getByRole('checkbox')).toHaveAttribute('aria-readonly', 'false');
+  });
+
   it('does not toggle controlled chip on click when readOnly is set', async () => {
     const spy = jest.fn();
     render(
@@ -82,5 +151,24 @@ describe('@mantine/core/Chip', () => {
     await userEvent.click(screen.getByRole('checkbox'));
     expect(spy).not.toHaveBeenCalled();
     expect(screen.getByRole('checkbox')).not.toBeChecked();
+  });
+
+  it('keeps white text when autoContrast is disabled on the component', () => {
+    const { container } = render(<Chip {...defaultProps} autoContrast={false} />, {
+      autoContrast: true,
+      primaryColor: 'yellow',
+    });
+    expect(container.querySelector('.mantine-Chip-root')).toHaveStyle({
+      '--chip-color': 'var(--mantine-color-white)',
+    });
+  });
+
+  it('does not set --chip-color inline when color, variant and autoContrast are not set', () => {
+    const { container } = render(<Chip {...defaultProps} />, {
+      autoContrast: true,
+      primaryColor: 'yellow',
+    });
+    const root = container.querySelector('.mantine-Chip-root') as HTMLElement;
+    expect(root.style.getPropertyValue('--chip-color')).toBe('');
   });
 });

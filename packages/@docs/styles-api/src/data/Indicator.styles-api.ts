@@ -25,7 +25,11 @@ export const IndicatorStylesApi: StylesApiData<IndicatorFactory> = {
 
   modifiers: [
     { modifier: 'data-inline', selector: 'root', condition: '`inline` prop is set' },
-    { modifier: 'data-with-label', selector: 'indicator', condition: '`label` prop is set' },
+    {
+      modifier: 'data-with-label',
+      selector: ['root', 'indicator'],
+      condition: '`label` prop is set',
+    },
     { modifier: 'data-with-border', selector: 'indicator', condition: '`withBorder` prop is set' },
     { modifier: 'data-processing', selector: 'indicator', condition: '`processing` prop is set' },
   ],

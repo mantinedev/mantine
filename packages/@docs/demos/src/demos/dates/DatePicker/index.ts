@@ -1,11 +1,12 @@
 import { DatePicker } from '@mantine/dates';
 import { getSharedPickerDemos } from '../_shared';
+import { getDayControlPropsDemo } from '../_shared/picker-control-props.demo';
 
 export const { usage, multiple, deselect, range, singleRange, numberOfColumns, sizeConfigurator } =
   getSharedPickerDemos(DatePicker);
+export const controlProps = getDayControlPropsDemo(DatePicker);
 
 export { controlledDate } from './DatePicker.demo.controlledDate';
-export { controlProps } from './DatePicker.demo.controlProps';
 export { defaultDate } from './DatePicker.demo.defaultDate';
 export { labelFormat } from './DatePicker.demo.labelFormat';
 export { listFormat } from './DatePicker.demo.listFormat';
@@ -25,3 +26,4 @@ export { presetsRange } from './DatePicker.demo.presetsRange';
 export { headerControlsOrder } from './DatePicker.demo.headerControlsOrder';
 export { fullWidth } from './DatePicker.demo.fullWidth';
 export { nativeLevelSelect } from './DatePicker.demo.nativeLevelSelect';
+export { controller } from './DatePicker.demo.controller';

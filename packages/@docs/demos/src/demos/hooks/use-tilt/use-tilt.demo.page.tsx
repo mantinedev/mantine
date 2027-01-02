@@ -1,47 +1,29 @@
-import { Box, Text } from '@mantine/core';
-import { clamp, useTilt } from '@mantine/hooks';
+import { Box } from '@mantine/core';
+import { clamp, useReducedMotion, useTilt } from '@mantine/hooks';
 import { MantineDemo } from '@mantinex/demo';
+import { Album, albumCode } from '../../../shared/tilt/Album';
+import { recordSvg, sleeveSvg } from '../../../shared/tilt/album-art';
 
 const code = `
-import { Box, Text } from '@mantine/core';
-import { clamp, useTilt } from '@mantine/hooks';
+import { Box } from '@mantine/core';
+import { clamp, useReducedMotion, useTilt } from '@mantine/hooks';
+import { Album } from './Album';
 
 function Demo() {
-  // With trackWindow: true the effect follows the cursor everywhere on the page,
-  // not only while the element is hovered
   const { ref, roll, tilt } = useTilt<HTMLDivElement>({ trackWindow: true });
+  const degrees = useReducedMotion() ? 0 : 24;
+  const rotateX = clamp(roll, -0.5, 0.5) * degrees;
+  const rotateY = clamp(tilt, -0.5, 0.5) * degrees;
 
   return (
-    <Box
-      style={{
-        perspective: 1000,
-        minHeight: 260,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Box ref={ref} style={{ display: 'inline-block' }}>
-        <Box
-          style={{
-            transform: \`rotateX(\${clamp(roll, -0.5, 0.5) * 30}deg) rotateY(\${clamp(tilt, -0.5, 0.5) * 30}deg)\`,
-            transition: 'transform 120ms ease-out',
-            width: 200,
-            height: 200,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            textAlign: 'center',
-            padding: 'var(--mantine-spacing-md)',
-            fontWeight: 600,
-            color: 'var(--mantine-color-white)',
-            borderRadius: 'var(--mantine-radius-lg)',
-            backgroundImage: 'radial-gradient(circle at 30% 30%, #4dabf7, #1971c2)',
-            boxShadow: 'var(--mantine-shadow-lg)',
-          }}
-        >
-          <Text inherit>Move your cursor anywhere on the page</Text>
-        </Box>
+    <Box ref={ref} w={400} maw="100%" my="lg" style={{ perspective: 1000 }}>
+      <Box
+        style={{
+          transform: \`rotateX(\${rotateX}deg) rotateY(\${rotateY}deg)\`,
+          transition: 'transform 150ms ease-out',
+        }}
+      >
+        <Album />
       </Box>
     </Box>
   );
@@ -50,38 +32,19 @@ function Demo() {
 
 function Demo() {
   const { ref, roll, tilt } = useTilt<HTMLDivElement>({ trackWindow: true });
+  const degrees = useReducedMotion() ? 0 : 24;
+  const rotateX = clamp(roll, -0.5, 0.5) * degrees;
+  const rotateY = clamp(tilt, -0.5, 0.5) * degrees;
 
   return (
-    <Box
-      style={{
-        perspective: 1000,
-        minHeight: 260,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Box ref={ref} style={{ display: 'inline-block' }}>
-        <Box
-          style={{
-            transform: `rotateX(${clamp(roll, -0.5, 0.5) * 30}deg) rotateY(${clamp(tilt, -0.5, 0.5) * 30}deg)`,
-            transition: 'transform 120ms ease-out',
-            width: 200,
-            height: 200,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            textAlign: 'center',
-            padding: 'var(--mantine-spacing-md)',
-            fontWeight: 600,
-            color: 'var(--mantine-color-white)',
-            borderRadius: 'var(--mantine-radius-lg)',
-            backgroundImage: 'radial-gradient(circle at 30% 30%, #4dabf7, #1971c2)',
-            boxShadow: 'var(--mantine-shadow-lg)',
-          }}
-        >
-          <Text inherit>Move your cursor anywhere on the page</Text>
-        </Box>
+    <Box ref={ref} w={400} maw="100%" my="lg" style={{ perspective: 1000 }}>
+      <Box
+        style={{
+          transform: `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`,
+          transition: 'transform 150ms ease-out',
+        }}
+      >
+        <Album />
       </Box>
     </Box>
   );
@@ -90,6 +53,11 @@ function Demo() {
 export const page: MantineDemo = {
   type: 'code',
   component: Demo,
-  code,
+  code: [
+    { fileName: 'Demo.tsx', code, language: 'tsx' },
+    { fileName: 'Album.tsx', code: albumCode, language: 'tsx' },
+    { fileName: 'record.svg', code: recordSvg, language: 'html' },
+    { fileName: 'sleeve.svg', code: sleeveSvg, language: 'html' },
+  ],
   centered: true,
 };

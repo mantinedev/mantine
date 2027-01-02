@@ -20,8 +20,6 @@ function generateRandomValues(count: number, date = new Date()) {
 
 const convertedRandomValues = generateRandomValues(365);
 
-console.log(convertedRandomValues);
-
 export function Usage() {
   return (
     <div style={{ padding: 40 }}>
@@ -31,101 +29,6 @@ export function Usage() {
         gap={1}
         withWeekdayLabels
         withMonthLabels
-      />
-    </div>
-  );
-}
-
-export function WithTooltip() {
-  return (
-    <div style={{ margin: 40, border: '1px solid pink', width: 'fit-content' }}>
-      <Heatmap
-        data={convertedRandomValues}
-        rectSize={20}
-        gap={3}
-        withTooltip
-        getTooltipLabel={({ date, value }) => `${date} – ${value || 0} contributions`}
-        withWeekdayLabels
-        withMonthLabels
-      />
-    </div>
-  );
-}
-
-export function SplitMonths() {
-  return (
-    <div style={{ padding: 40 }}>
-      <Heatmap
-        data={convertedRandomValues}
-        rectSize={10}
-        gap={1}
-        withWeekdayLabels
-        withMonthLabels
-        splitMonths
-        withTooltip
-        getTooltipLabel={({ date, value }) => `${date} – ${value || 0} contributions`}
-      />
-    </div>
-  );
-}
-
-export function WithLegend() {
-  return (
-    <div style={{ padding: 40 }}>
-      <Heatmap
-        data={convertedRandomValues}
-        rectSize={10}
-        gap={1}
-        withWeekdayLabels
-        withMonthLabels
-        withLegend
-      />
-    </div>
-  );
-}
-
-export function MonthLabelsBottom() {
-  return (
-    <div style={{ padding: 40 }}>
-      <Heatmap
-        data={convertedRandomValues}
-        rectSize={10}
-        gap={1}
-        withWeekdayLabels
-        withMonthLabels
-        monthLabelsPosition="bottom"
-      />
-    </div>
-  );
-}
-
-export function MonthLabelsBottomWithLegend() {
-  return (
-    <div style={{ padding: 40 }}>
-      <Heatmap
-        data={convertedRandomValues}
-        rectSize={10}
-        gap={1}
-        withWeekdayLabels
-        withMonthLabels
-        monthLabelsPosition="bottom"
-        withLegend
-      />
-    </div>
-  );
-}
-
-export function WithLegendCustomLabels() {
-  return (
-    <div style={{ padding: 40 }}>
-      <Heatmap
-        data={convertedRandomValues}
-        rectSize={10}
-        gap={1}
-        withWeekdayLabels
-        withMonthLabels
-        withLegend
-        legendLabels={['Weniger', 'Mehr']}
       />
     </div>
   );

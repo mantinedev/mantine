@@ -30,23 +30,26 @@ export function useMantineColorScheme({ keepTransitions }: { keepTransitions?: b
     throw new Error('[@mantine/core] MantineProvider was not found in tree');
   }
 
-  const setColorScheme = (value: MantineColorScheme) => {
-    ctx.setColorScheme(value);
-    clearStylesRef.current = keepTransitions ? () => {} : disableTransition(nonceValue.current);
-    window.clearTimeout(timeoutRef.current);
-    timeoutRef.current = window.setTimeout(() => {
-      clearStylesRef.current?.();
-    }, 10);
-  };
+  const setColorScheme = useCallback(
+    (value: MantineColorScheme) => {
+      ctx.setColorScheme(value);
+      clearStylesRef.current = keepTransitions ? () => {} : disableTransition(nonceValue.current);
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = window.setTimeout(() => {
+        clearStylesRef.current?.();
+      }, 10);
+    },
+    [ctx.setColorScheme, keepTransitions]
+  );
 
-  const clearColorScheme = () => {
+  const clearColorScheme = useCallback(() => {
     ctx.clearColorScheme();
     clearStylesRef.current = keepTransitions ? () => {} : disableTransition(nonceValue.current);
     window.clearTimeout(timeoutRef.current);
     timeoutRef.current = window.setTimeout(() => {
       clearStylesRef.current?.();
     }, 10);
-  };
+  }, [ctx.clearColorScheme, keepTransitions]);
 
   const osColorScheme = useColorScheme('light', { getInitialValueInEffect: false });
   const computedColorScheme = ctx.colorScheme === 'auto' ? osColorScheme : ctx.colorScheme;

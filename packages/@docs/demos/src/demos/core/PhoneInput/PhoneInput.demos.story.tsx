@@ -3,6 +3,11 @@ import * as demos from './index';
 
 export default { title: 'PhoneInput' };
 
+export const Demo_virtualized = {
+  name: '⭐ Demo: virtualized',
+  render: renderDemo(demos.virtualized),
+};
+
 export const Demo_usage = {
   name: '⭐ Demo: usage',
   render: renderDemo(demos.usage),
@@ -21,6 +26,11 @@ export const Demo_loading = {
 export const Demo_controlled = {
   name: '⭐ Demo: controlled',
   render: renderDemo(demos.controlled),
+};
+
+export const Demo_nationalValues = {
+  name: '⭐ Demo: nationalValues',
+  render: renderDemo(demos.nationalValues),
 };
 
 export const Demo_extension = {
@@ -43,9 +53,9 @@ export const Demo_excludeCountries = {
   render: renderDemo(demos.excludeCountries),
 };
 
-export const Demo_emojiFlag = {
-  name: '⭐ Demo: emojiFlag',
-  render: renderDemo(demos.emojiFlag),
+export const Demo_customFlags = {
+  name: '⭐ Demo: customFlags',
+  render: renderDemo(demos.customFlags),
 };
 
 export const Demo_stylesApi = {
@@ -53,14 +63,9 @@ export const Demo_stylesApi = {
   render: renderDemo(demos.stylesApi),
 };
 
-export const Demo_error = {
-  name: '⭐ Demo: error',
-  render: renderDemo(demos.error),
-};
-
-export const Demo_success = {
-  name: '⭐ Demo: success',
-  render: renderDemo(demos.success),
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
 };
 
 export const Demo_disabled = {
@@ -83,6 +88,11 @@ export const Demo_countryAutoDetect = {
   render: renderDemo(demos.countryAutoDetect),
 };
 
+export const Demo_nationalPrefixes = {
+  name: '⭐ Demo: nationalPrefixes',
+  render: renderDemo(demos.nationalPrefixes),
+};
+
 export const Demo_localization = {
   name: '⭐ Demo: localization',
   render: renderDemo(demos.localization),
@@ -93,7 +103,7 @@ export const Demo_dropdownPosition = {
   render: renderDemo(demos.dropdownPosition),
 };
 
-export const Demo_withinPopover = {
-  name: '⭐ Demo: withinPopover',
-  render: renderDemo(demos.withinPopover),
+export const Demo_dropdownType = {
+  name: '⭐ Demo: dropdownType',
+  render: renderDemo(demos.dropdownType),
 };

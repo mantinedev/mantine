@@ -1,9 +1,11 @@
+import { use, useEffect } from 'react';
 import {
   CompoundStylesApiProps,
   createScopedKeydownHandler,
   ElementProps,
   factory,
   Factory,
+  getContrastColor,
   getThemeColor,
   MantineColor,
   useDirection,
@@ -11,7 +13,7 @@ import {
   useProps,
 } from '../../../core';
 import { UnstyledButton, UnstyledButtonProps } from '../../UnstyledButton';
-import { useTabsContext } from '../Tabs.context';
+import { TabsListContext, useTabsContext } from '../Tabs.context';
 import classes from '../Tabs.module.css';
 
 export type TabsTabStylesNames = 'tab' | 'tabSection' | 'tabLabel';
@@ -44,6 +46,12 @@ export type TabsTabFactory = Factory<{
   compound: true;
 }>;
 
+const TAB_SELECTOR = '[role="tab"]:not([data-disabled])';
+
+function hasContent(value: React.ReactNode) {
+  return value === 0 || Boolean(value);
+}
+
 export const TabsTab = factory<TabsTabFactory>((_props) => {
   const props = useProps('TabsTab', null, _props);
   const {
@@ -53,6 +61,8 @@ export const TabsTab = factory<TabsTabFactory>((_props) => {
     leftSection,
     value,
     onClick,
+    onFocus,
+    onBlur,
     onKeyDown,
     disabled,
     color,
@@ -68,10 +78,49 @@ export const TabsTab = factory<TabsTabFactory>((_props) => {
   const theme = useMantineTheme();
   const { dir } = useDirection();
   const ctx = useTabsContext();
+  const list = use(TabsListContext);
+  const registerTab = list?.registerTab;
   const active = value === ctx.value;
+  const tabbable = !disabled && (ctx.value === null || value === (list?.tabStop ?? ctx.value));
+
+  useEffect(
+    () => (disabled ? undefined : registerTab?.(value, tabIndex)),
+    [disabled, registerTab, value, tabIndex]
+  );
+
   const activateTab = (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+    if (disabled) {
+      event.preventDefault();
+      return;
+    }
+
     ctx.onChange(ctx.allowTabDeactivation ? (value === ctx.value ? null : value) : value);
     onClick?.(event);
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    onKeyDown?.(event);
+    if (event.defaultPrevented) {
+      return;
+    }
+
+    if (!ctx.activateTabWithKeyboard && event.key === ' ' && event.currentTarget.tagName === 'A') {
+      event.preventDefault();
+      if (!disabled && !event.repeat) {
+        event.currentTarget.click();
+      }
+      return;
+    }
+
+    const skipActive = active && ctx.activateTabWithKeyboard && event.key.startsWith('Arrow');
+    createScopedKeydownHandler({
+      siblingSelector: skipActive ? `${TAB_SELECTOR}:not([aria-selected="true"])` : TAB_SELECTOR,
+      parentSelector: '[role="tablist"]',
+      activateOnFocus: ctx.activateTabWithKeyboard,
+      loop: ctx.loop,
+      orientation: ctx.orientation || 'horizontal',
+      dir,
+    })(event);
   };
 
   const stylesApiProps = { classNames, styles, props };
@@ -95,28 +144,38 @@ export const TabsTab = factory<TabsTabFactory>((_props) => {
       role="tab"
       id={ctx.getTabId(value)}
       aria-selected={active}
-      tabIndex={tabIndex !== undefined ? tabIndex : active || ctx.value === null ? 0 : -1}
+      aria-disabled={disabled || undefined}
+      tabIndex={tabIndex ?? (tabbable ? 0 : -1)}
       aria-controls={ctx.mountedPanels.current.has(value) ? ctx.getPanelId(value) : undefined}
       onClick={activateTab}
-      __vars={{ '--tabs-color': color ? getThemeColor(color, theme) : undefined }}
-      onKeyDown={createScopedKeydownHandler({
-        siblingSelector: '[role="tab"]',
-        parentSelector: '[role="tablist"]',
-        activateOnFocus: ctx.activateTabWithKeyboard,
-        loop: ctx.loop,
-        orientation: ctx.orientation || 'horizontal',
-        dir,
-        onKeyDown,
-      })}
+      onKeyDown={handleKeyDown}
+      onFocus={(event) => {
+        if (!disabled && !ctx.activateTabWithKeyboard) {
+          list?.setFocusedValue(value);
+        }
+        onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        list?.setFocusedValue(null);
+        onBlur?.(event);
+      }}
+      __vars={{
+        '--tabs-color': color ? getThemeColor(color, theme) : undefined,
+        '--tabs-contrast-color': color
+          ? getContrastColor({ color, theme, autoContrast: ctx.autoContrast })
+          : undefined,
+      }}
       {...others}
     >
-      {leftSection && (
+      {hasContent(leftSection) && (
         <span {...ctx.getStyles('tabSection', stylesApiProps)} data-position="left">
           {leftSection}
         </span>
       )}
-      {children && <span {...ctx.getStyles('tabLabel', stylesApiProps)}>{children}</span>}
-      {rightSection && (
+      {hasContent(children) && (
+        <span {...ctx.getStyles('tabLabel', stylesApiProps)}>{children}</span>
+      )}
+      {hasContent(rightSection) && (
         <span {...ctx.getStyles('tabSection', stylesApiProps)} data-position="right">
           {rightSection}
         </span>

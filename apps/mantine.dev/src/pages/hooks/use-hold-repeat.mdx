@@ -1,0 +1,108 @@
+import { UseHoldRepeatDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.useHoldRepeat);
+
+## Usage
+
+Call `start` and `stop` from your own handlers to repeat an action while held. For ready-made bindings, use [use-hold-repeat-handlers](/hooks/use-hold-repeat-handlers):
+
+<Demo data={UseHoldRepeatDemos.usage} />
+
+## Definition
+
+```tsx
+type UseHoldRepeatInterval = number | ((count: number) => number);
+
+interface UseHoldRepeatOptions {
+  /** Initial delay in ms before repeating begins after the first trigger.
+   *  Repeat happens only when both `delay` and `interval` are set. */
+  delay?: number;
+
+  /** Interval in ms between repeats, or `(count) => ms` for dynamic/accelerating intervals.
+   *  Repeat happens only when both `delay` and `interval` are set. */
+  interval?: UseHoldRepeatInterval;
+
+  /** Called once when a hold starts, before the first trigger */
+  onStart?: () => void;
+
+  /** Called once when a hold stops */
+  onStop?: () => void;
+}
+
+interface UseHoldRepeatReturnValue {
+  /** Fires the trigger once, then schedules repeats while held */
+  start: () => void;
+
+  /** Stops repeating and resets the internal step count */
+  stop: () => void;
+}
+
+function useHoldRepeat(
+  onTrigger: () => void,
+  options?: UseHoldRepeatOptions,
+): UseHoldRepeatReturnValue
+```
+
+## Repeat is opt-in
+
+By default, `start` calls the function once. To repeat it, set both `delay` and `interval`.
+`delay` is the pause before the first repeat, `interval` is the time between the following ones:
+
+```tsx
+import { useHoldRepeat } from '@mantine/hooks';
+
+function Demo() {
+  // Fires once on start, then repeats every 100ms after a 500ms delay
+  const { start, stop } = useHoldRepeat(() => console.log('tick'), {
+    delay: 500,
+    interval: 100,
+  });
+
+  return (
+    <button onPointerDown={start} onPointerUp={stop} onPointerLeave={stop}>
+      Hold me
+    </button>
+  );
+}
+```
+
+## Accelerating interval
+
+Pass a function to `interval` for a variable delay. Its `count` starts at `2` because the immediate call counts as the first:
+
+```tsx
+import { useHoldRepeat } from '@mantine/hooks';
+
+function Demo() {
+  const { start, stop } = useHoldRepeat(() => console.log('tick'), {
+    delay: 500,
+    // 300ms, then faster and faster down to a 50ms floor
+    interval: (count) => Math.max(50, 300 - count * 10),
+  });
+
+  return (
+    <button onPointerDown={start} onPointerUp={stop} onPointerLeave={stop}>
+      Hold me
+    </button>
+  );
+}
+```
+
+## Cleanup
+
+The timer is cleared automatically when the component unmounts.
+
+## Exported types
+
+`UseHoldRepeatInterval`, `UseHoldRepeatOptions` and `UseHoldRepeatReturnValue` types are exported
+from the `@mantine/hooks` package:
+
+```tsx
+import type {
+  UseHoldRepeatInterval,
+  UseHoldRepeatOptions,
+  UseHoldRepeatReturnValue,
+} from '@mantine/hooks';
+```

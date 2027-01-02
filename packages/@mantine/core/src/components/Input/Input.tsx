@@ -1,4 +1,5 @@
 import { use } from 'react';
+import { useFormField } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -18,52 +19,66 @@ import {
   useStyles,
 } from '../../core';
 import { Loader, LoaderProps } from '../Loader/Loader';
+import { getInputState } from './get-input-state';
 import { InputContext } from './Input.context';
 import {
   InputClearButton,
-  type InputClearButtonProps,
-  type InputClearButtonFactory,
+  InputClearButtonProps,
+  InputClearButtonFactory,
 } from './InputClearButton/InputClearButton';
 import {
   ClearSectionMode,
   InputClearSection,
-  type InputClearSectionProps,
+  InputClearSectionProps,
 } from './InputClearSection/InputClearSection';
 import {
   InputDescription,
-  type InputDescriptionProps,
-  type InputDescriptionStylesNames,
-  type InputDescriptionCssVariables,
-  type InputDescriptionFactory,
+  InputDescriptionProps,
+  InputDescriptionStylesNames,
+  InputDescriptionCssVariables,
+  InputDescriptionFactory,
 } from './InputDescription/InputDescription';
 import {
   InputError,
-  type InputErrorProps,
-  type InputErrorStylesNames,
-  type InputErrorCssVariables,
-  type InputErrorFactory,
+  InputErrorProps,
+  InputErrorStylesNames,
+  InputErrorCssVariables,
+  InputErrorFactory,
 } from './InputError/InputError';
 import {
   InputLabel,
-  type InputLabelProps,
-  type InputLabelStylesNames,
-  type InputLabelCssVariables,
-  type InputLabelFactory,
+  InputLabelProps,
+  InputLabelStylesNames,
+  InputLabelCssVariables,
+  InputLabelFactory,
 } from './InputLabel/InputLabel';
 import {
   InputPlaceholder,
-  type InputPlaceholderProps,
-  type InputPlaceholderStylesNames,
-  type InputPlaceholderFactory,
+  InputPlaceholderProps,
+  InputPlaceholderStylesNames,
+  InputPlaceholderFactory,
 } from './InputPlaceholder/InputPlaceholder';
-import { InputSuccess } from './InputSuccess/InputSuccess';
+import {
+  InputSuccess,
+  InputSuccessProps,
+  InputSuccessStylesNames,
+  InputSuccessCssVariables,
+  InputSuccessFactory,
+} from './InputSuccess/InputSuccess';
+import {
+  InputWarning,
+  InputWarningProps,
+  InputWarningStylesNames,
+  InputWarningCssVariables,
+  InputWarningFactory,
+} from './InputWarning/InputWarning';
 import { InputWrapperContext } from './InputWrapper.context';
 import {
   __InputWrapperProps,
   InputWrapper,
   InputWrapperStylesNames,
-  type InputWrapperProps,
-  type InputWrapperFactory,
+  InputWrapperProps,
+  InputWrapperFactory,
 } from './InputWrapper/InputWrapper';
 import classes from './Input.module.css';
 // Required to be a separate type for docgen script
@@ -87,6 +102,7 @@ export type InputCssVariables = {
     | '--input-right-section-width'
     | '--input-left-section-pointer-events'
     | '--input-right-section-pointer-events'
+    | '--input-bottom-section-pointer-events'
     | '--input-padding-y'
     | '--input-margin-top'
     | '--input-margin-bottom';
@@ -137,11 +153,17 @@ export interface __InputProps {
   /** Determines whether the input should use the theme cursor type. Use when input acts as a button-like trigger (e.g., `component="button"` for Select/DatePicker). @default false */
   pointer?: boolean;
 
-  /** Determines whether the input should have red border and red text color when the `error` prop is set @default true */
+  /** Determines whether the input has error styles when the `error` prop is set @default true */
   withErrorStyles?: boolean;
 
-  /** Determines whether the input should have green border when the `success` prop is set @default true */
+  /** Determines whether the input has warning styles when the `warning` prop is set @default true */
+  withWarningStyles?: boolean;
+
+  /** Determines whether the input has success styles when the `success` prop is set @default true */
   withSuccessStyles?: boolean;
+
+  /** Determines whether the input text matches the error, warning or success color @default false */
+  withStateTextColor?: boolean;
 
   /** HTML `size` attribute for the input element (number of visible characters) */
   inputSize?: string;
@@ -171,7 +193,10 @@ export interface __InputProps {
   __bottomSection?: React.ReactNode;
 
   /** Props passed down to the `__bottomSection` element */
-  __bottomSectionProps?: React.ComponentProps<'div'>;
+  __bottomSectionProps?: React.ComponentProps<'div'> & DataAttributes;
+
+  /** Sets `pointer-events` styles on the `__bottomSection` element @default 'none' */
+  __bottomSectionPointerEvents?: React.CSSProperties['pointerEvents'];
 }
 
 export interface InputProps extends BoxProps, __InputProps, StylesApiProps<InputFactory> {
@@ -182,6 +207,9 @@ export interface InputProps extends BoxProps, __InputProps, StylesApiProps<Input
 
   /** Determines whether the input should have error styles and `aria-invalid` attribute */
   error?: React.ReactNode;
+
+  /** Determines whether the input should have warning styles */
+  warning?: React.ReactNode;
 
   /** Determines whether the input should have success styles */
   success?: React.ReactNode;
@@ -213,6 +241,7 @@ export type InputFactory = PolymorphicFactory<{
   staticComponents: {
     Label: typeof InputLabel;
     Error: typeof InputError;
+    Warning: typeof InputWarning;
     Success: typeof InputSuccess;
     Description: typeof InputDescription;
     Placeholder: typeof InputPlaceholder;
@@ -227,7 +256,9 @@ const defaultProps = {
   rightSectionPointerEvents: 'none',
   withAria: true,
   withErrorStyles: true,
+  withWarningStyles: true,
   withSuccessStyles: true,
+  withStateTextColor: false,
   size: 'sm',
   loading: false,
   loadingPosition: 'right',
@@ -247,8 +278,18 @@ const varsResolver = createVarsResolver<InputFactory>((_, props, ctx) => ({
     '--input-padding-y': props.multiline ? getSize(props.size, 'input-padding-y') : undefined,
     '--input-left-section-pointer-events': props.leftSectionPointerEvents,
     '--input-right-section-pointer-events': props.rightSectionPointerEvents,
+    '--input-bottom-section-pointer-events': props.__bottomSectionPointerEvents,
   },
 }));
+
+export function getDescribedBy(wrapperIds: string | undefined, inputIds: string | undefined) {
+  if (!wrapperIds || !inputIds) {
+    return wrapperIds || inputIds;
+  }
+
+  const ids = `${wrapperIds} ${inputIds}`.split(/\s+/).filter(Boolean);
+  return Array.from(new Set(ids)).join(' ');
+}
 
 export const Input = polymorphicFactory<InputFactory>((_props) => {
   const props = useProps('Input', defaultProps, _props);
@@ -264,6 +305,7 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
     size,
     wrapperProps,
     error,
+    warning,
     success,
     disabled,
     leftSection,
@@ -282,7 +324,9 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
     id,
     withAria,
     withErrorStyles,
+    withWarningStyles,
     withSuccessStyles,
+    withStateTextColor,
     mod,
     inputSize,
     attributes,
@@ -295,12 +339,20 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
     loaderProps,
     __bottomSection,
     __bottomSectionProps,
+    __bottomSectionPointerEvents,
     rootRef,
     dir,
     ...others
   } = props as typeof props & Pick<React.HTMLAttributes<HTMLDivElement>, 'dir'>;
 
   const { styleProps, rest } = extractStyleProps(others);
+  const input = rest as React.ComponentPropsWithoutRef<'input'>;
+  const formField = useFormField(input.onChange);
+  const fieldProps = !formField.subscribed
+    ? undefined
+    : input.type === 'checkbox' || input.type === 'radio'
+      ? { checked: formField.value ?? false }
+      : { value: formField.value ?? '' };
   const ctx = use(InputWrapperContext);
   const stylesCtx: InputStylesCtx = { offsetBottom: ctx?.offsetBottom, offsetTop: ctx?.offsetTop };
 
@@ -320,15 +372,23 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
     varsResolver,
   });
 
+  const state = getInputState(error, warning, success);
+  const stateStyles = {
+    error: withErrorStyles,
+    warning: withWarningStyles,
+    success: withSuccessStyles,
+  };
+  const stateMod = state && stateStyles[state] ? state : undefined;
+
   const ariaAttributes = withAria
     ? {
-        required,
         disabled,
         'aria-invalid': error ? true : undefined,
-        'aria-describedby': ctx?.describedBy,
+        'aria-describedby': getDescribedBy(ctx?.describedBy, input['aria-describedby']),
+        'aria-busy': loading || undefined,
         id: ctx?.inputId || id,
       }
-    : {};
+    : { disabled, id: ctx?.inputId ? undefined : id };
 
   const loadingIndicator = loading ? (
     <Loader
@@ -360,9 +420,9 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
         {...styleProps}
         {...wrapperProps}
         mod={[
+          stateMod,
           {
-            error: !!error && withErrorStyles,
-            success: !!success && !error && withSuccessStyles,
+            withStateTextColor,
             pointer,
             disabled,
             multiline,
@@ -391,13 +451,10 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
         <Box
           component="input"
           {...rest}
+          {...fieldProps}
           {...ariaAttributes}
           required={required}
-          mod={{
-            disabled,
-            error: !!error && withErrorStyles,
-            success: !!success && !error && withSuccessStyles,
-          }}
+          mod={[stateMod, { disabled }]}
           variant={variant}
           __size={inputSize}
           {...getStyles('input')}
@@ -437,6 +494,7 @@ Input.varsResolver = varsResolver;
 Input.Wrapper = InputWrapper;
 Input.Label = InputLabel;
 Input.Error = InputError;
+Input.Warning = InputWarning;
 Input.Success = InputSuccess;
 Input.Description = InputDescription;
 Input.Placeholder = InputPlaceholder;
@@ -467,6 +525,20 @@ export namespace Input {
     export type StylesNames = InputErrorStylesNames;
     export type CssVariables = InputErrorCssVariables;
     export type Factory = InputErrorFactory;
+  }
+
+  export namespace Warning {
+    export type Props = InputWarningProps;
+    export type StylesNames = InputWarningStylesNames;
+    export type CssVariables = InputWarningCssVariables;
+    export type Factory = InputWarningFactory;
+  }
+
+  export namespace Success {
+    export type Props = InputSuccessProps;
+    export type StylesNames = InputSuccessStylesNames;
+    export type CssVariables = InputSuccessCssVariables;
+    export type Factory = InputSuccessFactory;
   }
 
   export namespace Label {

@@ -5,7 +5,7 @@ import classes from './MultiSelect.demo.dropdownOffset.module.css';
 const cssCode = `.dropdown {
   border-top-right-radius: 0;
   border-top-left-radius: 0;
-  border-color: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-4));
+  border-color: var(--mantine-color-neutral-4);
   border-top: 0;
 }
 
@@ -13,7 +13,7 @@ const cssCode = `.dropdown {
   transition: none;
 
   &[data-expanded] {
-    border-color: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-4));
+    border-color: var(--mantine-color-neutral-4);
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
   }

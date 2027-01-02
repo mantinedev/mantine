@@ -1,22 +1,32 @@
 import { AtIcon } from '@phosphor-icons/react';
-import { Button } from '@mantine/core';
+import { Button, Group } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { ButtonStylesApi } from '@docs/styles-api';
 
 const code = `
-import { Button } from '@mantine/core';
+import { Button, Group } from '@mantine/core';
 import { AtIcon } from '@phosphor-icons/react';
 
 function Demo() {
-  return <Button{{props}} leftSection={<AtIcon size={16} />}>Your email</Button>;
+  return (
+    <Group>
+      <Button{{props}} leftSection={<AtIcon size={16} />}>Your email</Button>
+      <Button{{props}} loading>Sending</Button>
+    </Group>
+  );
 }
 `;
 
 function Demo(props: any) {
   return (
-    <Button leftSection={<AtIcon size={16} />} {...props}>
-      Your email
-    </Button>
+    <Group>
+      <Button leftSection={<AtIcon size={16} />} {...props}>
+        Your email
+      </Button>
+      <Button loading {...props}>
+        Sending
+      </Button>
+    </Group>
   );
 }
 

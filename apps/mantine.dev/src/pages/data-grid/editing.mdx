@@ -1,0 +1,167 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridEditing);
+
+## Overview
+
+Set `editingMode` in `useDataGrid` to edit one cell or one row at a time. Only accessor columns are editable. Editing is unavailable in list view. See [editing shortcuts](/data-grid/accessibility#keyboard-navigation).
+
+## Cell editing
+
+In cell mode, double-click to edit or set `editTrigger: 'click'`. Leaving the cell saves it. `onEditSave` receives the updated row:
+
+<Demo data={DataGridDemos.cellEditing} />
+
+## Row editing
+
+In row mode, double-click a cell or use an [actions column](#actions-column) to edit the row. Press Enter or click outside to save; Escape cancels:
+
+<Demo data={DataGridDemos.rowEditing} />
+
+## Actions column
+
+Use an actions column for Edit, Save and Cancel buttons. Match the grid’s button size with `store.getControlSize()`:
+
+<Demo data={DataGridDemos.actionsColumn} />
+
+## Floating actions
+
+Set `withFloatingEditActions` on `DataGrid` to display floating Save and Cancel buttons
+next to the row being edited. It works in row mode only. Use `saveRow` and `cancelRow` labels
+to change the button text:
+
+<Demo data={DataGridDemos.floatingEditActions} />
+
+## Editing options
+
+`useDataGrid` accepts the following editing options:
+
+```ts
+import type { OnChangeFn, RowData } from '@tanstack/react-table';
+import type {
+  DataGridCellStatus,
+  DataGridCellStatusPayload,
+  DataGridEditCancelPayload,
+  DataGridEditingState,
+  DataGridEditSaveErrorPayload,
+  DataGridEditSavePayload,
+  DataGridEditStartPayload,
+  DataGridFeatures,
+} from '@mantine/data-grid';
+
+interface UseDataGridOptions<TData extends RowData> {
+  /** Editing is disabled when omitted. */
+  editingMode?: 'cell' | 'row';
+
+  /** Gesture that starts editing. Defaults to 'doubleClick'. */
+  editTrigger?: 'click' | 'doubleClick';
+
+  /** Action when a cell editor loses focus in cell mode. Defaults to 'save'. */
+  cellEditOnBlur?: 'save' | 'cancel';
+
+  /** Receives the row and columnId when editing starts. */
+  onEditStart?: (payload: DataGridEditStartPayload<DataGridFeatures, TData>) => void;
+
+  /** Receives row, newRow, oldRow and changedColumnIds on save. */
+  onEditSave?: (payload: DataGridEditSavePayload<DataGridFeatures, TData>) => void | Promise<void>;
+
+  /** Called when onEditSave throws or rejects. */
+  onEditSaveError?: (
+    error: unknown,
+    payload: DataGridEditSaveErrorPayload<DataGridFeatures, TData>
+  ) => void;
+
+  /** Receives the row when editing is cancelled. */
+  onEditCancel?: (payload: DataGridEditCancelPayload<DataGridFeatures, TData>) => void;
+
+  /** Return 'dirty' or 'invalid' to tint a cell. */
+  getCellStatus?: (
+    payload: DataGridCellStatusPayload<DataGridFeatures, TData>
+  ) => DataGridCellStatus;
+
+  /** Controlled editing state, null when nothing is being edited. */
+  editing?: DataGridEditingState | null;
+  onEditingChange?: OnChangeFn<DataGridEditingState | null>;
+}
+```
+
+`newRow` is the row with changed values applied. Dot paths are supported:
+`accessorKey: 'address.city'` updates `newRow.address.city`. For columns defined with `accessorFn`,
+the new value is written to `newRow[column.id]`.
+
+## Async saves
+
+Return a promise from `onEditSave` to keep the editor open while the save is pending.
+In custom editors, use `cell.row.getIsSaving()` to disable the input during the save.
+
+If `onEditSave` rejects, the editor stays open. Use `onEditSaveError` to explain why the change was rejected:
+
+<Demo data={DataGridDemos.asyncSaves} />
+
+## Validation
+
+Return an error message from `meta.validate` to prevent saving, or `null` to accept the value. Set `cellEditOnBlur: 'cancel'` to discard changes on blur:
+
+<Demo data={DataGridDemos.cellValidation} />
+
+## Cell status
+
+Use `getCellStatus` to mark invalid or changed cells even when their editors are closed:
+
+<Demo data={DataGridDemos.cellStatus} />
+
+## Custom edit components
+
+Set `meta.editComponent` on a column to replace the default text input. The component receives
+the following props:
+
+- `value` and `onChange` – the current value and a function to change it
+- `onSave` and `onCancel` – functions to save the value and to cancel editing
+- `error` – validation error
+- `cell` – the cell being edited
+
+A custom editor can save on selection or format a value while the user types:
+
+<Demo data={DataGridDemos.customEditComponent} />
+
+## Disabling editing per column
+
+Set `meta.disableEditing: true` to make an accessor column read-only. Utility, display and actions columns are always read-only:
+
+<Demo data={DataGridDemos.disableEditing} />
+
+## Imperative API and controlled state
+
+The editing state is available as `store.getEditing()` and can be controlled with `editing`
+and `onEditingChange`. The table, rows and cells have the following methods:
+
+```tsx
+store.table.startEditing(rowId, columnId?);
+store.table.saveEditing();
+store.table.cancelEditing();
+store.table.setEditing(updater);
+
+row.getCanEdit();
+row.getIsEditing();
+row.getIsSaving();
+row.startEditing(columnId?);
+row.saveEditing();
+row.cancelEditing();
+
+cell.getCanEdit();
+cell.getIsEditing();
+cell.getEditingValue();
+cell.setEditingValue(value);
+cell.getEditingError();
+```
+
+When editing of another row or cell is started, the current one is saved first.
+If it cannot be saved, the new one is not opened.
+
+## Modal editing
+
+Use `onRowDoubleClick` to open a separate form for a row:
+
+<Demo data={DataGridDemos.modalEditing} />

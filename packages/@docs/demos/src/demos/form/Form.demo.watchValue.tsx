@@ -1,14 +1,13 @@
 import { Checkbox, Collapse, Stack, TextInput } from '@mantine/core';
-import { useForm } from '@mantine/form';
+import { useForm, useWatchValue } from '@mantine/form';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
 import { Checkbox, Collapse, Stack, TextInput } from '@mantine/core';
-import { useForm } from '@mantine/form';
+import { useForm, useWatchValue } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       email: '',
       shipsInternationally: false,
@@ -16,20 +15,18 @@ function Demo() {
     },
   });
 
-  const shipsInternationally = form.useWatchValue('shipsInternationally');
+  const shipsInternationally = useWatchValue(form, 'shipsInternationally');
 
   return (
     <Stack>
       <TextInput
         label="Email"
         placeholder="Email"
-        key={form.key('email')}
         {...form.getInputProps('email')}
       />
 
       <Checkbox
         label="Ships internationally"
-        key={form.key('shipsInternationally')}
         {...form.getInputProps('shipsInternationally', { type: 'checkbox' })}
       />
 
@@ -37,7 +34,6 @@ function Demo() {
         <TextInput
           label="Country"
           placeholder="Country"
-          key={form.key('country')}
           {...form.getInputProps('country')}
         />
       </Collapse>
@@ -48,7 +44,6 @@ function Demo() {
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       email: '',
       shipsInternationally: false,
@@ -56,30 +51,19 @@ function Demo() {
     },
   });
 
-  const shipsInternationally = form.useWatchValue('shipsInternationally');
+  const shipsInternationally = useWatchValue(form, 'shipsInternationally');
 
   return (
     <Stack>
-      <TextInput
-        label="Email"
-        placeholder="Email"
-        key={form.key('email')}
-        {...form.getInputProps('email')}
-      />
+      <TextInput label="Email" placeholder="Email" {...form.getInputProps('email')} />
 
       <Checkbox
         label="Ships internationally"
-        key={form.key('shipsInternationally')}
         {...form.getInputProps('shipsInternationally', { type: 'checkbox' })}
       />
 
       <Collapse expanded={shipsInternationally}>
-        <TextInput
-          label="Country"
-          placeholder="Country"
-          key={form.key('country')}
-          {...form.getInputProps('country')}
-        />
+        <TextInput label="Country" placeholder="Country" {...form.getInputProps('country')} />
       </Collapse>
     </Stack>
   );

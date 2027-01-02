@@ -1,0 +1,63 @@
+.root {
+  margin-block: 1.5em 2em;
+  font-family: var(--margins-font-sans);
+  /* The table keeps its own type size whatever the reading text size */
+  font-size: var(--mantine-font-size-sm);
+  line-height: var(--mantine-line-height-sm);
+}
+
+.table {
+  font-variant-numeric: tabular-nums;
+}
+
+.city {
+  font-weight: var(--mantine-font-weight-regular);
+  text-align: start;
+}
+
+.cityName {
+  display: block;
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}
+
+.country {
+  display: block;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.shareHead {
+  white-space: nowrap;
+}
+
+.share {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.value {
+  min-width: 2.6em;
+  text-align: end;
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}
+
+.bar {
+  flex: 1;
+  min-width: 2.5rem;
+  max-width: 7rem;
+}
+
+.source {
+  margin: var(--mantine-spacing-sm) 0 0;
+  padding-top: var(--mantine-spacing-xs);
+  border-top: 1px solid var(--mantine-color-border);
+  font-size: var(--mantine-font-size-xs);
+}
+
+@media print {
+  .root {
+    break-inside: avoid;
+  }
+}

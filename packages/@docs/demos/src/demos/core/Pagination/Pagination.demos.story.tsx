@@ -8,6 +8,11 @@ export const Demo_configurator = {
   render: renderDemo(demos.configurator),
 };
 
+export const Demo_controller = {
+  name: '⭐ Demo: controller',
+  render: renderDemo(demos.controller),
+};
+
 export const Demo_siblings = {
   name: '⭐ Demo: siblings',
   render: renderDemo(demos.siblings),
@@ -46,11 +51,6 @@ export const Demo_links = {
 export const Demo_withContent = {
   name: '⭐ Demo: withContent',
   render: renderDemo(demos.withContent),
-};
-
-export const Demo_autoContrast = {
-  name: '⭐ Demo: autoContrast',
-  render: renderDemo(demos.autoContrast),
 };
 
 export const Demo_withPages = {

@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useRef } from 'react';
-import { useId, useUncontrolled } from '@mantine/hooks';
+import { Fragment, useEffect, useMemo } from 'react';
+import { useId } from '@mantine/hooks';
 import {
   BoxProps,
   ElementProps,
@@ -9,6 +9,7 @@ import {
   MantineColor,
   Primitive,
   StylesApiProps,
+  useController,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -24,13 +25,17 @@ import {
   getParsedComboboxData,
   OptionsDropdown,
   OptionsFilter,
-  useCombobox,
-  usePillsReorder,
 } from '../Combobox';
 import { getComboboxAriaLabel } from '../Combobox/get-combobox-aria-label/get-combobox-aria-label';
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { getOptionByLabel } from '../Combobox/get-options-lockup/get-option-by-label';
+import { isAutofillInputChange } from '../Combobox/is-autofill-input-change/is-autofill-input-change';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
+import { useComboboxInputTarget } from '../Combobox/use-combobox-target-props/use-combobox-input-target';
+import {
+  PillReorderFocus,
+  usePillsReorderInternal,
+} from '../Combobox/use-pills-reorder/use-pills-reorder';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -40,16 +45,10 @@ import {
 import { InputBase } from '../InputBase';
 import { Pill } from '../Pill';
 import { PillsInput } from '../PillsInput';
+import { useReadOnlyPillDescription } from '../PillsInput/use-read-only-pill-description';
 import { ScrollAreaProps } from '../ScrollArea';
 import { filterPickedValues } from './filter-picked-values';
-
-const clearSectionOffset: Record<string, number> = {
-  xs: 41,
-  sm: 50,
-  md: 60,
-  lg: 72,
-  xl: 89,
-};
+import { MultiSelectStore, useMultiSelect } from './use-multi-select/use-multi-select';
 
 export type MultiSelectStylesNames =
   | __InputStylesNames
@@ -65,58 +64,58 @@ export interface MultiSelectProps<Value extends Primitive = string>
     ComboboxLikeProps<Value>,
     StylesApiProps<MultiSelectFactory>,
     ElementProps<'input', 'size' | 'value' | 'defaultValue' | 'onChange'> {
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: Value[];
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: Value[];
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: Value[]) => void;
 
-  /** Called with `value` of the removed item */
+  /** Called with `value` of the removed item @category behavior */
   onRemove?: (value: Value) => void;
 
-  /** Called when the clear button is clicked */
+  /** Called when the clear button is clicked @category behavior */
   onClear?: () => void;
 
-  /** Called when user attempts to select more values than allowed */
+  /** Called when user attempts to select more values than allowed @category behavior */
   onMaxValues?: () => void;
 
-  /** Controlled search value */
+  /** Controlled search value @category state */
   searchValue?: string;
 
-  /** Default search value */
+  /** Default search value @category state */
   defaultSearchValue?: string;
 
-  /** Called when search changes */
+  /** Called when search changes @category state */
   onSearchChange?: (value: string) => void;
 
-  /** Maximum number of values, no limit if not set */
+  /** Maximum number of values, no limit if not set @category behavior */
   maxValues?: number;
 
-  /** Allows searching through options by user input @default false */
+  /** Allows searching through options by user input @default false @category behavior */
   searchable?: boolean;
 
-  /** Message displayed when no options match the search query (when searchable is enabled) or when the data array is empty. If not set, the dropdown will be hidden instead. */
+  /** Message displayed when no options match the search query (when searchable is enabled) or when the data array is empty. If not set, the dropdown will be hidden instead. @category appearance */
   nothingFoundMessage?: React.ReactNode;
 
-  /** If set, the check icon is displayed near the selected option label @default true */
+  /** If set, the check icon is displayed near the selected option label @default true @category appearance */
   withCheckIcon?: boolean;
 
-  /** If set, unchecked labels are aligned with checked ones @default false */
+  /** If set, unchecked labels are aligned with checked ones @default false @category appearance */
   withAlignedLabels?: boolean;
 
-  /** Position of the checkmark icon shown next to selected options in the dropdown @default 'left' */
+  /** Position of the checkmark icon shown next to selected options in the dropdown @default 'left' @category appearance */
   checkIconPosition?: 'left' | 'right';
 
-  /** When enabled, selected options are hidden from the dropdown list @default false */
+  /** When enabled, selected options are hidden from the dropdown list @default false @category appearance */
   hidePickedOptions?: boolean;
 
-  /** When enabled, displays a clear button to remove all selected values (hidden when component is empty, disabled, or read-only) @default false */
+  /** When enabled, displays a clear button to remove all selected values (hidden when component is empty, disabled, or read-only) @default false @category behavior */
   clearable?: boolean;
 
-  /** Determines how the clear button and rightSection are rendered @default 'both' */
+  /** Determines how the clear button and rightSection are rendered @default 'both' @category appearance */
   clearSectionMode?: ClearSectionMode;
 
   /** Props passed down to the clear button */
@@ -128,26 +127,38 @@ export interface MultiSelectProps<Value extends Primitive = string>
   /** Divider used to separate values in the hidden input `value` attribute @default ',' */
   hiddenInputValuesDivider?: string;
 
-  /** A function to render content of the option, replaces the default content of the option */
+  /** A function to render content of the option, replaces the default content of the option @category appearance */
   renderOption?: (item: ComboboxLikeRenderOptionInput<ComboboxItem<Value>>) => React.ReactNode;
 
-  /** A function to render content of the pill */
+  /** Maximum number of pills displayed, the rest of the values are collapsed into a single `+N more` pill @category appearance */
+  maxDisplayedValues?: number;
+
+  /** Content of the pill displayed when the number of values exceeds `maxDisplayedValues` @default `+N more` @category appearance */
+  maxDisplayedValuesContent?: React.ReactNode | ((overflow: number) => React.ReactNode);
+
+  /** Determines whether pills wrap to the next line when they do not fit. When `false`, the input keeps one line: pills shrink with an ellipsis, combine with `maxDisplayedValues` to collapse the rest into the `+N more` pill @default true @category appearance */
+  wrapPills?: boolean;
+
+  /** A function to render content of the pill @category appearance */
   renderPill?: (props: ComboboxRenderPillInput<Value>) => React.ReactNode;
 
   /** Props passed down to the underlying `ScrollArea` component in the dropdown */
   scrollAreaProps?: ScrollAreaProps;
 
-  /** Controls color of the default chevron */
+  /** Controls color of the default chevron @category appearance */
   chevronColor?: MantineColor;
 
-  /** Clear search value when item is selected @default true */
+  /** Clear search value when item is selected @default true @category behavior */
   clearSearchOnChange?: boolean;
 
-  /** Controls whether dropdown opens when the input receives focus @default true */
+  /** Controls whether dropdown opens when the input receives focus @default true @category behavior */
   openOnFocus?: boolean;
 
-  /** If set, selected values can be reordered by dragging pills. Disabled when `disabled` or `readOnly` is set. @default false */
+  /** If set, selected values can be reordered by dragging pills. Disabled when `disabled` or `readOnly` is set. @default false @category behavior */
   withPillsReorder?: boolean;
+
+  /** Store returned by the `useMultiSelect` hook. When provided, value, search and dropdown state are owned by the store and `value`, `defaultValue`, `onChange`, `searchValue`, `defaultSearchValue`, `onSearchChange`, `dropdownOpened`, `defaultDropdownOpened`, `onDropdownOpen`, `onDropdownClose` and `scrollBehavior` props are ignored. The store is also passed to the underlying `Combobox`. A `store` passed in `comboboxProps` is always ignored @category state */
+  store?: MultiSelectStore<Value>;
 }
 
 export type MultiSelectFactory = Factory<{
@@ -196,14 +207,15 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     filter,
     limit,
     withScrollArea,
+    virtualizer,
     maxDropdownHeight,
     floatingHeight,
+    scrollBehavior,
     searchValue,
     defaultSearchValue,
     onSearchChange,
     readOnly,
     disabled,
-    onFocus,
     onBlur,
     radius,
     rightSection,
@@ -220,11 +232,13 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     labelProps,
     descriptionProps,
     errorProps,
+    warningProps,
     successProps,
     wrapperProps,
     description,
     label,
     error,
+    warning,
     success,
     maxValues,
     searchable,
@@ -234,7 +248,9 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     checkIconPosition,
     hidePickedOptions,
     withErrorStyles,
+    withWarningStyles,
     withSuccessStyles,
+    withStateTextColor,
     name,
     form,
     id,
@@ -248,6 +264,9 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     mod,
     renderOption,
     renderPill,
+    maxDisplayedValues,
+    maxDisplayedValuesContent,
+    wrapPills,
     onRemove,
     onClear,
     onMaxValues,
@@ -260,6 +279,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     loadingPosition,
     loaderProps,
     withPillsReorder,
+    store: storeProp,
     ...others
   } = props;
 
@@ -270,22 +290,37 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     labelProps,
     inputWrapperOrder,
   });
-  const parsedData = getParsedComboboxData(data);
-  const optionsLockup = getOptionsLockup(parsedData);
-  const retainedSelectedOptions = useRef<Record<string, ComboboxItem<Primitive>>>({});
+  const parsedData = useMemo(() => getParsedComboboxData(data), [data]);
+  const optionsLockup = useMemo(() => getOptionsLockup(parsedData), [parsedData]);
 
-  const combobox = useCombobox({
-    opened: dropdownOpened,
-    defaultOpened: defaultDropdownOpened,
-    onDropdownOpen: () => {
-      onDropdownOpen?.();
+  const store = useController(
+    useMultiSelect<Primitive>,
+    storeProp as unknown as MultiSelectStore<Primitive> | undefined,
+    {
+      value,
+      defaultValue,
+      onChange: onChange as MultiSelectProps<Primitive>['onChange'],
+      searchValue,
+      defaultSearchValue,
+      onSearchChange,
+      dropdownOpened,
+      defaultDropdownOpened,
+      onDropdownOpen,
+      onDropdownClose,
+      scrollBehavior,
+    }
+  );
+
+  store.registerOptions(optionsLockup);
+
+  store.registerDropdownCallbacks({
+    onOpen: () => {
       if (selectFirstOptionOnDropdownOpen) {
-        combobox.selectFirstOption();
+        store.selectFirstOption();
       }
     },
-    onDropdownClose: () => {
-      onDropdownClose?.();
-      combobox.resetSelectedOption();
+    onClose: () => {
+      store.resetSelectedOption();
     },
   });
 
@@ -294,29 +329,33 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     rest: { type, autoComplete, ...rest },
   } = extractStyleProps(others);
 
-  const [_value, setValue] = useUncontrolled({
-    value,
-    defaultValue,
-    finalValue: [],
-    onChange,
+  const { targetProps, fieldProps } = useComboboxInputTarget({
+    target: 'ComboboxEventsTarget',
+    store,
+    readOnly,
+    autoComplete,
   });
 
-  const { getPillProps, getListProps, handleInputKeyDown } = usePillsReorder({
-    value: _value,
-    onChange: setValue,
-    enabled: withPillsReorder && !disabled && !readOnly,
-  });
+  const _value = store.value as NonNullable<typeof value>;
+  const setValue = store.setValue;
 
-  const [_searchValue, setSearchValue] = useUncontrolled({
-    value: searchValue,
-    defaultValue: defaultSearchValue,
-    finalValue: '',
-    onChange: onSearchChange,
-  });
+  const displayedValues = maxDisplayedValues != null ? _value.slice(0, maxDisplayedValues) : _value;
+  const overflowCount = _value.length - displayedValues.length;
+
+  const { getPillProps, getListProps, handleInputKeyDown, pendingFocusRef } =
+    usePillsReorderInternal({
+      value: displayedValues,
+      onChange: (next) =>
+        setValue([...next, ..._value.slice(displayedValues.length)] as typeof _value),
+      enabled: withPillsReorder && !disabled && !readOnly,
+    });
+
+  const _searchValue = store.search;
+  const valueOptions = store.getValueOptions();
 
   const handleSearchChange = (value: string) => {
-    setSearchValue(value);
-    combobox.resetSelectedOption();
+    store.setSearch(value);
+    store.resetSelectedOption();
   };
 
   const getStyles = useStyles<MultiSelectFactory>({
@@ -346,26 +385,36 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
 
     if (event.key === ' ' && !searchable) {
       event.preventDefault();
-      canInteract && combobox.toggleDropdown();
+      canInteract && store.toggleDropdown();
     }
 
     if (
       event.key === 'Backspace' &&
-      _searchValue.length === 0 &&
-      _value.length > 0 &&
+      canInteract &&
       !event.nativeEvent.isComposing &&
-      !readOnly &&
-      !optionsLockup[`${_value[_value.length - 1]}`]?.disabled
+      _searchValue.length === 0
     ) {
-      onRemove?.(_value[_value.length - 1]);
-      setValue(_value.slice(0, _value.length - 1));
+      if (!searchable) {
+        event.preventDefault();
+      }
+
+      let removableIndex = _value.length - 1;
+      while (removableIndex >= 0 && optionsLockup[`${_value[removableIndex]}`]?.disabled) {
+        removableIndex -= 1;
+      }
+
+      if (removableIndex !== -1) {
+        const removedValue = _value[removableIndex];
+        onRemove?.(removedValue);
+        setValue(_value.filter((_, index) => index !== removableIndex));
+      }
     }
 
     handleInputKeyDown(event);
   };
 
-  const values = _value.map((item, index) => {
-    const optionData = optionsLockup[`${item}`] || retainedSelectedOptions.current[`${item}`];
+  const values = displayedValues.map((item, index) => {
+    const optionData = valueOptions[index];
     const reorderProps = getPillProps(index);
 
     if (renderPill) {
@@ -385,6 +434,8 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
       );
     }
 
+    const { 'aria-keyshortcuts': shortcuts, ...pillProps } = reorderProps || {};
+
     return (
       <Pill
         key={`${item}-${index}`}
@@ -395,27 +446,44 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
         }}
         unstyled={unstyled}
         disabled={disabled}
+        {...(reorderProps && { role: 'group', 'aria-label': optionData.label || String(item) })}
         {...getStyles('pill')}
-        {...reorderProps}
+        {...pillProps}
+        {...(shortcuts && displayedValues.length > 1 && { 'aria-keyshortcuts': shortcuts })}
       >
-        {optionData?.label || item}
+        {optionData.label || item}
       </Pill>
     );
   });
 
-  useEffect(() => {
-    if (selectFirstOptionOnChange) {
-      combobox.selectFirstOption();
-    }
-  }, [selectFirstOptionOnChange, _searchValue]);
+  if (overflowCount > 0) {
+    values.push(
+      <Pill
+        key="__overflow"
+        unstyled={unstyled}
+        disabled={disabled}
+        mod={{ overflow: true }}
+        {...getStyles('pill')}
+      >
+        {typeof maxDisplayedValuesContent === 'function'
+          ? maxDisplayedValuesContent(overflowCount)
+          : maxDisplayedValuesContent || `+${overflowCount} more`}
+      </Pill>
+    );
+  }
+
+  const pillDescription = useReadOnlyPillDescription({
+    enabled: !!readOnly && !disabled && !renderPill && _searchValue === '',
+    inputId: _id,
+    input: props,
+    pills: values,
+  });
 
   useEffect(() => {
-    _value.forEach((val) => {
-      if (`${val}` in optionsLockup) {
-        retainedSelectedOptions.current[`${val}`] = optionsLockup[`${val}`];
-      }
-    });
-  }, [optionsLockup, _value]);
+    if (selectFirstOptionOnChange) {
+      store.selectFirstOption();
+    }
+  }, [selectFirstOptionOnChange, _searchValue]);
 
   const clearButton = (
     <Combobox.ClearButton
@@ -428,16 +496,16 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     />
   );
 
-  const filteredData = filterPickedValues({ data: parsedData, value: _value });
+  const filteredData = useMemo(
+    () =>
+      hidePickedOptions ? filterPickedValues({ data: parsedData, value: _value }) : parsedData,
+    [parsedData, _value, hidePickedOptions]
+  );
   const _clearable = clearable && _value.length > 0 && !disabled && !readOnly;
-  const pillsListStyle = _clearable
-    ? { paddingInlineEnd: clearSectionOffset[size] ?? clearSectionOffset.sm }
-    : undefined;
 
   return (
     <>
       <Combobox
-        store={combobox}
         classNames={resolvedClassNames}
         styles={resolvedStyles}
         unstyled={unstyled}
@@ -447,11 +515,11 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
         attributes={attributes}
         floatingHeight={floatingHeight}
         onOptionSubmit={(val) => {
-          onOptionSubmit?.(val as any);
+          onOptionSubmit?.(optionsLockup[`${val}`].value as any);
           if (clearSearchOnChange) {
             handleSearchChange('');
           }
-          combobox.updateSelectedOptionIndex('selected');
+          store.updateSelectedOptionIndex('selected');
 
           if (_value.includes(optionsLockup[`${val}`].value as any)) {
             setValue(_value.filter((v) => v !== optionsLockup[`${val}`].value));
@@ -463,8 +531,13 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
           }
         }}
         {...comboboxProps}
+        store={store}
       >
-        <Combobox.DropdownTarget>
+        <Combobox.DropdownTarget
+          toggleOnPress={!searchable && canInteract}
+          openOnPress={searchable && canInteract}
+          openOnFocus={searchable && openOnFocus && canInteract}
+        >
           <PillsInput
             {...styleProps}
             __staticSelector="MultiSelect"
@@ -478,12 +551,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
             disabled={disabled}
             radius={radius}
             __defaultRightSection={
-              <Combobox.Chevron
-                size={size}
-                error={error}
-                unstyled={unstyled}
-                color={chevronColor}
-              />
+              <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
             }
             __clearSection={clearButton}
             __clearable={_clearable}
@@ -505,54 +573,56 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
             labelProps={labelProps}
             descriptionProps={descriptionProps}
             errorProps={errorProps}
+            warningProps={warningProps}
             successProps={successProps}
             wrapperProps={wrapperProps}
             description={description}
             label={label}
             error={error}
+            warning={warning}
             success={success}
             withErrorStyles={withErrorStyles}
+            withWarningStyles={withWarningStyles}
             withSuccessStyles={withSuccessStyles}
+            withStateTextColor={withStateTextColor}
             __stylesApiProps={{
               ...props,
               rightSectionPointerEvents: rightSectionPointerEvents || 'none',
               multiline: true,
             }}
             pointer={!searchable}
-            onClick={() => {
-              if (canInteract) {
-                searchable ? combobox.openDropdown() : combobox.toggleDropdown();
-              }
-            }}
-            data-expanded={combobox.dropdownOpened || undefined}
+            data-expanded={store.dropdownOpened || undefined}
             id={_id}
             required={required}
             mod={mod}
             attributes={attributes}
           >
             <Pill.Group
+              wrap={wrapPills}
               attributes={attributes}
               disabled={disabled}
               unstyled={unstyled}
-              {...getStyles('pillsList', { style: pillsListStyle })}
+              {...getStyles('pillsList')}
               {...getListProps()}
             >
-              {values}
-              <Combobox.EventsTarget autoComplete={autoComplete} withExpandedAttribute>
+              <PillReorderFocus pendingFocusRef={pendingFocusRef}>
+                {pillDescription.pills}
+              </PillReorderFocus>
+              <Combobox.EventsTarget {...targetProps} withExpandedAttribute>
                 <PillsInput.Field
+                  aria-busy={loading || undefined}
                   {...rest}
                   id={_id}
+                  form={form}
                   placeholder={placeholder}
                   type={!searchable && !placeholder ? 'hidden' : 'visible'}
                   {...getStyles('inputField')}
+                  {...fieldProps}
+                  {...pillDescription.fieldProps}
                   unstyled={unstyled}
-                  onFocus={(event) => {
-                    onFocus?.(event);
-                    openOnFocus && searchable && canInteract && combobox.openDropdown();
-                  }}
                   onBlur={(event) => {
                     onBlur?.(event);
-                    combobox.closeDropdown();
+                    store.closeDropdown();
                     handleSearchChange('');
                   }}
                   onKeyDown={handleInputKeydown}
@@ -577,13 +647,35 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
                       return;
                     }
 
+                    const autofillOption =
+                      isAutofillInputChange(event) && !readOnly
+                        ? getOptionByLabel(optionsLockup, event.currentTarget.value)
+                        : undefined;
+
+                    if (autofillOption) {
+                      const selected = _value.includes(autofillOption.value as any);
+
+                      if (!selected && _value.length >= maxValues) {
+                        onMaxValues?.();
+                        return;
+                      }
+
+                      if (!selected) {
+                        setValue([..._value, autofillOption.value] as any);
+                      }
+
+                      handleSearchChange(clearSearchOnChange ? '' : event.currentTarget.value);
+                      return;
+                    }
+
                     handleSearchChange(event.currentTarget.value);
-                    searchable && combobox.openDropdown();
-                    selectFirstOptionOnChange && combobox.selectFirstOption();
+                    searchable && store.openDropdown();
+                    selectFirstOptionOnChange && store.selectFirstOption();
                   }}
                   disabled={disabled}
                   readOnly={readOnly || !searchable}
                   pointer={!searchable}
+                  required={required && _value.length === 0}
                 />
               </Combobox.EventsTarget>
             </Pill.Group>
@@ -591,13 +683,16 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
         </Combobox.DropdownTarget>
 
         <OptionsDropdown
-          data={hidePickedOptions ? filteredData : parsedData}
+          data={filteredData}
+          disableUnchecked={_value.length >= maxValues}
+          onMaxValues={onMaxValues && (() => onMaxValues())}
           hidden={readOnly || disabled}
           filter={filter as OptionsFilter<Primitive> | undefined}
           search={_searchValue}
           limit={limit}
           hiddenWhenEmpty={!nothingFoundMessage}
           withScrollArea={withScrollArea}
+          virtualizer={virtualizer}
           maxDropdownHeight={maxDropdownHeight}
           filterOptions={searchable}
           value={_value}
@@ -612,6 +707,8 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
             ariaLabel: others['aria-label'],
             ariaLabelledBy: others['aria-labelledby'],
           })}
+          loading={loading}
+          multiple
           renderOption={renderOption}
           scrollAreaProps={scrollAreaProps}
         />

@@ -1,0 +1,172 @@
+import { UseHoldRepeatHandlersDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.useHoldRepeatHandlers);
+
+## Usage
+
+Use these handlers to repeat an action while a control is held. They accept the options from [use-hold-repeat](/hooks/use-hold-repeat):
+
+<Demo data={UseHoldRepeatHandlersDemos.usage} />
+
+## Definition
+
+```tsx
+type UseHoldRepeatEvent = 'pointer' | 'mouse' | 'touch' | 'keyboard';
+
+interface UseHoldRepeatHandlersOptions extends UseHoldRepeatOptions {
+  /** Which event handlers to produce. Do not combine `pointer` with `mouse`/`touch`. @default ['pointer'] */
+  events?: UseHoldRepeatEvent[];
+
+  /** When `events` includes `keyboard`, only these keys start the hold (e.g. `['ArrowUp']`).
+   *  Omit to react to any key. */
+  keys?: string[];
+
+  /** Call `event.preventDefault()` on the pointer, mouse and keyboard start event.
+   *  Touch start events are exempt (React registers `touchstart` as a passive listener). @default true */
+  preventDefault?: boolean;
+}
+
+interface UseHoldRepeatHandlersReturnValue {
+  onPointerDown?: (event: React.PointerEvent) => void;
+  onPointerUp?: (event: React.PointerEvent) => void;
+  onPointerLeave?: (event: React.PointerEvent) => void;
+  onPointerCancel?: (event: React.PointerEvent) => void;
+
+  onMouseDown?: (event: React.MouseEvent) => void;
+  onMouseUp?: (event: React.MouseEvent) => void;
+  onMouseLeave?: (event: React.MouseEvent) => void;
+
+  onTouchStart?: (event: React.TouchEvent) => void;
+  onTouchEnd?: (event: React.TouchEvent) => void;
+  onTouchCancel?: (event: React.TouchEvent) => void;
+
+  onKeyDown?: (event: React.KeyboardEvent) => void;
+  onKeyUp?: (event: React.KeyboardEvent) => void;
+  onBlur?: (event: React.FocusEvent) => void;
+
+  /** Imperative passthrough from useHoldRepeat for custom wiring */
+  start: () => void;
+  stop: () => void;
+}
+
+function useHoldRepeatHandlers(
+  onTrigger: () => void,
+  options?: UseHoldRepeatHandlersOptions,
+): UseHoldRepeatHandlersReturnValue
+```
+
+## Event sources
+
+By default, the hook returns pointer event handlers. Use the `events` option to choose
+which events start and stop the hold:
+
+```tsx
+import { useHoldRepeatHandlers } from '@mantine/hooks';
+
+function Demo() {
+  const handlers = useHoldRepeatHandlers(() => console.log('tick'), {
+    delay: 500,
+    interval: 100,
+    events: ['mouse', 'touch'],
+  });
+
+  return <button {...handlers}>Hold me</button>;
+}
+```
+
+Do not combine `pointer` with `mouse` or `touch`, `pointer` already handles both.
+
+## Keyboard
+
+With `keyboard` events, use the `keys` option to restrict which keys start the hold:
+
+```tsx
+import { useHoldRepeatHandlers } from '@mantine/hooks';
+
+function Demo() {
+  const handlers = useHoldRepeatHandlers(() => console.log('tick'), {
+    delay: 500,
+    interval: 100,
+    events: ['keyboard'],
+    keys: ['ArrowUp'],
+  });
+
+  return <button {...handlers}>Focus and hold ArrowUp</button>;
+}
+```
+
+For multiple keys on one element, call the hook once per key and [merge the handlers](#combining-handler-bundles):
+
+<Demo data={UseHoldRepeatHandlersDemos.events} />
+
+## Combining handler bundles
+
+`mergeEventHandlers` merges several objects with event handlers into one.
+Handlers with the same name are called in order:
+
+```tsx
+import { mergeEventHandlers, useHoldRepeatHandlers } from '@mantine/hooks';
+
+function Demo() {
+  const up = useHoldRepeatHandlers(increment, { events: ['keyboard'], keys: ['ArrowUp'] });
+  const down = useHoldRepeatHandlers(decrement, { events: ['keyboard'], keys: ['ArrowDown'] });
+
+  return <input {...mergeEventHandlers(up, down)} />;
+}
+```
+
+Wrap the call in `useMemo` if you need stable handler references.
+
+## preventDefault
+
+By default, `event.preventDefault()` is called on the start event. Set `preventDefault: false`
+to keep the browser behavior. Touch start events are not prevented, use the
+[touch-action](https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action) CSS property
+to stop scrolling during a touch hold:
+
+```tsx
+import { useHoldRepeatHandlers } from '@mantine/hooks';
+
+function Demo() {
+  const handlers = useHoldRepeatHandlers(() => console.log('tick'), {
+    delay: 500,
+    interval: 100,
+    preventDefault: false,
+  });
+
+  return <button {...handlers}>Hold me</button>;
+}
+```
+
+## Imperative start/stop
+
+The returned object also includes `start` and `stop` functions. Use them to control the hold
+from events that the handlers do not cover:
+
+```tsx
+import { useHoldRepeatHandlers } from '@mantine/hooks';
+
+function Demo() {
+  const handlers = useHoldRepeatHandlers(() => console.log('tick'), {
+    delay: 500,
+    interval: 100,
+  });
+
+  // handlers.start() / handlers.stop() are available for custom control
+  return <button {...handlers}>Hold me</button>;
+}
+```
+
+## Exported types
+
+Import the hook’s types from `@mantine/hooks`:
+
+```tsx
+import type {
+  UseHoldRepeatEvent,
+  UseHoldRepeatHandlersOptions,
+  UseHoldRepeatHandlersReturnValue,
+} from '@mantine/hooks';
+```

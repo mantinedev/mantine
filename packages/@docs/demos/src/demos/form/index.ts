@@ -21,6 +21,7 @@ export { blurFieldValidation } from './Form.demo.blurFieldValidation';
 export { transformValues } from './Form.demo.transformValues';
 export { validators } from './Form.demo.validators';
 export { validatorsEmpty } from './Form.demo.validatorsEmpty';
+export { validatorsWhen } from './Form.demo.validatorsWhen';
 export { initialize } from './Form.demo.initialize';
 export { enhanceGetInputProps } from './Form.demo.enhanceGetInputProps';
 export { enhanceGetInputPropsOptions } from './Form.demo.enhanceGetInputPropsOptions';
@@ -40,20 +41,30 @@ export { radioGetInputProps } from './Form.demo.radioGetInputProps';
 export { asyncValidation } from './Form.demo.asyncValidation';
 export { asyncValidationDebounce } from './Form.demo.asyncValidationDebounce';
 export {
+  alphaSlider,
   angleSlider,
+  cascader,
   checkbox,
   checkboxGroup,
   chip,
+  chipGroup,
   colorInput,
   colorPicker,
+  colorWheel,
+  comboboxPopover,
+  editable,
   fieldset,
+  fileButton,
   fileInput,
+  hueSlider,
   input,
   jsonInput,
   maskInput,
+  mentions,
   nativeSelect,
   numberInput,
   passwordInput,
+  phoneInput,
   pinInput,
   radioGroup,
   rangeSlider,
@@ -66,6 +77,29 @@ export {
   tagsInput,
   textarea,
   textInput,
+  treeSelect,
   autocomplete,
   multiSelect,
 } from './Form.demo.allComponents';
+export {
+  calendar,
+  dateInput,
+  datePicker,
+  datePickerInput,
+  dateTimePicker,
+  inlineDateTimePicker,
+  maskedDateInput,
+  miniCalendar,
+  monthPicker,
+  monthPickerInput,
+  quarterPicker,
+  quarterPickerInput,
+  timeGrid,
+  timeInput,
+  timePicker,
+  weekPicker,
+  weekPickerInput,
+  yearPicker,
+  yearPickerInput,
+} from './Form.demo.dateInputs';
+export { emojiPicker, emojiPickerInput, emojiPickerPopover } from './Form.demo.emojiInputs';

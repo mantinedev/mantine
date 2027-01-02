@@ -8,21 +8,24 @@
   justify-content: center;
   user-select: none;
 
+  &:where(:not([data-disabled], [data-read-only])) {
+    touch-action: none;
+  }
+
   &:focus-within {
-    outline: 2px solid var(--mantine-primary-color-filled);
+    outline: 2px solid var(--mantine-color-focus-ring);
     outline-offset: 2px;
+  }
+
+  &:where([data-disabled]) {
+    cursor: not-allowed;
+    opacity: var(--mantine-disabled-opacity);
   }
 
   --slider-size: 60px;
   --thumb-size: calc(var(--slider-size) / 5);
 
-  @mixin where-light {
-    background-color: var(--mantine-color-gray-1);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-5);
-  }
+  background-color: var(--mantine-color-neutral-2);
 }
 
 .marks {
@@ -48,14 +51,7 @@
     width: 1px;
     height: calc(var(--thumb-size) / 1.5);
     transform: translate(-50%, -50%);
-
-    @mixin where-light {
-      background-color: var(--mantine-color-gray-4);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-3);
-    }
+    background-color: var(--mantine-color-border-strong);
   }
 
   &[data-label]::after {
@@ -87,14 +83,7 @@
     top: 0;
     height: min(var(--thumb-size), calc(var(--slider-size) / 2));
     width: 3px;
-
-    @mixin where-light {
-      background-color: var(--mantine-color-gray-7);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-1);
-    }
+    background-color: var(--mantine-color-subtle-color);
   }
 }
 

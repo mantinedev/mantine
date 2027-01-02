@@ -23,6 +23,7 @@ function Demo() {
         onClose={() => setOpened(false)}
         padding="md"
         size={size}
+        aria-label={`Drawer size ${size}`}
         withCloseButton={false}
       >
         Press escape to close the drawer

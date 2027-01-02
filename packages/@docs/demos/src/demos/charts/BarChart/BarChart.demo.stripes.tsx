@@ -10,11 +10,11 @@ function Demo() {
   return (
     <BarChart
       h={300}
-      data={mixedStackData}
+      data={data}
       dataKey="month"
       series={[
         { name: 'Smartphones', color: 'url(#crosshatch)', stackId: 'a' },
-        { name: 'Laptops', color: 'blue.6', stackId: 'b' },
+        { name: 'Laptops', color: 'blue.7', stackId: 'b' },
         { name: 'Tablets', color: 'url(#diagonalStripes)', stackId: 'b' },
       ]}
     >
@@ -66,7 +66,7 @@ function Demo() {
       dataKey="month"
       series={[
         { name: 'Smartphones', color: 'url(#crosshatch)', stackId: 'a' },
-        { name: 'Laptops', color: 'blue.6', stackId: 'b' },
+        { name: 'Laptops', color: 'blue.7', stackId: 'b' },
         { name: 'Tablets', color: 'url(#diagonalStripes)', stackId: 'b' },
       ]}
     >

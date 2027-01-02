@@ -1,17 +1,22 @@
-import type { EmblaCarouselType } from 'embla-carousel';
+import { EmblaCarouselType } from 'embla-carousel';
 import { createSafeContext, GetStylesApi } from '@mantine/core';
-import type { LightboxLabels, LightboxSlideData } from './lightbox.types';
+import { LightboxLabels, LightboxSlideData } from './lightbox.types';
 import type { LightboxRootFactory } from './LightboxRoot/LightboxRoot';
 
 export interface LightboxContextValue {
   getStyles: GetStylesApi<LightboxRootFactory>;
   labels: LightboxLabels;
+  hasCustomDownloadLabel: boolean;
   opened: boolean;
   slides: LightboxSlideData[];
   currentIndex: number;
   setIndex: (index: number) => void;
   next: () => void;
   prev: () => void;
+  onNavigationClick: (event: React.MouseEvent<HTMLButtonElement>, action: () => void) => void;
+  getHandoffRef: (
+    fallback: React.RefObject<HTMLButtonElement | null>
+  ) => React.RefCallback<HTMLButtonElement>;
   embla: EmblaCarouselType | null;
   emblaRef: React.RefCallback<HTMLDivElement> | null;
   withZoom: boolean;
@@ -19,15 +24,24 @@ export interface LightboxContextValue {
   withFullscreen: boolean;
   withDownload: boolean;
   thumbnailsVisible: boolean;
+  thumbnailsId: string;
   toggleThumbnails: () => void;
   isFullscreen: boolean;
   toggleFullscreen: () => void;
-  zoomState: { scale: number; isZoomed: boolean };
+  zoomed: boolean;
+  zoomFeedback: {
+    session: number;
+    index: number;
+    src: string;
+    srcSet?: string;
+    sizes?: string;
+    scale: number;
+    fromKeyboard: boolean;
+  } | null;
   toggleZoom: () => void;
   getImageZoomProps: () => Record<string, any>;
   onClose: () => void;
   loop: boolean;
-  closeOnClickOutside: boolean;
   closeOnSwipeDown: boolean;
   transitionDuration: number;
 }

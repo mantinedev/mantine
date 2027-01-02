@@ -33,11 +33,6 @@ export const Demo_disabledLink = {
   render: renderDemo(demos.disabledLink),
 };
 
-export const Demo_disabledTooltip = {
-  name: '⭐ Demo: disabledTooltip',
-  render: renderDemo(demos.disabledTooltip),
-};
-
 export const Demo_disabledStyles = {
   name: '⭐ Demo: disabledStyles',
   render: renderDemo(demos.disabledStyles),
@@ -66,11 +61,6 @@ export const Demo_customSize = {
 export const Demo_variantColorsResolver = {
   name: '⭐ Demo: variantColorsResolver',
   render: renderDemo(demos.variantColorsResolver),
-};
-
-export const Demo_autoContrast = {
-  name: '⭐ Demo: autoContrast',
-  render: renderDemo(demos.autoContrast),
 };
 
 export const Demo_inputSize = {

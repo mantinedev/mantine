@@ -23,14 +23,9 @@ export const Demo_configurator = {
   render: renderDemo(demos.configurator),
 };
 
-export const Demo_error = {
-  name: '⭐ Demo: error',
-  render: renderDemo(demos.error),
-};
-
-export const Demo_success = {
-  name: '⭐ Demo: success',
-  render: renderDemo(demos.success),
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
 };
 
 export const Demo_sort = {
@@ -46,6 +41,11 @@ export const Demo_search = {
 export const Demo_limit = {
   name: '⭐ Demo: limit',
   render: renderDemo(demos.limit),
+};
+
+export const Demo_virtualized = {
+  name: '⭐ Demo: virtualized',
+  render: renderDemo(demos.virtualized),
 };
 
 export const Demo_scrollArea = {
@@ -98,11 +98,6 @@ export const Demo_dropdownShadow = {
   render: renderDemo(demos.dropdownShadow),
 };
 
-export const Demo_withinPopover = {
-  name: '⭐ Demo: withinPopover',
-  render: renderDemo(demos.withinPopover),
-};
-
 export const Demo_renderOption = {
   name: '⭐ Demo: renderOption',
   render: renderDemo(demos.renderOption),
@@ -136,4 +131,14 @@ export const Demo_loading = {
 export const Demo_floatingHeight = {
   name: '⭐ Demo: floatingHeight',
   render: renderDemo(demos.floatingHeight),
+};
+
+export const Demo_openOnFocus = {
+  name: '⭐ Demo: openOnFocus',
+  render: renderDemo(demos.openOnFocus),
+};
+
+export const Demo_store = {
+  name: '⭐ Demo: store',
+  render: renderDemo(demos.store),
 };

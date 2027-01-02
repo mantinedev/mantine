@@ -1,0 +1,32 @@
+.header {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+}
+
+.photo {
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+}
+
+.role {
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.talkTitle {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: var(--mantine-font-weight-bold);
+  line-height: 1.35;
+  color: var(--mantine-color-bright);
+}
+
+.when {
+  font-weight: var(--mantine-font-weight-medium);
+  white-space: nowrap;
+}
+
+.footer {
+  flex-wrap: wrap;
+}

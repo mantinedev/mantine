@@ -26,6 +26,14 @@ function roundValueTo(value: number, to: number) {
   return Number(rounded.toFixed(precision));
 }
 
+function getEmptyRatingRole(props: React.HTMLAttributes<HTMLDivElement>) {
+  const hasName = [props['aria-label'], props['aria-labelledby'], props.title].some((value) =>
+    String(value ?? '').trim()
+  );
+
+  return props.role ?? (hasName ? 'img' : undefined);
+}
+
 const TOUCH_MOVE_THRESHOLD = 10;
 const EMULATED_CLICK_TIMEOUT = 500;
 
@@ -43,49 +51,52 @@ export type RatingCssVariables = {
 
 export interface RatingProps
   extends BoxProps, StylesApiProps<RatingFactory>, ElementProps<'div', 'onChange'> {
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: number;
 
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: number;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: number) => void;
 
-  /** Icon displayed for unselected rating items. Can be a function that receives the rating value. */
+  /** Icon displayed for unselected rating items. Can be a function that receives the rating value. @category appearance */
   emptySymbol?: React.ReactNode | ((value: number) => React.ReactNode);
 
-  /** Icon displayed for selected rating items. Can be a function that receives the rating value. */
+  /** Icon displayed for selected rating items. Can be a function that receives the rating value. @category appearance */
   fullSymbol?: React.ReactNode | ((value: number) => React.ReactNode);
 
-  /** Number of fractions each item can be divided into, default is 1 */
+  /** Number of fractions each item can be divided into, must be `1` or greater @default 1 @category behavior */
   fractions?: number;
 
-  /** Controls component size @default 'sm' */
+  /** Controls component size @default 'sm' @category appearance */
   size?: MantineSize | number | (string & {});
 
-  /** Number of rating items (stars), default is 5 */
+  /** Number of rating items (stars) @default 5 @category appearance */
   count?: number;
 
-  /** Called when rating item is hovered. Receives -1 when hover ends. */
+  /** Called when rating item is hovered. Receives -1 when hover ends. @category behavior */
   onHover?: (value: number) => void;
 
-  /** Function to generate aria-label for each rating value. Receives the rating value as argument, default is (value) => String(value) */
-  getSymbolLabel?: (index: number) => string;
+  /** Function to generate `aria-label` for each rating value. Receives the rating value as argument. In `readOnly` mode, used to generate `aria-label` of the root element for the current value @default (value) => String(value) @category accessibility */
+  getSymbolLabel?: (value: number) => string;
 
   /** Name attribute for form submission. If not provided, a unique id will be generated. */
   name?: string;
 
-  /** When true, rating cannot be changed by user interaction, default is false */
+  /** When true, rating cannot be changed by user interaction @default false @category behavior */
   readOnly?: boolean;
 
-  /** When true, clicking the same rating value clears the rating to 0, default is false */
+  /** When true, rating cannot be changed and is displayed with disabled styles @default false @category behavior */
+  disabled?: boolean;
+
+  /** When true, clicking the same rating value clears the rating to 0 @default false @category behavior */
   allowClear?: boolean;
 
-  /** When true, only the clicked rating item is highlighted, not all items up to the selected value, default is false */
+  /** When true, only the clicked rating item is highlighted, not all items up to the selected value @default false @category appearance */
   highlightSelectedOnly?: boolean;
 
-  /** Key of theme.colors or any CSS color value, default is 'yellow' */
+  /** Key of `theme.colors` or any CSS color value @default 'yellow' @category appearance */
   color?: MantineColor;
 }
 
@@ -129,6 +140,7 @@ export const Rating = factory<RatingFactory>((_props) => {
     count,
     onMouseEnter,
     readOnly,
+    disabled,
     allowClear,
     onMouseMove,
     onHover,
@@ -145,6 +157,7 @@ export const Rating = factory<RatingFactory>((_props) => {
     fullSymbol,
     highlightSelectedOnly,
     attributes,
+    mod,
     ref,
     ...others
   } = props;
@@ -168,6 +181,7 @@ export const Rating = factory<RatingFactory>((_props) => {
   const _name = useId(name);
   const _id = useId(id);
   const rootRef = useRef<HTMLDivElement>(null);
+  const arrowPressed = useRef(false);
   const touchStartPosition = useRef<{ x: number; y: number } | null>(null);
   const lastTouchTimestamp = useRef(0);
 
@@ -183,6 +197,14 @@ export const Rating = factory<RatingFactory>((_props) => {
 
   const _fractions = Math.floor(fractions);
   const _count = Math.floor(count);
+
+  if (!(_fractions >= 1)) {
+    throw new Error(
+      `[@mantine/core] Rating: fractions prop must be a number greater than or equal to 1, received ${fractions}`
+    );
+  }
+
+  const interactive = !readOnly && !disabled;
 
   const decimalUnit = 1 / _fractions;
   const stableValueRounded = roundValueTo(_value, decimalUnit);
@@ -213,13 +235,13 @@ export const Rating = factory<RatingFactory>((_props) => {
 
   const handleMouseEnter = (event: React.MouseEvent<HTMLDivElement>) => {
     onMouseEnter?.(event);
-    !readOnly && setOutside(false);
+    interactive && setOutside(false);
   };
 
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
     onMouseMove?.(event);
 
-    if (readOnly) {
+    if (!interactive) {
       return;
     }
 
@@ -232,7 +254,7 @@ export const Rating = factory<RatingFactory>((_props) => {
   const handleMouseLeave = (event: React.MouseEvent<HTMLDivElement>) => {
     onMouseLeave?.(event);
 
-    if (readOnly) {
+    if (!interactive) {
       return;
     }
 
@@ -277,7 +299,7 @@ export const Rating = factory<RatingFactory>((_props) => {
     const touch = event.changedTouches[0];
     touchStartPosition.current = null;
 
-    if (startPosition && touch && !readOnly) {
+    if (startPosition && touch && interactive) {
       event.preventDefault();
       applyValue(getRatingFromCoordinates(touch.clientX));
       lastTouchTimestamp.current = Date.now();
@@ -286,10 +308,17 @@ export const Rating = factory<RatingFactory>((_props) => {
     onTouchEnd?.(event);
   };
 
-  const handleItemBlur = () => isOutside && setHovered(-1);
+  const handleItemBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+    if (!rootRef.current?.contains(event.relatedTarget)) {
+      arrowPressed.current = false;
+    }
+    if (isOutside) {
+      setHovered(-1);
+    }
+  };
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement> | number) => {
-    if (!readOnly) {
+    if (interactive && (arrowPressed.current || !isOutside)) {
       if (typeof event === 'number') {
         setHovered(event);
       } else {
@@ -299,10 +328,13 @@ export const Rating = factory<RatingFactory>((_props) => {
   };
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement> | number) => {
-    if (readOnly || Date.now() - lastTouchTimestamp.current < EMULATED_CLICK_TIMEOUT) {
+    if (!interactive || Date.now() - lastTouchTimestamp.current < EMULATED_CLICK_TIMEOUT) {
       return;
     }
 
+    if (isOutside) {
+      setHovered(-1);
+    }
     applyValue(typeof event === 'number' ? event : parseFloat(event.target.value));
   };
 
@@ -311,7 +343,7 @@ export const Rating = factory<RatingFactory>((_props) => {
     .map((_, index) => {
       const integerValue = index + 1;
       const fractionItems = Array.from(new Array(index === 0 ? _fractions + 1 : _fractions));
-      const isGroupActive = !readOnly && Math.ceil(hovered) === integerValue;
+      const isGroupActive = interactive && Math.ceil(hovered) === integerValue;
 
       return (
         <div
@@ -335,9 +367,11 @@ export const Rating = factory<RatingFactory>((_props) => {
                 active={symbolValue === finalValue}
                 checked={symbolValue === stableValueRounded}
                 readOnly={readOnly}
+                disabled={disabled}
                 fractionValue={fractionValue}
                 value={symbolValue}
                 name={_name}
+                arrowPressed={arrowPressed}
                 onChange={handleChange}
                 onBlur={handleItemBlur}
                 onInputChange={handleInputChange}
@@ -349,11 +383,21 @@ export const Rating = factory<RatingFactory>((_props) => {
       );
     });
 
+  const rootStyles = getStyles('root');
+  const rootAttributes =
+    !readOnly && items.length === 0
+      ? { role: getEmptyRatingRole({ ...rootStyles, ...others }) }
+      : {
+          role: readOnly ? 'img' : 'radiogroup',
+          'aria-label': readOnly ? getSymbolLabel(stableValueRounded) : undefined,
+          'aria-disabled': !readOnly && disabled ? true : undefined,
+        };
+
   return (
     <RatingProvider value={{ getStyles }}>
       <Box
         ref={useMergedRef(rootRef, ref)}
-        {...getStyles('root')}
+        {...rootStyles}
         onMouseMove={handleMouseMove}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -364,6 +408,8 @@ export const Rating = factory<RatingFactory>((_props) => {
         variant={variant}
         size={size}
         id={_id}
+        {...rootAttributes}
+        mod={[{ disabled }, mod]}
         {...others}
       >
         {items}

@@ -2,9 +2,6 @@ import { MatrixChart, MatrixChartCell } from './MatrixChart';
 
 export default { title: 'MatrixChart' };
 
-const xLabels = ['6 AM', '8 AM', '10 AM', '12 PM', '2 PM', '4 PM', '6 PM', '8 PM'];
-const yLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
 const data: MatrixChartCell[] = [
   { x: '6 AM', y: 'Mon', value: 3 },
   { x: '8 AM', y: 'Mon', value: 14 },
@@ -68,73 +65,6 @@ export function Usage() {
   return (
     <div style={{ padding: 40 }}>
       <MatrixChart data={data} />
-    </div>
-  );
-}
-
-export function Labels() {
-  return (
-    <div style={{ padding: 40 }}>
-      <MatrixChart data={data} xLabels={xLabels} yLabels={yLabels} withYLabels withXLabels />
-    </div>
-  );
-}
-
-export function Tooltip() {
-  return (
-    <div style={{ padding: 40 }}>
-      <MatrixChart
-        data={data}
-        xLabels={xLabels}
-        yLabels={yLabels}
-        withYLabels
-        withTooltip
-        getTooltipLabel={({ x, y, value }) =>
-          `${y} ${x}: ${value === null ? 'No data' : `${value} visitors`}`
-        }
-      />
-    </div>
-  );
-}
-
-export function Colors() {
-  return (
-    <div style={{ padding: 40 }}>
-      <MatrixChart
-        data={data}
-        xLabels={xLabels}
-        yLabels={yLabels}
-        withYLabels
-        colors={[
-          'var(--mantine-color-orange-2)',
-          'var(--mantine-color-orange-4)',
-          'var(--mantine-color-orange-6)',
-          'var(--mantine-color-orange-9)',
-        ]}
-      />
-    </div>
-  );
-}
-
-export function CellSize() {
-  return (
-    <div style={{ padding: 40 }}>
-      <MatrixChart
-        data={data}
-        xLabels={xLabels}
-        yLabels={yLabels}
-        withYLabels
-        cellSize={30}
-        gap={3}
-      />
-    </div>
-  );
-}
-
-export function Legend() {
-  return (
-    <div style={{ padding: 40 }}>
-      <MatrixChart data={data} xLabels={xLabels} yLabels={yLabels} withYLabels withLegend />
     </div>
   );
 }

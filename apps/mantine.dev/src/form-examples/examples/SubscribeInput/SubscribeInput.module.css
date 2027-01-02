@@ -1,0 +1,12 @@
+.root {
+  position: relative;
+}
+
+.wrapper {
+  margin-bottom: 0;
+}
+
+.error {
+  position: absolute;
+  bottom: -18px;
+}

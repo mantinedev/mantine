@@ -7,12 +7,12 @@ import { FunnelChart } from '@mantine/charts';
 import { data } from './data';
 
 function Demo() {
-  return <FunnelChart data={data} withLegend />;
+  return <FunnelChart data={data} withLegend withLabels labelsPosition="inside" />;
 }
 `;
 
 function Demo() {
-  return <FunnelChart data={data} withLegend />;
+  return <FunnelChart data={data} withLegend withLabels labelsPosition="inside" />;
 }
 
 export const legend: MantineDemo = {

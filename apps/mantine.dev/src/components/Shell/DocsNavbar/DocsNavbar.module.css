@@ -1,10 +1,13 @@
 .navbar {
+  --navbar-gutter: 8px;
+
   position: sticky;
   z-index: 100;
   top: var(--docs-header-height);
   height: calc(100vh - var(--docs-header-height));
-  flex: 0 0 var(--docs-navbar-width);
-  border-inline-end: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-5));
+  flex: 0 0 calc(var(--docs-navbar-width) + var(--navbar-gutter));
+  margin-inline-start: calc(-1 * var(--navbar-gutter));
+  border-inline-end: 1px solid var(--mantine-color-border);
   background-color: var(--mantine-color-body);
 
   @mixin smaller-than $docs-mdx-breakpoint {
@@ -13,6 +16,7 @@
 }
 
 .categories {
+  padding-inline-start: var(--navbar-gutter, 0);
   padding-inline-end: var(--mantine-spacing-md);
 
   &:first-of-type {
@@ -29,24 +33,39 @@
 }
 
 .link {
+  position: relative;
   display: block;
+  scroll-margin-block: 4px;
   font-size: var(--mantine-font-size-sm);
   color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-0));
   text-decoration: none;
   border-radius: var(--mantine-radius-md);
   padding: 6px 12px;
 
-  @mixin hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
-    color: var(--mantine-color-bright);
+  &:focus-visible {
+    z-index: 1;
+  }
+
+  &:not([data-active]) {
+    @mixin hover {
+      background-color: var(--mantine-color-hover);
+      color: var(--mantine-color-bright);
+    }
   }
 
   &[data-active] {
-    color: light-dark(var(--mantine-color-blue-8), var(--mantine-color-blue-2));
-    background-color: light-dark(
-      var(--mantine-color-blue-0),
-      alpha(var(--mantine-color-blue-6), 0.17)
-    );
+    color: var(--mantine-color-bright);
+    background-color: var(--mantine-color-selected);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-inline-start: -7px;
+      inset-block: 6px;
+      width: 3px;
+      border-radius: var(--mantine-radius-xl);
+      background-color: var(--mantine-primary-color-filled);
+    }
   }
 
   @mixin smaller-than $docs-mdx-breakpoint {

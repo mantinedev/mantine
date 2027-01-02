@@ -1,5 +1,5 @@
 import { Box, GetStylesApi, UnstyledButton } from '@mantine/core';
-import { getLabel, ScheduleLabelsOverride } from '../../labels';
+import type { ResourceRowLabels } from '../../hooks/use-resource-slot-labels';
 import { ScheduleMode, ScheduleResourceData, ScheduleResourceGroup } from '../../types';
 import {
   DayTimeInterval,
@@ -9,9 +9,11 @@ import {
   ResourceGroupInfo,
   ResourcesGridControlsRef,
 } from '../../utils';
+import { getDataAttributes } from '../../utils/get-data-attributes/get-data-attributes';
 import type { ResourcesWeekViewFactory } from './ResourcesWeekView';
 
 export interface ResourcesWeekViewRowProps {
+  slotLabels: ResourceRowLabels;
   resource: ScheduleResourceData;
   resourceIndex: number;
   weekdays: string[];
@@ -19,7 +21,6 @@ export interface ResourcesWeekViewRowProps {
   intervalMinutes: number;
   getStyles: GetStylesApi<ResourcesWeekViewFactory>;
   children?: React.ReactNode;
-  labels?: ScheduleLabelsOverride;
   highlightBusinessHours?: boolean;
   businessHours?: [string, string];
   withEventsDragAndDrop?: boolean;
@@ -65,6 +66,7 @@ export interface ResourcesWeekViewRowProps {
 }
 
 export function ResourcesWeekViewRow({
+  slotLabels,
   resource,
   resourceIndex,
   weekdays,
@@ -72,7 +74,6 @@ export function ResourcesWeekViewRow({
   intervalMinutes,
   getStyles,
   children,
-  labels,
   highlightBusinessHours,
   businessHours,
   withEventsDragAndDrop,
@@ -96,6 +97,14 @@ export function ResourcesWeekViewRow({
   allDayCount,
 }: ResourcesWeekViewRowProps) {
   const slotGroup = String(resource.id);
+  const slotsBusinessHoursState = slots.map((slot) =>
+    getBusinessHoursState({
+      time: slot.startTime,
+      endTime: addMinutesToTime(slot.startTime, clampIntervalMinutes(intervalMinutes)),
+      businessHours,
+      highlightBusinessHours,
+    })
+  );
 
   const items = weekdays.flatMap((day, dayIndex) =>
     slots.map((slot, slotIndex) => {
@@ -104,16 +113,11 @@ export function ResourcesWeekViewRow({
       const isFirstSlot =
         firstSlotIndex?.resourceIndex === resourceIndex && firstSlotIndex?.slotIndex === flatIndex;
       const isDragSelected = isSlotDragSelected?.(flatIndex, slotGroup) || false;
-
-      const businessHoursState = getBusinessHoursState({
-        time: slot.startTime,
-        endTime: addMinutesToTime(slot.startTime, clampIntervalMinutes(intervalMinutes)),
-        businessHours,
-        highlightBusinessHours,
-      });
+      const businessHoursState = slotsBusinessHoursState[slotIndex];
 
       return (
-        <UnstyledButton
+        <button
+          type="button"
           key={`${day}-${slot.startTime}`}
           ref={(node) => {
             if (!slotsRef?.current) {
@@ -132,16 +136,20 @@ export function ResourcesWeekViewRow({
               }
             }
           }}
-          {...getStyles('resourcesWeekViewRowSlot')}
-          mod={{
+          aria-labelledby={slotLabels.getAriaLabelledBy?.(flatIndex)}
+          {...getStyles('resourcesWeekViewRowSlot', {
+            className: UnstyledButton.classes.root,
+            style: businessHoursState.vars,
+            focusable: true,
+          })}
+          {...getDataAttributes({
             'hour-start': slot.isHourStart,
             ...businessHoursState.mod,
             'drop-target': isDropTarget,
             'drag-selected': isDragSelected,
             static: mode === 'static',
-          }}
-          __vars={businessHoursState.vars}
-          aria-label={`${getLabel('resourceSlot', labels)} ${resource.label} ${day} ${slot.startTime} - ${slot.endTime}`}
+          })}
+          aria-label={slotLabels.getAriaLabel?.(flatIndex)}
           tabIndex={mode === 'static' ? -1 : isFirstSlot ? 0 : -1}
           data-drag-slot-index={withDragSlotSelect && mode !== 'static' ? flatIndex : undefined}
           data-drag-slot-group={withDragSlotSelect && mode !== 'static' ? slotGroup : undefined}
@@ -203,6 +211,7 @@ export function ResourcesWeekViewRow({
       {groupCell}
       <Box
         {...getStyles('resourcesWeekViewResourceLabel')}
+        {...slotLabels.resourceLabelProps}
         mod={{ 'scrolled-x': scrolledX, 'has-groups': groupInfo !== undefined }}
       >
         {renderResourceLabel ? renderResourceLabel(resource) : resource.label}

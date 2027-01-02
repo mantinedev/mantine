@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { use, useCallback, useId as useReactId, useRef, useState } from 'react';
 import {
   BoxProps,
   createVarsResolver,
@@ -8,9 +8,12 @@ import {
   Factory,
   Input,
   InputVariant,
+  InputWrapperContext,
+  PlaceholderPolymorphicProps,
   Popover,
   PopoverProps,
   StylesApiProps,
+  useDropdownPress,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -20,7 +23,7 @@ import {
   __InputStylesNames,
 } from '@mantine/core';
 import { useId, useMergedRef, useUncontrolled } from '@mantine/hooks';
-import type { EmojiPickerEmoji } from '../../types';
+import { EmojiPickerEmoji } from '../../types';
 import { EmojiPicker, EmojiPickerProps } from '../EmojiPicker';
 import classes from './EmojiPickerInput.module.css';
 
@@ -41,19 +44,19 @@ export interface EmojiPickerInputProps
     __BaseInputProps,
     StylesApiProps<EmojiPickerInputFactory>,
     ElementProps<'button', 'size' | 'onChange' | 'value' | 'defaultValue'> {
-  /** Controlled emoji id value */
+  /** Controlled emoji id value @category state */
   value?: string | null;
 
-  /** Default emoji id value for uncontrolled state */
+  /** Default emoji id value for uncontrolled state @category state */
   defaultValue?: string | null;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: string | null) => void;
 
-  /** Input placeholder displayed when no emoji is selected */
+  /** Input placeholder displayed when no emoji is selected @category appearance */
   placeholder?: string;
 
-  /** Determines whether the clear button is displayed @default false */
+  /** Determines whether the clear button is displayed @default false @category behavior */
   clearable?: boolean;
 
   /** Props passed down to the clear button */
@@ -62,31 +65,31 @@ export interface EmojiPickerInputProps
   /** Props passed to the `Popover` component, use `opened`, `defaultOpened` and `onOpenedChange` props to control opened state */
   popoverProps?: Omit<PopoverProps, 'children' | 'opened' | 'defaultOpened' | 'onChange'>;
 
-  /** Controlled popover opened state */
+  /** Controlled popover opened state @category state */
   opened?: boolean;
 
-  /** Default popover opened state for uncontrolled mode */
+  /** Default popover opened state for uncontrolled mode @category state */
   defaultOpened?: boolean;
 
-  /** Called when popover opened state changes */
+  /** Called when popover opened state changes @category state */
   onOpenedChange?: (opened: boolean) => void;
 
-  /** Determines whether the popover closes after emoji is selected @default true */
+  /** Determines whether the popover closes after emoji is selected @default true @category behavior */
   closeOnSelect?: boolean;
 
-  /** Emoji data object, use `emojiMartAdapter` or `emojibaseAdapter` to convert data */
+  /** Emoji data object, use `emojiMartAdapter` or `emojibaseAdapter` to convert data @category appearance */
   data: EmojiPickerProps['data'];
 
-  /** Called when an emoji is selected */
+  /** Called when an emoji is selected @category behavior */
   onEmojiSelect?: EmojiPickerProps['onEmojiSelect'];
 
   /** Props passed to the `EmojiPicker` component inside the dropdown */
   pickerProps?: Omit<EmojiPickerProps, 'data' | 'onEmojiSelect'>;
 
-  /** Determines whether the input is in read-only mode */
+  /** Determines whether the input is in read-only mode @category behavior */
   readOnly?: boolean;
 
-  /** Determines whether the input is disabled */
+  /** Determines whether the input is disabled @category behavior */
   disabled?: boolean;
 }
 
@@ -107,6 +110,37 @@ const defaultProps = {
 const varsResolver = createVarsResolver<EmojiPickerInputFactory>(() => ({
   root: {},
 }));
+
+function EmojiPickerInputButton({
+  valueId,
+  descriptionIds,
+  inputComponent: Component,
+  renderButton,
+  ...others
+}: React.ComponentProps<'button'> & {
+  valueId?: string;
+  descriptionIds?: string;
+  inputComponent: React.ElementType;
+  renderButton?: PlaceholderPolymorphicProps['renderRoot'];
+}) {
+  const { labelId, describedBy } = use(InputWrapperContext);
+  const hasLabel = labelId || others['aria-label'] || others['aria-labelledby'];
+  const ids = [
+    hasLabel ? valueId : undefined,
+    describedBy,
+    others['aria-describedby'],
+    descriptionIds,
+  ]
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const buttonProps = {
+    ...others,
+    'aria-describedby': Array.from(new Set(ids)).join(' ') || undefined,
+  };
+  return renderButton ? renderButton(buttonProps) : <Component {...buttonProps} />;
+}
 
 export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
   const props = useProps('EmojiPickerInput', defaultProps, _props);
@@ -134,6 +168,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     label,
     description,
     error,
+    warning,
     success,
     required,
     className,
@@ -142,6 +177,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     size,
     variant,
     errorProps,
+    warningProps,
     successProps,
     labelProps,
     descriptionProps,
@@ -152,9 +188,11 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     mod,
     attributes,
     rightSection,
+    component,
+    renderRoot,
     ref,
     ...others
-  } = props;
+  }: typeof props & PlaceholderPolymorphicProps = props;
 
   const { styleProps, rest } = extractStyleProps(others);
   const inputRef = useRef<HTMLButtonElement>(null);
@@ -227,19 +265,15 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     inputRef.current?.focus();
   };
 
-  const handleInputClick = () => {
-    if (!readOnly && !disabled) {
-      setOpened(!opened);
-    }
-  };
+  const pressProps = useDropdownPress<HTMLButtonElement>({
+    onPress: () => setOpened(!opened),
+    withOverlay: popoverProps?.withOverlay,
+    targetType: 'button',
+    disabled: disabled || readOnly,
+    handlers: rest,
+  });
 
-  const inputContent = selectedEmoji ? (
-    <span {...getStyles('inputValue')}>
-      <span {...getStyles('inputEmoji')}>{displayedEmoji}</span>
-      <span {...getStyles('inputEmojiName')}>{selectedEmoji.name}</span>
-    </span>
-  ) : null;
-
+  const _id = useId(id);
   const clearButton =
     clearable && selectedEmoji && !readOnly && !disabled ? (
       <Input.ClearButton
@@ -254,12 +288,11 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
       />
     ) : undefined;
 
-  const _id = useId(id);
-
-  const wrapperProps = {
+  const wrapperProps = useProps('InputWrapper', null, {
     label,
     description,
     error,
+    warning,
     success,
     required,
     classNames: resolvedClassNames,
@@ -267,6 +300,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     __staticSelector: 'EmojiPickerInput',
     __stylesApiProps: props,
     errorProps,
+    warningProps,
     successProps,
     labelProps,
     descriptionProps,
@@ -283,7 +317,33 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     ..._wrapperProps,
     ...styleProps,
     id: _id,
-  };
+  });
+
+  const fallbackId = useReactId();
+  const defaultValueId = `${_id}-value`;
+  const wrapperIds = [
+    wrapperProps.labelProps?.id,
+    wrapperProps.descriptionProps?.id,
+    wrapperProps.errorProps?.id,
+    wrapperProps.warningProps?.id,
+    wrapperProps.successProps?.id,
+  ];
+  const generatedValueId = wrapperIds.includes(defaultValueId)
+    ? `${fallbackId}-value`
+    : defaultValueId;
+  const valueId = selectedEmoji
+    ? attributes?.inputValue?.id || generatedValueId
+    : placeholder
+      ? generatedValueId
+      : undefined;
+  const inputContent = selectedEmoji ? (
+    <span {...getStyles('inputValue')} id={valueId}>
+      <span {...getStyles('inputEmoji')}>{displayedEmoji}</span>
+      <span {...getStyles('inputEmojiName')}>{selectedEmoji.name}</span>
+    </span>
+  ) : (
+    <Input.Placeholder id={valueId}>{placeholder}</Input.Placeholder>
+  );
 
   return (
     <Input.Wrapper {...wrapperProps}>
@@ -302,9 +362,14 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
         unstyled={unstyled}
         disabled={readOnly || disabled}
       >
-        <Popover.Target>
+        <Popover.Target toggleOnPress={false}>
           <Input
-            component="button"
+            component={EmojiPickerInputButton}
+            inputComponent={component || 'button'}
+            renderButton={renderRoot}
+            valueId={valueId}
+            descriptionIds={rest['aria-describedby']}
+            aria-disabled={readOnly || undefined}
             type="button"
             pointer
             {...rest}
@@ -312,10 +377,11 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
             classNames={resolvedClassNames}
             styles={resolvedStyles}
             __staticSelector="EmojiPickerInput"
-            onClick={handleInputClick}
+            {...pressProps}
             rightSection={rightSection || clearButton}
             disabled={disabled}
             error={error}
+            warning={warning}
             success={success}
             size={size}
             variant={variant}
@@ -324,7 +390,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
             attributes={attributes}
             aria-expanded={opened}
           >
-            {inputContent || <Input.Placeholder>{placeholder}</Input.Placeholder>}
+            {inputContent}
           </Input>
         </Popover.Target>
 

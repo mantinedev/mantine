@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Box,
   BoxProps,
@@ -53,40 +53,40 @@ export interface AgendaViewProps
   extends BoxProps, StylesApiProps<AgendaViewFactory>, ElementProps<'div'> {
   __staticSelector?: string;
 
-  /** Start of the date range to display events for */
+  /** Start of the date range to display events for @category state */
   rangeStart: AnyDateValue;
 
-  /** End of the date range to display events for */
+  /** End of the date range to display events for @category state */
   rangeEnd: AnyDateValue;
 
-  /** Events to display */
+  /** Events to display @category appearance */
   events?: ScheduleEventData[];
 
-  /** Locale passed down to dayjs, overrides value defined on `DatesProvider` */
+  /** Locale passed down to dayjs, overrides value defined on `DatesProvider` @category appearance */
   locale?: string;
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
-  /** Labels override for i18n */
+  /** Labels override for i18n @category appearance */
   labels?: ScheduleLabelsOverride;
 
-  /** Interaction mode: 'default' allows all interactions, 'static' disables event interactions @default 'default' */
+  /** Interaction mode: 'default' allows all interactions, 'static' disables event interactions @default 'default' @category behavior */
   mode?: ScheduleMode;
 
-  /** Function to fully customize event rendering, receives all props that would be passed to the root element including children */
+  /** Function to fully customize event rendering, receives all props that would be passed to the root element including children @category appearance */
   renderEvent?: RenderEvent;
 
-  /** Format for the date group headers @default 'dddd, MMMM D' */
+  /** Format for the date group headers @default 'dddd, MMMM D' @category appearance */
   dateHeaderFormat?: DateLabelFormat;
 
-  /** Format for the header label showing the date range @default 'MMMM D, YYYY' */
+  /** Format for the header label showing the date range @default 'MMMM D, YYYY' @category appearance */
   headerFormat?: DateLabelFormat;
 
-  /** Format of event start and end time @default 'HH:mm' */
+  /** Format of event start and end time @default 'HH:mm' @category appearance */
   eventTimeFormat?: DateLabelFormat;
 
-  /** Called when event is clicked */
+  /** Called when event is clicked @category behavior */
   onEventClick?: (event: ScheduleEventData, e: React.MouseEvent<HTMLButtonElement>) => void;
 
   /** Max number of generated recurring instances per recurring series @default 2000 */
@@ -159,18 +159,23 @@ export const AgendaView = factory<AgendaViewFactory>((_props) => {
     rootSelector: 'agendaView',
   });
 
-  const expandedEvents = expandRecurringEvents({
-    events,
-    rangeStart: dayjs(rangeStart).startOf('day').toDate(),
-    rangeEnd: dayjs(rangeEnd).endOf('day').toDate(),
-    expansionLimit: recurrenceExpansionLimit,
-  });
+  const rangeStartDay = dayjs(rangeStart).format('YYYY-MM-DD');
+  const rangeEndDay = dayjs(rangeEnd).format('YYYY-MM-DD');
 
-  const groupedEvents = getAgendaViewEvents({
-    rangeStart,
-    rangeEnd,
-    events: expandedEvents,
-  });
+  const groupedEvents = useMemo(() => {
+    const expandedEvents = expandRecurringEvents({
+      events,
+      rangeStart: dayjs(rangeStartDay).startOf('day').toDate(),
+      rangeEnd: dayjs(rangeEndDay).endOf('day').toDate(),
+      expansionLimit: recurrenceExpansionLimit,
+    });
+
+    return getAgendaViewEvents({
+      rangeStart: rangeStartDay,
+      rangeEnd: rangeEndDay,
+      events: expandedEvents,
+    });
+  }, [events, rangeStartDay, rangeEndDay, recurrenceExpansionLimit]);
 
   const sortedDates = Object.keys(groupedEvents).sort();
 
@@ -186,6 +191,11 @@ export const AgendaView = factory<AgendaViewFactory>((_props) => {
 
   const dateGroups = sortedDates.map((dateStr) => {
     const dateEvents = sortEvents(groupedEvents[dateStr]);
+    const dateLabel = formatDate({
+      locale: ctx.getLocale(locale),
+      date: dateStr,
+      format: dateHeaderFormat,
+    });
 
     const eventNodes = dateEvents.map((event) => {
       const startTime = formatDate({
@@ -199,6 +209,7 @@ export const AgendaView = factory<AgendaViewFactory>((_props) => {
         format: eventTimeFormat,
       });
       const isAllDay = isMultidayEvent(event) || isAllDayEvent({ event, date: dateStr });
+      const timeLabel = isAllDay ? getLabel('allDay', labels) : `${startTime} – ${endTime}`;
 
       const eventChildren = (
         <Box {...getStyles('agendaViewEventBody')}>
@@ -209,9 +220,7 @@ export const AgendaView = factory<AgendaViewFactory>((_props) => {
           />
           <div>
             <Text {...getStyles('agendaViewEventTitle')}>{event.title}</Text>
-            <Text {...getStyles('agendaViewEventTime')}>
-              {isAllDay ? getLabel('allDay', labels) : `${startTime} – ${endTime}`}
-            </Text>
+            <Text {...getStyles('agendaViewEventTime')}>{timeLabel}</Text>
           </div>
         </Box>
       );
@@ -232,18 +241,24 @@ export const AgendaView = factory<AgendaViewFactory>((_props) => {
         return <React.Fragment key={event.id}>{renderEvent(event, rootProps)}</React.Fragment>;
       }
 
-      return <UnstyledButton {...rootProps} key={event.id} />;
+      const eventLabel = [event.title, timeLabel].join(' ').trim();
+      return (
+        <UnstyledButton
+          key={event.id}
+          aria-label={
+            rangeStartDay !== rangeEndDay && dateLabel.trim() && !rootProps['aria-labelledby']
+              ? [eventLabel, dateLabel].filter(Boolean).join(', ')
+              : undefined
+          }
+          aria-disabled={mode === 'static' || undefined}
+          {...rootProps}
+        />
+      );
     });
 
     return (
-      <div {...getStyles('agendaViewDateGroup')} key={dateStr}>
-        <Text {...getStyles('agendaViewDateHeader')}>
-          {formatDate({
-            locale: ctx.getLocale(locale),
-            date: dateStr,
-            format: dateHeaderFormat,
-          })}
-        </Text>
+      <div key={dateStr} {...getStyles('agendaViewDateGroup')}>
+        <Text {...getStyles('agendaViewDateHeader')}>{dateLabel}</Text>
         {eventNodes}
       </div>
     );

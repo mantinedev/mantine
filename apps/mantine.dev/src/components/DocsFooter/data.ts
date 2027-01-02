@@ -30,7 +30,7 @@ export const FOOTER_LINKS_DATA: LinksGroupProps[] = [
     data: [
       { type: 'link', label: 'Mantine UI', link: meta.uiLink },
       { type: 'link', label: 'Help Center', link: meta.helpCenterLink },
-      { type: 'link', label: 'Github organization', link: meta.gitHubLinks.organization },
+      { type: 'link', label: 'Theme Editor', link: 'https://themes.mantine.dev' },
       { type: 'link', label: 'npm organization', link: meta.npmLink },
     ],
   },

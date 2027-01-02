@@ -1,0 +1,4 @@
+.faq {
+  max-width: 760px;
+  margin-top: calc(var(--mantine-spacing-md) * 1.9);
+}

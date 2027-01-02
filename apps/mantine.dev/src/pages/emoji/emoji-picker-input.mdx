@@ -6,14 +6,14 @@ export default Layout(MDX_DATA.EmojiPickerInput);
 
 ## Usage
 
-<InputFeatures component="EmojiPickerInput" element="button" />
+Pass emoji data to `EmojiPickerInput` as described in [getting started](/emoji/getting-started):
 
-<Demo data={EmojiPickerInputDemos.usage} />
+<Demo data={EmojiPickerInputDemos.uncontrolled} />
 
 ## Controlled
 
-The `value` is an emoji ID (a key in `data.emojis`). Use `value` and `onChange` to control it.
-When the value is not selected in the picker, the input displays the emoji without skin tone:
+The value is an emoji ID, a key of `data.emojis`.
+A value that was not selected in the picker is displayed without skin tone:
 
 ```tsx
 import { useState } from 'react';
@@ -36,9 +36,7 @@ function Demo() {
 
 ## Clearable
 
-Set `clearable` to display a clear button when an emoji is selected. The clear button
-has `aria-label="Clear emoji"` by default, use `clearButtonProps` to change it or pass
-other props to the button:
+Set `clearable` to add a clear button. Use `clearButtonProps` for its accessible label:
 
 <Demo data={EmojiPickerInputDemos.clearable} />
 
@@ -48,6 +46,14 @@ By default, the dropdown closes when an emoji is selected.
 Set `closeOnSelect={false}` to keep it open:
 
 <Demo data={EmojiPickerInputDemos.closeOnSelect} />
+
+## Error, warning and success states
+
+Set `error`, `warning` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input.
+Set `withStateTextColor` to match the text color to the state:
+
+<Demo data={EmojiPickerInputDemos.validationStates} />
 
 ## Disabled
 
@@ -59,8 +65,7 @@ Set `closeOnSelect={false}` to keep it open:
 
 ## EmojiPicker props
 
-Use the `pickerProps` prop to pass props to the underlying `EmojiPicker`,
-for example to change the number of columns or hide sections:
+Use the `pickerProps` prop to pass props down to [EmojiPicker](/emoji/emoji-picker), for example to change the number of columns or hide sections:
 
 <Demo data={EmojiPickerInputDemos.pickerProps} />
 
@@ -89,8 +94,8 @@ function Demo() {
 
 ## onEmojiSelect
 
-`onChange` is called with the emoji ID. Use `onEmojiSelect` to get the full emoji object
-with name, keywords and skin variants:
+`onChange` is called with the emoji ID.
+Use `onEmojiSelect` to get the full emoji object with name, keywords and skin variants:
 
 ```tsx
 import { EmojiPickerInput } from '@mantine/emoji';
@@ -125,6 +130,12 @@ function Demo() {
   );
 }
 ```
+
+## Input features
+
+<InputFeatures component="EmojiPickerInput" element="button" />
+
+<Demo data={EmojiPickerInputDemos.usage} />
 
 <StylesApiSelectors component="EmojiPickerInput" />
 

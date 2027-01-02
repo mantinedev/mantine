@@ -6,26 +6,45 @@ export default Layout(MDX_DATA.SankeyChart);
 
 ## Usage
 
-`SankeyChart` is based on the [Sankey recharts component](https://recharts.github.io/en-US/api/Sankey).
-It visualizes flow between nodes where the width of each link is proportional to the flow value:
+[SankeyChart](https://recharts.github.io/en-US/api/Sankey) shows flows between nodes. Wider links represent larger flows:
 
 <Demo data={SankeyChartDemos.usage} />
 
+## Data
+
+Each link identifies its source and target by index in `nodes`, starting at zero. Links must not form a cycle:
+
+```tsx
+import { SankeyChartData } from '@mantine/charts';
+
+export const data: SankeyChartData = {
+  nodes: [{ name: 'Visitors' }, { name: 'Signups' }, { name: 'Purchases' }],
+  links: [
+    { source: 0, target: 1, value: 100 },
+    { source: 1, target: 2, value: 30 },
+  ],
+};
+```
+
 ## Node color
 
-You can set `color` on each node in the data to control individual node colors.
-Colors can reference [theme](/theming/theme-object) values like `blue`, `red.5`, `orange.7`, etc.
-Any valid CSS color value is also accepted.
+Set `color` on a node in the data to change its color. Theme colors and any valid CSS color are accepted:
 
 <Demo data={SankeyChartDemos.color} />
 
 ## Custom colors
 
-Use `colors` prop to provide an array of colors that are used for nodes when no
-`color` is set on individual nodes. Colors can reference [theme](/theming/theme-object) values.
-The colors cycle when there are more nodes than colors:
+Use `colors` prop to set colors for nodes that do not have `color`. Colors repeat when there are more nodes than colors:
 
 <Demo data={SankeyChartDemos.colors} />
+
+## Node and link color
+
+By default, each link has the color of its source node.
+Set `linkColor` prop to use one color for all links.
+Set `nodeColor` prop to use one color for all nodes that do not have `color`:
+
+<Demo data={SankeyChartDemos.linkColor} />
 
 ## Node width and padding
 
@@ -39,6 +58,12 @@ the spacing between nodes:
 Use `linkOpacity` prop to control the opacity of links between nodes:
 
 <Demo data={SankeyChartDemos.linkOpacity} />
+
+## Value formatter
+
+Use `valueFormatter` to format values in node labels and in the tooltip:
+
+<Demo data={SankeyChartDemos.valueFormatter} />
 
 ## Disable tooltip
 

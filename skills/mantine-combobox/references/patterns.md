@@ -47,14 +47,13 @@ function CustomSelect({ data }: { data: string[] }) {
         combobox.closeDropdown();
       }}
     >
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
           pointer
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => combobox.toggleDropdown()}
         >
           {value || <Input.Placeholder>Pick value</Input.Placeholder>}
         </InputBase>
@@ -105,7 +104,7 @@ function SearchableSelect({ data }: { data: string[] }) {
         combobox.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <InputBase
           rightSection={<Combobox.Chevron />}
           value={search}
@@ -114,8 +113,6 @@ function SearchableSelect({ data }: { data: string[] }) {
             combobox.updateSelectedOptionIndex();
             setSearch(e.currentTarget.value);
           }}
-          onClick={() => combobox.openDropdown()}
-          onFocus={() => combobox.openDropdown()}
           onBlur={() => {
             combobox.closeDropdown();
             setSearch(value || '');
@@ -172,13 +169,12 @@ function MultiSelect({ data }: { data: string[] }) {
 
   return (
     <Combobox store={combobox} onOptionSubmit={handleValueSelect}>
-      <Combobox.DropdownTarget>
-        <PillsInput onClick={() => combobox.openDropdown()}>
+      <Combobox.DropdownTarget openOnPress openOnFocus>
+        <PillsInput>
           <Pill.Group>
             {pills}
             <Combobox.EventsTarget>
               <PillsInput.Field
-                onFocus={() => combobox.openDropdown()}
                 onBlur={() => combobox.closeDropdown()}
                 value={search}
                 placeholder="Search values"
@@ -269,13 +265,12 @@ than next to the field. Stop its click from reaching the target's dropdown toggl
 right section interactive only while the clear button is present:
 
 ```tsx
-<Combobox.Target withAriaAttributes={false} withKeyboardNavigation={false}>
+<Combobox.Target targetType="button" toggleOnPress withAriaAttributes={false} withKeyboardNavigation={false}>
   <InputBase
     readOnly
     pointer
     value={value?.name ?? ''}
     placeholder="Pick an icon"
-    onClick={() => combobox.toggleDropdown()}
     rightSection={value ? (
       <Input.ClearButton
         aria-label="Clear icon"
@@ -410,7 +405,7 @@ useEffect(() => {
   store={combobox}
   onOptionSubmit={status === 'error' ? () => setRetry((n) => n + 1) : handleSubmit}
 >
-  <Combobox.Target>
+  <Combobox.Target openOnPress={!!query} openOnFocus={!!query}>
     <TextInput
       label="User"
       placeholder="Search by name"
@@ -426,7 +421,6 @@ useEffect(() => {
         if (next.trim()) combobox.openDropdown();
         else combobox.closeDropdown();
       }}
-      onFocus={() => query && combobox.openDropdown()}
       onBlur={() => combobox.closeDropdown()}
     />
   </Combobox.Target>
@@ -459,7 +453,7 @@ in your own `onKeyDown`, which runs before the built-in handling:
 
 ```tsx
 <Combobox store={combobox} onOptionSubmit={handleOptionSubmit}>
-  <Combobox.Target>
+  <Combobox.Target openOnPress openOnFocus>
     <TextInput
       value={query}
       onChange={(event) => {
@@ -473,7 +467,6 @@ in your own `onKeyDown`, which runs before the built-in handling:
           combobox.closeDropdown();
         }
       }}
-      onFocus={() => combobox.openDropdown()}
       onBlur={() => combobox.closeDropdown()}
     />
   </Combobox.Target>
@@ -590,7 +583,7 @@ are overriding.
   transitionProps={{ transition: 'pop-top-left', duration: 150 }}
   classNames={{ options: classes.options, option: classes.option }}
 >
-  <Combobox.Target targetType="button">
+  <Combobox.Target targetType="button" toggleOnPress>
     <InputBase component="button" type="button" pointer className={classes.trigger} rightSection={<Combobox.Chevron />}>
       {label}
     </InputBase>
@@ -696,8 +689,8 @@ function Demo({ data }: { data: { value: string; label: string }[] }) {
 
   return (
     <Combobox store={combobox} width={320} resetSelectionOnOptionHover={false} keepMounted>
-      <Combobox.Target targetType="button">
-        <InputBase component="button" type="button" pointer onClick={() => combobox.toggleDropdown()}>
+      <Combobox.Target targetType="button" toggleOnPress>
+        <InputBase component="button" type="button" pointer>
           {value || <Input.Placeholder>Pick a value</Input.Placeholder>}
         </InputBase>
       </Combobox.Target>
@@ -789,13 +782,14 @@ function CountrySelect({ value, defaultValue, onChange, onFocus, onBlur, error, 
   return (
     <Combobox
       store={combobox}
+      readOnly={readOnly}
       onOptionSubmit={(val) => {
         setCurrent(val);
         combobox.closeDropdown();
         combobox.focusTarget();
       }}
     >
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
@@ -803,7 +797,6 @@ function CountrySelect({ value, defaultValue, onChange, onFocus, onBlur, error, 
           label={label}
           error={error}
           rightSection={<Combobox.Chevron />}
-          onClick={() => !readOnly && combobox.toggleDropdown()}
           onFocus={onFocus}
           onBlur={handleBlur}
           {...others}
@@ -835,8 +828,7 @@ code picker in a phone input): the dropdown is positioned relative to that butto
 
 ## Search inside the dropdown
 
-Button trigger with `Combobox.Search` in the dropdown. The button opens the dropdown with its own
-`onClick` and the search input handles the keyboard, so `targetType="button"` is not needed here and
+Use `toggleOnPress` on the button target and `Combobox.Search` in the dropdown.
 `withAriaAttributes={false}` keeps combobox ARIA attributes off the button. Focus the search input when the dropdown
 opens and return focus to the target when it closes. Call `combobox.updateSelectedOptionIndex()`
 whenever the options list changes, otherwise keyboard navigation keeps the old index.
@@ -871,8 +863,8 @@ const options = data
     combobox.closeDropdown();
   }}
 >
-  <Combobox.Target withAriaAttributes={false}>
-    <Button onClick={() => combobox.toggleDropdown()}>{value || 'Pick item'}</Button>
+  <Combobox.Target targetType="button" toggleOnPress withAriaAttributes={false}>
+    <Button>{value || 'Pick item'}</Button>
   </Combobox.Target>
 
   <Combobox.Dropdown>

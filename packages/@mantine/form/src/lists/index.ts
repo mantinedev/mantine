@@ -1,3 +1,8 @@
-export { clearListState } from './clear-list-state';
-export { changeErrorIndices } from './change-error-indices';
-export { reorderErrors } from './reorder-errors';
+export { clearChildKeys } from './clear-child-keys';
+export {
+  getListPathMapper,
+  remapListState,
+  shiftListIndices,
+  reorderListIndices,
+  type MapListIndex,
+} from './remap-list-state';

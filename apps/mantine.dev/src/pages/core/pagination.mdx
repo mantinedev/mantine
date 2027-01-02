@@ -1,4 +1,4 @@
-import { PaginationDemos } from '@docs/demos';
+import { PaginationDemos, UsePaginationDemos } from '@docs/demos';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -25,6 +25,26 @@ function Demo() {
   return (
     <Pagination value={activePage} onChange={setPage} total={10} />
   );
+}
+```
+
+## Controlling with usePagination
+
+Use `usePagination` as a [controller](/guides/controllers) to change pages and read the visible page range:
+
+<Demo data={PaginationDemos.controller} />
+
+The [usePagination hook](/hooks/use-pagination/) accepts `page` and `initialPage` instead of `value` and `defaultValue`:
+
+```tsx
+import { useState } from 'react';
+import { Pagination, usePagination } from '@mantine/core';
+
+function Demo() {
+  const [page, setPage] = useState(1);
+  const controller = usePagination({ total: 20, page, onChange: setPage });
+
+  return <Pagination controller={controller} />;
 }
 ```
 
@@ -78,10 +98,6 @@ You can use the following compound components to have full control over the `Pag
 ## Change icons
 
 <Demo data={PaginationDemos.icons} />
-
-<AutoContrast component="Pagination" withVariant={false} />
-
-<Demo data={PaginationDemos.autoContrast} />
 
 ## Controls size
 
@@ -157,5 +173,6 @@ function Demo() {
 
 ## use-pagination hook
 
-If you need more flexibility, the `@mantine/hooks` package exports the [use-pagination](/hooks/use-pagination/) hook.
-You can use it to create custom pagination components.
+Use [usePagination](/hooks/use-pagination/) to render your own controls. The hook tracks the active page and provides the page numbers and gaps to display:
+
+<Demo data={UsePaginationDemos.startValue} />

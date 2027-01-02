@@ -1,0 +1,26 @@
+.target {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  padding: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+
+  @mixin hover {
+    background-color: var(--mantine-color-hover);
+  }
+}
+
+.texts {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  color: var(--mantine-color-bright);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.icon {
+  flex-shrink: 0;
+}

@@ -11,6 +11,7 @@ import {
   useStyles,
 } from '../../../core';
 import { InputWrapperContext } from '../../Input';
+import { PillGroupContext } from '../../Pill/PillGroup/PillGroup';
 import { PillsInputContext } from '../PillsInput.context';
 import classes from '../PillsInput.module.css';
 
@@ -51,9 +52,11 @@ export const PillsInputField = factory<PillsInputFieldFactory>((_props) => {
     mod,
     attributes,
     ref,
+    onMouseDown,
     ...others
   } = props;
   const ctx = use(PillsInputContext);
+  const groupCtx = use(PillGroupContext);
   const inputWrapperCtx = use(InputWrapperContext);
 
   const getStyles = useStyles<PillsInputFieldFactory>({
@@ -70,6 +73,12 @@ export const PillsInputField = factory<PillsInputFieldFactory>((_props) => {
   });
 
   const _disabled = disabled || ctx?.disabled;
+  const fieldProps = { ...getStyles('field'), ...others };
+  const descriptionIds = [inputWrapperCtx?.describedBy, fieldProps['aria-describedby']]
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  const ariaRequired = fieldProps['aria-required'] ?? (ctx?.required || undefined);
 
   return (
     <Box
@@ -77,14 +86,18 @@ export const PillsInputField = factory<PillsInputFieldFactory>((_props) => {
       ref={useMergedRef(ref, ctx?.fieldRef)}
       data-type={type}
       disabled={_disabled}
-      mod={[{ disabled: _disabled, pointer }, mod]}
-      {...getStyles('field')}
-      {...others}
+      mod={[{ disabled: _disabled, pointer, 'no-wrap': groupCtx?.wrap === false }, mod]}
+      {...fieldProps}
       id={inputWrapperCtx?.inputId || id}
-      aria-invalid={ctx?.hasError}
-      aria-describedby={inputWrapperCtx?.describedBy}
+      aria-invalid={fieldProps['aria-invalid'] ?? ctx?.hasError}
+      aria-describedby={Array.from(new Set(descriptionIds)).join(' ') || undefined}
+      aria-required={fieldProps.required ? undefined : ariaRequired}
+      aria-busy={fieldProps['aria-busy'] ?? (ctx?.loading || undefined)}
       type="text"
-      onMouseDown={(event) => !pointer && event.stopPropagation()}
+      onMouseDown={(event) => {
+        !pointer && event.stopPropagation();
+        onMouseDown?.(event);
+      }}
     />
   );
 });

@@ -1,0 +1,11 @@
+.prompt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.7;
+  border-radius: var(--mantine-radius-md);
+}
+
+.icon {
+  color: light-dark(var(--mantine-color-cyan-6), var(--mantine-color-yellow-5));
+}

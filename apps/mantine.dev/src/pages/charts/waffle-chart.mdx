@@ -6,37 +6,32 @@ export default Layout(MDX_DATA.WaffleChart);
 
 ## Usage
 
-`WaffleChart` displays parts of a whole as a grid of colored cells. Each segment
-of the `data` array is allocated a number of cells proportional to its `value`.
+`WaffleChart` displays parts of a whole as a grid of cells. Each segment gets a number of cells proportional to its `value`:
 
 <Demo data={WaffleChartDemos.usage} />
 
 ## Total
 
-By default, the sum of all `value` fields is treated as 100% and the entire grid
-is filled. Set `total` to a larger number to leave the remaining cells empty, for example
-to display progress towards a goal. Values smaller than the sum of the data are ignored.
+Set `total` above the sum of the values to leave cells empty. Otherwise, the values fill the grid. Set `emptyColor` to color the empty cells:
+
+<Demo data={WaffleChartDemos.emptyColor} />
 
 ## Tooltip
 
-Set `withTooltip` to display a tooltip when a cell is hovered. Use `getTooltipLabel`
-to customize its content – the function receives the segment and the number of cells
-allocated to it:
+Set `withTooltip` to display the segment name and value on cell hover. Use `getTooltipLabel` to change the tooltip content:
 
 <Demo data={WaffleChartDemos.tooltip} />
 
 ## Legend
 
-Legend is displayed at the bottom of the chart by default. Use `legendPosition`
-to move it to the `top`, `left` or `right` side, or set `withLegend={false}` to hide it:
+Use `legendPosition` to move the legend or set `withLegend={false}` to hide it.
+Like `fillDirection`, `left` and `right` positions do not flip in right-to-left direction:
 
 <Demo data={WaffleChartDemos.legend} />
 
 ## Gap and grid size
 
-Use `rows` and `columns` props to change the number of cells in the grid (10 × 10 by default),
-`gap` to change the distance between them and `cellRadius` to change their border radius.
-Set `size` to control the width of the chart.
+Use `rows` and `columns` props to change the number of cells, `gap` and `cellRadius` to change their spacing and border radius:
 
 <Demo data={WaffleChartDemos.gap} />
 
@@ -46,14 +41,26 @@ Set `size` to control the width of the chart.
 
 <Demo data={WaffleChartDemos.fillDirection} />
 
-## Empty cells color
+## Value formatter
 
-Use `emptyColor` prop to change the color of cells that are not allocated to any segment:
+Use `valueFormatter` to format values and the total in the tooltip and in the label announced by screen readers:
 
-<Demo data={WaffleChartDemos.emptyColor} />
+<Demo data={WaffleChartDemos.valueFormatter} />
 
 ## Accessibility
 
-The grid is exposed to screen readers as a single image labelled with every segment name and value.
-Set `aria-label` or `aria-labelledby` to describe what the values represent, your label is
-announced together with the generated data summary.
+Set `aria-label` to summarize the chart in your own words:
+
+```tsx
+import { WaffleChart } from '@mantine/charts';
+
+function Demo() {
+  return (
+    <WaffleChart
+      data={[{ name: 'Occupied', value: 75, color: 'blue' }]}
+      total={100}
+      aria-label="75 of 100 seats are occupied"
+    />
+  );
+}
+```

@@ -1,6 +1,6 @@
 import { ArrowUpRightIcon } from '@phosphor-icons/react';
 import cx from 'clsx';
-import { Box, SimpleGrid, SimpleGridProps } from '@mantine/core';
+import { Box } from '@mantine/core';
 import { DiscordIcon, GithubIcon } from '@mantinex/dev-icons';
 import { MantineLogo } from '@mantinex/mantine-logo';
 import { meta } from '@mantinex/mantine-meta';
@@ -59,7 +59,7 @@ export function DiscordCard() {
       className={classes.discord}
       href={meta.discordLink}
       title="Chat on Discord"
-      description="Join a community of 10,000+ developers to ask questions, share feedback and explore upcoming features"
+      description="Join a community of 12,000+ developers to ask questions, share feedback and explore upcoming features"
     />
   );
 }
@@ -76,18 +76,6 @@ export function GitHubCard() {
   );
 }
 
-export function HelpCenterCard() {
-  return (
-    <CardBase
-      icon="mantine"
-      className={classes.hc}
-      href="https://help.mantine.dev"
-      title="Help center"
-      description="Explore 30+ frequently asked questions"
-    />
-  );
-}
-
 export function TwitterCard() {
   return (
     <CardBase
@@ -97,30 +85,5 @@ export function TwitterCard() {
       title="Follow on X"
       description="Get notified about new minor and major releases"
     />
-  );
-}
-
-interface SocialCardsProps {
-  discord?: boolean;
-  github?: boolean;
-  twitter?: boolean;
-  helpCenter?: boolean;
-  cols?: SimpleGridProps['cols'];
-}
-
-export function SocialCards({
-  discord = true,
-  github = true,
-  twitter = true,
-  helpCenter = true,
-  cols = { md: 2 },
-}: SocialCardsProps) {
-  return (
-    <SimpleGrid cols={cols} spacing="lg">
-      {discord && <DiscordCard />}
-      {github && <GitHubCard />}
-      {helpCenter && <HelpCenterCard />}
-      {twitter && <TwitterCard />}
-    </SimpleGrid>
   );
 }

@@ -1,0 +1,94 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xl);
+}
+
+.unitHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-lg);
+}
+
+.unitIcon {
+  font-size: 28px;
+  flex-shrink: 0;
+}
+
+.unitHeader[data-locked] .unitIcon {
+  opacity: var(--mantine-disabled-opacity);
+}
+
+.unitTexts {
+  flex: 1;
+  min-width: 0;
+}
+
+.unitNumber {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.unitTitle {
+  color: var(--mantine-color-bright);
+}
+
+.unitProgress {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-top: 8px;
+}
+
+.unitBar {
+  flex: 1;
+  max-width: 260px;
+}
+
+.unitCount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lessons {
+  --step: 34px;
+  list-style: none;
+  margin: 0;
+  padding: var(--mantine-spacing-lg) 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+
+  @media (min-width: $mantine-breakpoint-xs) {
+    --step: 52px;
+  }
+}
+
+.lessonItem {
+  display: flex;
+  justify-content: center;
+  --offset: 0;
+  transform: translateX(calc(var(--offset) * var(--step)));
+
+  &[data-wind='1'],
+  &[data-wind='3'] {
+    --offset: 1;
+  }
+
+  &[data-wind='2'] {
+    --offset: 1.6;
+  }
+
+  &[data-wind='5'],
+  &[data-wind='7'] {
+    --offset: -1;
+  }
+
+  &[data-wind='6'] {
+    --offset: -1.6;
+  }
+}

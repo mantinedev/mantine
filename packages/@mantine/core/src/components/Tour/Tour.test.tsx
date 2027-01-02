@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { act, createEvent, fireEvent } from '@testing-library/react';
+import { act, createEvent, fireEvent, waitFor } from '@testing-library/react';
 import { flushSync } from 'react-dom';
 import { render, renderWithAct, screen, userEvent, wait } from '@mantine-tests/core';
 import { DirectionProvider } from '../../core';
+import { Modal } from '../Modal';
+import { Popover } from '../Popover';
 import { Select } from '../Select';
+import { Slider } from '../Slider';
 import { Tour } from './Tour';
 
 function DefaultTour(props: Partial<Tour.Props>) {
@@ -78,21 +81,12 @@ describe('@mantine/core/Tour', () => {
     expect(addEventListener.mock.calls.filter(([type]) => type === 'scroll')).toHaveLength(0);
   });
 
-  it('renders tooltip when active is true', async () => {
-    await renderWithAct(<DefaultTour />);
-    expect(screen.getByText('Step 1 Title')).toBeInTheDocument();
-  });
-
   it('does not trigger React warnings while positioning the tooltip', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { rerender } = await renderWithAct(<DefaultTour step={0} />);
 
     await act(async () => {
-      rerender(
-        <>
-          <DefaultTour step={1} />
-        </>
-      );
+      rerender(<DefaultTour step={1} />);
     });
 
     expect(spy).not.toHaveBeenCalled();
@@ -111,11 +105,7 @@ describe('@mantine/core/Tour', () => {
     expect(screen.getByText('Step 1 Title')).toBeInTheDocument();
 
     await act(async () => {
-      rerender(
-        <>
-          <DefaultTour step={1} />
-        </>
-      );
+      rerender(<DefaultTour step={1} />);
     });
     expect(screen.getByText('Step 2 Title')).toBeInTheDocument();
     expect(screen.getByText('Step 2 Title').parentElement).toBe(tooltip);
@@ -271,11 +261,7 @@ describe('@mantine/core/Tour', () => {
       expect(screen.getByRole('dialog').style.transition).not.toContain('top');
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour step={1} stepTransitionDuration={50} withOverlay />
-          </>
-        );
+        rerender(<DefaultTour step={1} stepTransitionDuration={50} withOverlay />);
       });
       expect(screen.getByRole('dialog').style.transition).toContain('top 50ms');
 
@@ -414,11 +400,7 @@ describe('@mantine/core/Tour', () => {
 
     for (const maxWidth of [460, 300]) {
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour maxWidth={maxWidth} />
-          </>
-        );
+        rerender(<DefaultTour maxWidth={maxWidth} />);
       });
       await act(async () => {
         await wait(20);
@@ -451,12 +433,10 @@ describe('@mantine/core/Tour', () => {
 
       await act(async () => {
         rerender(
-          <>
-            <Tour active step={1} withOverlay={false}>
-              <Tour.Step target="#target-1">Targeted</Tour.Step>
-              <Tour.Step>Centered</Tour.Step>
-            </Tour>
-          </>
+          <Tour active step={1} withOverlay={false}>
+            <Tour.Step target="#target-1">Targeted</Tour.Step>
+            <Tour.Step>Centered</Tour.Step>
+          </Tour>
         );
       });
       expect(screen.getByRole('dialog')).toHaveAttribute('data-centered');
@@ -471,23 +451,13 @@ describe('@mantine/core/Tour', () => {
       );
     }
 
-    it('renders centered tooltip when step has no target', async () => {
-      await renderWithAct(<CenteredTour step={0} />);
-      expect(screen.getByText('No Target Step')).toBeInTheDocument();
-      expect(screen.getByText('No target content')).toBeInTheDocument();
-    });
-
     it('centers the tooltip with CSS instead of measured inline coordinates on first open', async () => {
       const { rerender, container: renderContainer } = await renderWithAct(
         <CenteredTour active={false} />
       );
 
       await act(async () => {
-        rerender(
-          <>
-            <CenteredTour active />
-          </>
-        );
+        rerender(<CenteredTour active />);
       });
 
       const tooltip = renderContainer.querySelector<HTMLElement>('.mantine-Tour-tooltip')!;
@@ -538,6 +508,22 @@ describe('@mantine/core/Tour', () => {
 
       await userEvent.keyboard('{Escape}');
       expect(onClose).toHaveBeenCalled();
+    });
+
+    it('does not close the tour on Escape from inside a stop-propagation container', async () => {
+      const onClose = jest.fn();
+      await renderWithAct(
+        <>
+          <div data-mantine-stop-propagation="true">
+            <button type="button">Inside</button>
+          </div>
+          <DefaultTour onClose={onClose} />
+        </>
+      );
+
+      screen.getByRole('button', { name: 'Inside' }).focus();
+      await userEvent.keyboard('{Escape}');
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it('does not respond to keyboard when withKeyboardNavigation is false', async () => {
@@ -603,10 +589,187 @@ describe('@mantine/core/Tour', () => {
       slider.focus();
       const notPrevented = fireEvent.keyDown(slider, { key: 'ArrowRight' });
       expect(notPrevented).toBe(true);
+      expect(fireEvent.keyDown(interactiveTarget, { key: 'ArrowRight' })).toBe(true);
       expect(onStepChange).not.toHaveBeenCalled();
 
       fireEvent.keyDown(document.body, { key: 'ArrowRight' });
       expect(onStepChange).toHaveBeenCalledWith(1);
+    });
+
+    it('leaves arrows to an embedded slider but closes on unhandled Escape', async () => {
+      const onStepChange = jest.fn();
+      const onClose = jest.fn();
+      await renderWithAct(
+        <Tour active onStepChange={onStepChange} onClose={onClose}>
+          <Tour.Step title="Audio">
+            <Slider thumbLabel="Volume" defaultValue={30} />
+          </Tour.Step>
+          <Tour.Step>Done</Tour.Step>
+        </Tour>
+      );
+
+      const thumb = screen.getByRole('slider', { name: 'Volume' });
+      fireEvent.keyDown(thumb, { key: 'ArrowRight' });
+      expect(thumb).toHaveAttribute('aria-valuenow', '31');
+      expect(thumb).toHaveFocus();
+      expect(onStepChange).not.toHaveBeenCalled();
+      fireEvent.keyDown(thumb, { key: 'Escape' });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not go back or finish from a previous target slider, even at its limit', async () => {
+      const onStepChange = jest.fn();
+      const onClose = jest.fn();
+      await renderWithAct(
+        <>
+          <div id="volume">
+            <Slider thumbLabel="Volume" defaultValue={40} />
+          </div>
+          <Tour active withOverlayInteraction onStepChange={onStepChange} onClose={onClose}>
+            <Tour.Step target="#volume">Audio</Tour.Step>
+            <Tour.Step target="#target-2">Updates</Tour.Step>
+          </Tour>
+        </>
+      );
+
+      await userEvent.click(screen.getByText('Next'));
+      const thumb = screen.getByRole('slider', { name: 'Volume' });
+      fireEvent.keyDown(thumb, { key: 'ArrowLeft' });
+      expect(thumb).toHaveAttribute('aria-valuenow', '39');
+      fireEvent.keyDown(thumb, { key: 'End' });
+      fireEvent.keyDown(thumb, { key: 'ArrowRight' });
+      expect(thumb).toHaveAttribute('aria-valuenow', '100');
+      expect(thumb).toHaveFocus();
+      expect(onStepChange.mock.calls).toEqual([[1]]);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('honors child cancellation without disabling shortcuts on compound navigation', async () => {
+      const onStepChange = jest.fn();
+      const onClose = jest.fn();
+      await renderWithAct(
+        <Tour.Root active stepsCount={3} step={1} onStepChange={onStepChange} onClose={onClose}>
+          <Tour.Tooltip mounted aria-modal="true">
+            <button type="button" onKeyDown={(event) => event.preventDefault()}>
+              Edit
+            </button>
+            <Tour.Navigation />
+          </Tour.Tooltip>
+        </Tour.Root>
+      );
+
+      const edit = screen.getByText('Edit');
+      const next = screen.getByRole('button', { name: 'Next' });
+      for (const key of ['ArrowLeft', 'ArrowRight', 'Escape']) {
+        fireEvent.keyDown(edit, { key });
+      }
+      expect(onStepChange).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(next, { key: 'ArrowLeft' });
+      fireEvent.keyDown(next, { key: 'ArrowRight' });
+      expect(onStepChange.mock.calls).toEqual([[0], [2]]);
+      fireEvent.keyDown(next, { key: 'Escape', isComposing: true });
+      expect(onClose).not.toHaveBeenCalled();
+      fireEvent.keyDown(next, { key: 'Escape' });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('supports custom compound dialogs without handling keys in their nested dialogs', async () => {
+      const onStepChange = jest.fn();
+      const onClose = jest.fn();
+      await renderWithAct(
+        <Tour.Root active stepsCount={2} onStepChange={onStepChange} onClose={onClose}>
+          <div role="dialog" aria-label="Guide">
+            <Tour.CloseButton />
+            <Tour.Navigation />
+            <div role="dialog" aria-label="Details">
+              <button type="button">Return</button>
+            </div>
+          </div>
+        </Tour.Root>
+      );
+
+      const child = screen.getByRole('button', { name: 'Return' });
+      child.focus();
+      await userEvent.keyboard('{ArrowRight}{Escape}');
+      expect(onStepChange).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+      screen.getByRole('button', { name: 'Next' }).focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(onStepChange.mock.calls).toEqual([[1]]);
+      screen.getByLabelText('Close').focus();
+      await userEvent.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('dismisses the tour when focus has left an open popover', async () => {
+      const onClose = jest.fn();
+      await renderWithAct(
+        <Tour active onClose={onClose}>
+          <Tour.Step>
+            <Popover>
+              <Popover.Target>
+                <button type="button">Options</button>
+              </Popover.Target>
+              <Popover.Dropdown>Preview</Popover.Dropdown>
+            </Popover>
+          </Tour.Step>
+        </Tour>
+      );
+      await userEvent.click(screen.getByText('Options'));
+      screen.getByRole('button', { name: 'Skip' }).focus();
+      expect(screen.getByText('Preview')).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the open popover trigger and dropdown in charge of their keys', async () => {
+      const onClose = jest.fn();
+      await renderWithAct(
+        <Tour active onClose={onClose}>
+          <Tour.Step>
+            <Popover>
+              <Popover.Target>
+                <button type="button">Options</button>
+              </Popover.Target>
+              <Popover.Dropdown>
+                <button type="button">Preview</button>
+              </Popover.Dropdown>
+            </Popover>
+          </Tour.Step>
+        </Tour>
+      );
+
+      const trigger = screen.getByText('Options');
+      await userEvent.click(trigger);
+      expect(fireEvent.keyDown(trigger, { key: 'ArrowRight' })).toBe(true);
+      expect(fireEvent.keyDown(screen.getByText('Preview'), { key: 'ArrowLeft' })).toBe(true);
+      fireEvent.keyDown(trigger, { key: 'Escape' });
+      expect(screen.queryByText('Preview')).not.toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+      fireEvent.keyDown(trigger, { key: 'Escape' });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('only handles shortcuts for the innermost tour tooltip', async () => {
+      const onClose = jest.fn();
+      const onChildClose = jest.fn();
+      await renderWithAct(
+        <Tour.Root active stepsCount={1} onClose={onClose} withOverlay={false}>
+          <Tour.Tooltip mounted aria-label="Outer">
+            <Tour active withinPortal={false} withOverlay={false} onClose={onChildClose}>
+              <Tour.Step title="Details">First</Tour.Step>
+              <Tour.Step title="Review">Second</Tour.Step>
+            </Tour>
+          </Tour.Tooltip>
+        </Tour.Root>
+      );
+
+      fireEvent.keyDown(screen.getByRole('dialog', { name: 'Details' }), { key: 'ArrowRight' });
+      fireEvent.keyDown(screen.getByRole('dialog', { name: 'Review' }), { key: 'Escape' });
+      expect(onChildClose).toHaveBeenCalledTimes(1);
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it('closes with Escape from an input and ignores arrow keys there', async () => {
@@ -651,6 +814,53 @@ describe('@mantine/core/Tour', () => {
   });
 
   describe('lifecycle callbacks', () => {
+    it('waits for the requested step without opening a backdrop or consuming arrows', async () => {
+      const events: string[] = [];
+      const view = (count: number) => (
+        <Tour
+          active
+          step={1}
+          onStepChange={(index) => events.push(`set ${index}`)}
+          onStepOpen={(index) => events.push(`open ${index}`)}
+          onStepClose={(index) => events.push(`close ${index}`)}
+          onClose={() => events.push('dismiss')}
+          withinPortal={false}
+        >
+          {count > 0 && <Tour.Step title="First" />}
+          {count > 1 && (
+            <Tour.Step
+              title="Second"
+              target="#unavailable"
+              onStepClose={() => events.push('local close')}
+            />
+          )}
+        </Tour>
+      );
+      const { container, rerender } = await renderWithAct(view(0));
+      expect(container.querySelector('svg')).toBeNull();
+      expect(fireEvent.keyDown(document.body, { key: 'ArrowRight' })).toBe(true);
+      await act(async () => rerender(view(1)));
+      expect(fireEvent.keyDown(document.body, { key: 'ArrowLeft' })).toBe(true);
+      expect(events).toEqual([]);
+      await act(async () => rerender(view(2)));
+      expect(screen.getByRole('dialog', { name: 'Second' })).toBeInTheDocument();
+      expect(events).toEqual(['open 1']);
+      await act(async () => rerender(view(1)));
+      expect(container.querySelector('svg')).toBeNull();
+      expect(events).toEqual(['open 1', 'close 1', 'local close']);
+      await act(async () => rerender(view(2)));
+      expect(events).toEqual(['open 1', 'close 1', 'local close', 'open 1']);
+    });
+
+    it('keeps Escape available when an active guided tour has no steps', async () => {
+      const onClose = jest.fn();
+      const onStepClose = jest.fn();
+      await renderWithAct(<Tour active onClose={onClose} onStepClose={onStepClose} />);
+      await userEvent.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onStepClose).not.toHaveBeenCalled();
+    });
+
     it('calls onStepOpen on initial mount', async () => {
       const onStepOpen = jest.fn();
       await renderWithAct(<DefaultTour onStepOpen={onStepOpen} />);
@@ -667,11 +877,7 @@ describe('@mantine/core/Tour', () => {
       onStepOpen.mockClear();
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour step={1} onStepOpen={onStepOpen} onStepClose={onStepClose} />
-          </>
-        );
+        rerender(<DefaultTour step={1} onStepOpen={onStepOpen} onStepClose={onStepClose} />);
       });
       expect(onStepClose.mock.calls).toEqual([[0]]);
       expect(onStepOpen.mock.calls).toEqual([[1]]);
@@ -692,11 +898,7 @@ describe('@mantine/core/Tour', () => {
       const { rerender } = await renderWithAct(<DefaultTour step={1} onStepClose={onStepClose} />);
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour active={false} step={1} onStepClose={onStepClose} />
-          </>
-        );
+        rerender(<DefaultTour active={false} step={1} onStepClose={onStepClose} />);
       });
       expect(onStepClose.mock.calls).toEqual([[1]]);
     });
@@ -711,11 +913,7 @@ describe('@mantine/core/Tour', () => {
       expect(onStepClose.mock.calls).toEqual([[2]]);
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour active={false} step={2} {...props} />
-          </>
-        );
+        rerender(<DefaultTour active={false} step={2} {...props} />);
       });
       expect(onStepClose.mock.calls).toEqual([[2]]);
 
@@ -723,11 +921,7 @@ describe('@mantine/core/Tour', () => {
       onStepClose.mockClear();
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour active step={0} {...props} />
-          </>
-        );
+        rerender(<DefaultTour active step={0} {...props} />);
       });
       expect(onStepOpen.mock.calls).toEqual([[0]]);
       expect(onStepClose).not.toHaveBeenCalled();
@@ -758,7 +952,7 @@ describe('@mantine/core/Tour', () => {
       const { rerender } = await renderWithAct(ui('a'));
 
       await act(async () => {
-        rerender(<>{ui('b')}</>);
+        rerender(ui('b'));
       });
 
       await userEvent.click(screen.getByText('Skip'));
@@ -778,11 +972,7 @@ describe('@mantine/core/Tour', () => {
       const { rerender } = await renderWithAct(<DefaultTour step={0} />);
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour step={1} />
-          </>
-        );
+        rerender(<DefaultTour step={1} />);
       });
       expect(screen.getByRole('dialog', { name: 'Step 2 Title' })).toBeInTheDocument();
     });
@@ -998,7 +1188,7 @@ describe('@mantine/core/Tour', () => {
       expect(renderContainer.querySelector('.mantine-Tour-spotlight')).toBeInTheDocument();
 
       await act(async () => {
-        rerender(<>{ui(1)}</>);
+        rerender(ui(1));
       });
       expect(renderContainer.querySelector('.mantine-Tour-spotlight')).not.toBeInTheDocument();
     });
@@ -1038,6 +1228,152 @@ describe('@mantine/core/Tour', () => {
         await wait(ms);
       });
     }
+
+    it('mutes the retained counter during reset and restores progress on a rapid reopen', async () => {
+      const onStepChange = jest.fn();
+      await renderWithTransitions(<TourWithTrigger onStepChange={onStepChange} />);
+      const trigger = screen.getByRole('button', { name: 'Open tour' });
+      await userEvent.click(trigger);
+      await flush(60);
+      await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+      const counter = screen.getByText('3 of 3');
+      expect(counter).toHaveAttribute('aria-live', 'polite');
+      await userEvent.keyboard('{ArrowRight}');
+      expect(counter).toHaveTextContent('1 of 3');
+      expect(counter).toHaveAttribute('aria-live', 'off');
+      expect(counter).toHaveAttribute('aria-hidden', 'true');
+      expect(onStepChange.mock.calls).toEqual([[1], [2], [0]]);
+      await userEvent.click(trigger);
+      expect(screen.getByText('1 of 3')).toHaveAttribute('aria-live', 'polite');
+      expect(screen.getByText('1 of 3')).not.toHaveAttribute('aria-hidden');
+    });
+
+    it('keeps the open beacon content during an external exit and restarts idle', async () => {
+      const ui = (active: boolean) => (
+        <DefaultTour mode="beacon" defaultStep={-1} active={active} />
+      );
+      const { rerender } = await renderWithTransitions(ui(true));
+      await userEvent.click(screen.getAllByRole('button', { name: /^Start tour/ })[1]);
+      await flush(60);
+      const dialog = screen.getByRole('dialog', { name: 'Step 2 Title' });
+      const progress = screen.getByText('2 of 3');
+      await act(async () => rerender(ui(false)));
+      expect(dialog).toHaveAccessibleName('Step 2 Title');
+      expect(dialog).toHaveAccessibleDescription('Step 2 Content');
+      expect(progress).toHaveTextContent('2 of 3');
+      expect(progress).toHaveAttribute('aria-live', 'off');
+      await flush(400);
+      expect(dialog).not.toBeInTheDocument();
+      await act(async () => rerender(ui(true)));
+      expect(screen.getAllByRole('button', { name: /^Start tour/ })).toHaveLength(3);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('only mutes navigation in the exiting compound tooltip', async () => {
+      const ui = (mounted: boolean) => (
+        <Tour.Root active step={mounted ? 1 : 0} stepsCount={2} withOverlay={false}>
+          <Tour.Navigation />
+          <Tour.Tooltip mounted={mounted}>
+            <Tour.Navigation />
+          </Tour.Tooltip>
+        </Tour.Root>
+      );
+      const { rerender } = await renderWithTransitions(ui(true));
+      const [outside, inside] = screen.getAllByText('2 of 2');
+      await act(async () => rerender(ui(false)));
+      expect(outside).toHaveAttribute('aria-live', 'polite');
+      expect(inside).toHaveAttribute('aria-live', 'off');
+      expect(inside).toHaveAttribute('aria-hidden', 'true');
+      await flush(400);
+      expect(inside).not.toBeInTheDocument();
+      expect(outside).toBeInTheDocument();
+    });
+
+    it('restores lost focus when the active step is removed without dismissing the guide', async () => {
+      const onClose = jest.fn();
+      function Demo() {
+        const [active, setActive] = useState(false);
+        const [available, setAvailable] = useState(true);
+        return (
+          <>
+            <button type="button" onClick={() => setActive(true)}>
+              Start
+            </button>
+            <Tour active={active} defaultStep={1} onClose={onClose} withinPortal={false}>
+              <Tour.Step title="First" />
+              {available && (
+                <Tour.Step title="Second">
+                  <button type="button" onClick={() => setAvailable(false)}>
+                    Archive
+                  </button>
+                </Tour.Step>
+              )}
+            </Tour>
+          </>
+        );
+      }
+      const { container } = await renderWithTransitions(<Demo />);
+      const trigger = screen.getByRole('button', { name: 'Start' });
+      await userEvent.click(trigger);
+      await flush(60);
+      screen.getByText('Archive').focus();
+      await userEvent.keyboard('{Enter}');
+      expect(trigger).toHaveFocus();
+      expect(onClose).not.toHaveBeenCalled();
+      await flush(400);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(container.querySelector('svg')).toBeNull();
+      await userEvent.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the step and its invoker until the portaled modal returns focus', async () => {
+      const onStepChange = jest.fn();
+      const onClose = jest.fn();
+
+      function Demo() {
+        const [opened, setOpened] = useState(false);
+        return (
+          <>
+            <Tour active defaultStep={1} onStepChange={onStepChange} onClose={onClose}>
+              <Tour.Step>Start</Tour.Step>
+              <Tour.Step title="Audio">
+                <button type="button" onClick={() => setOpened(true)}>
+                  Inspect
+                </button>
+              </Tour.Step>
+              <Tour.Step>Done</Tour.Step>
+            </Tour>
+            <Modal
+              opened={opened}
+              onClose={() => setOpened(false)}
+              title="Sample"
+              withCloseButton={false}
+              transitionProps={{ duration: 0 }}
+            >
+              <button type="button" onClick={() => setOpened(false)}>
+                Return
+              </button>
+            </Modal>
+          </>
+        );
+      }
+
+      await renderWithTransitions(<Demo />);
+      const inspect = screen.getByText('Inspect');
+      await userEvent.click(inspect);
+      const child = screen.getByText('Return');
+      await waitFor(() => expect(child).toHaveFocus());
+      expect(fireEvent.keyDown(child, { key: 'ArrowLeft' })).toBe(true);
+      expect(fireEvent.keyDown(child, { key: 'ArrowRight' })).toBe(true);
+      expect(onStepChange).not.toHaveBeenCalled();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(inspect).toHaveFocus());
+      expect(screen.queryByText('Return')).not.toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+      await userEvent.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
 
     it.each([
       ['Escape', () => userEvent.keyboard('{Escape}')],
@@ -1111,11 +1447,7 @@ describe('@mantine/core/Tour', () => {
       );
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour scrollToHandler={(element) => handler(element)} />
-          </>
-        );
+        rerender(<DefaultTour scrollToHandler={(element) => handler(element)} />);
       });
       expect(handler).toHaveBeenCalledTimes(1);
     });
@@ -1191,6 +1523,51 @@ describe('@mantine/core/Tour', () => {
 
     const getBeacons = () => screen.queryAllByRole('button', { name: /^Start tour/ });
 
+    it('starts with idle beacons after the parent stops an open hint', async () => {
+      const onStepOpen = jest.fn();
+      const onStepClose = jest.fn();
+      const onClose = jest.fn();
+      const ui = (active: boolean) => (
+        <BeaconTour
+          active={active}
+          step={-1}
+          onStepOpen={onStepOpen}
+          onStepClose={onStepClose}
+          onClose={onClose}
+        />
+      );
+      const { rerender } = await renderWithAct(ui(true));
+      expect(getBeacons()[1]).toHaveAttribute('aria-haspopup', 'dialog');
+      await userEvent.click(getBeacons()[1]);
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Step 2 Title');
+      await act(async () => rerender(ui(false)));
+      await act(async () => rerender(ui(true)));
+      expect(getBeacons()).toHaveLength(3);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      expect(onStepOpen.mock.calls).toEqual([[1]]);
+      expect(onStepClose.mock.calls).toEqual([[1]]);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('keeps external focus when the open step disappears after advancing from a beacon', async () => {
+      const ui = (second: boolean) => (
+        <Tour active mode="beacon" withOverlayInteraction>
+          <Tour.Step target="#target-1" title="First" />
+          {second && <Tour.Step target="#target-2" title="Second" />}
+        </Tour>
+      );
+      const { rerender } = await renderWithAct(ui(true));
+      await userEvent.click(getBeacons()[0]);
+      await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+      expect(screen.getByRole('dialog', { name: 'Second' })).toBeInTheDocument();
+      const external = screen.getByRole('button', { name: 'Target 3' });
+      external.focus();
+      await act(async () => rerender(ui(false)));
+      expect(getBeacons()).toHaveLength(1);
+      expect(external).toHaveFocus();
+    });
+
     it('renders a beacon per step and no tooltip', async () => {
       await renderWithAct(<BeaconTour />);
       expect(getBeacons()).toHaveLength(3);
@@ -1237,9 +1614,124 @@ describe('@mantine/core/Tour', () => {
       expect(beacon.style.transform).not.toBe(beaconTop);
     });
 
+    it('updates the popup cue when a custom handler replaces the dialog opener', async () => {
+      const onClick = jest.fn();
+      const { rerender } = await renderWithAct(<BeaconTour />);
+      const beacon = getBeacons()[0];
+      beacon.focus();
+      expect(beacon).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(beacon).not.toHaveAttribute('aria-expanded');
+      expect(beacon).not.toHaveAttribute('aria-controls');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      await act(async () => rerender(<BeaconTour attributes={{ beacon: { onClick } }} />));
+      expect(beacon).toHaveFocus();
+      expect(beacon).not.toHaveAttribute('aria-haspopup');
+      await userEvent.keyboard(' ');
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      for (const attributes of [
+        { beacon: { onClick: undefined } },
+        { beacon: { 'aria-haspopup': false } },
+        { tooltip: { inert: true } },
+        { tooltip: { 'aria-hidden': 'true' } },
+        { tooltip: { renderRoot: () => <div /> } },
+      ]) {
+        await act(async () => rerender(<BeaconTour attributes={attributes} />));
+        expect(beacon).not.toHaveAttribute('aria-haspopup');
+      }
+
+      await act(async () => rerender(<BeaconTour withOverlay={false} />));
+      expect(beacon).toHaveFocus();
+      expect(beacon).toHaveAttribute('aria-haspopup', 'dialog');
+      await userEvent.keyboard(' ');
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Step 1 Title');
+    });
+
+    it('keeps popup semantics supplied by the button theme', async () => {
+      await act(async () => {
+        render(<BeaconTour />, {
+          components: {
+            UnstyledButton: { defaultProps: { attributes: { root: { 'aria-haspopup': false } } } },
+          },
+        });
+      });
+      expect(getBeacons()[0]).toHaveAttribute('aria-haspopup', 'false');
+    });
+
     it('includes the step title in the beacon accessible name', async () => {
       await renderWithAct(<BeaconTour />);
       expect(screen.getByRole('button', { name: 'Start tour: Step 2 Title' })).toBeInTheDocument();
+    });
+
+    it('distinguishes formatted destinations without changing the localized beacon name', async () => {
+      await renderWithAct(
+        <Tour active mode="beacon" labels={{ beacon: 'Explore' }} transitionProps={{ duration: 0 }}>
+          <Tour.Step target="#target-1" title={<em>Folders</em>} />
+          <Tour.Step target="#target-2" title={<strong>Labels</strong>} />
+        </Tour>
+      );
+      const beacons = () => screen.getAllByRole('button', { name: 'Explore' });
+      expect(beacons()[0]).toHaveAttribute('aria-description', 'Folders');
+      expect(beacons()[1]).toHaveAttribute('aria-description', 'Labels');
+      expect(beacons()[1]).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(screen.queryByText('Labels')).not.toBeInTheDocument();
+
+      beacons()[0].focus();
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getByRole('dialog', { name: 'Labels' })).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      expect(beacons()[1]).toHaveFocus();
+      expect(beacons()[1]).toHaveAttribute('aria-description', 'Labels');
+      expect(beacons()[1]).toHaveAttribute('aria-haspopup', 'dialog');
+    });
+
+    it('updates and clears the description on the focused beacon as the title changes', async () => {
+      const ui = (title: React.ReactNode) => (
+        <Tour active mode="beacon">
+          <Tour.Step target="#target-1" title={title} />
+        </Tour>
+      );
+      const { rerender } = await renderWithAct(ui(<strong>Labels</strong>));
+      const beacon = getBeacons()[0];
+      beacon.focus();
+      await act(async () => rerender(ui(<span>Saved items</span>)));
+      expect(beacon).toHaveFocus();
+      expect(beacon).toHaveAttribute('aria-description', 'Saved items');
+      for (const title of [
+        <span hidden>Hidden</span>,
+        <i aria-label="Alternate">Text</i>,
+        <strong>Start tour</strong>,
+        <em>
+          Mixed <b>content</b>
+        </em>,
+        0,
+      ]) {
+        await act(async () => rerender(ui(title)));
+        expect(beacon).toHaveFocus();
+        expect(beacon).not.toHaveAttribute('aria-description');
+      }
+      expect(beacon).toHaveAccessibleName('Start tour: 0');
+    });
+
+    it('preserves help supplied by the button theme for a formatted destination', async () => {
+      await act(async () => {
+        render(
+          <Tour active mode="beacon">
+            <Tour.Step target="#target-1" title={<strong>Labels</strong>} />
+          </Tour>,
+          {
+            components: {
+              UnstyledButton: {
+                defaultProps: { attributes: { root: { 'aria-description': 'Follow the dot' } } },
+              },
+            },
+          }
+        );
+      });
+      expect(getBeacons()[0]).toHaveAttribute('aria-description', 'Follow the dot');
     });
 
     it('does not render a beacon for steps with withBeacon={false}', async () => {

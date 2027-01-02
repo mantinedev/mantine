@@ -20,12 +20,13 @@ function focusFirstChildRow(row: HTMLElement) {
   group?.querySelector<HTMLElement>('[data-jv-node]')?.focus();
 }
 
-function focusSiblingRow(row: HTMLElement, direction: 1 | -1) {
+function getRows(row: HTMLElement) {
   const root = findElementAncestor(row, '[data-jv-root]');
-  if (!root) {
-    return;
-  }
-  const rows = Array.from(root.querySelectorAll<HTMLElement>('[data-jv-node]'));
+  return root?.querySelectorAll<HTMLElement>('[data-jv-node]');
+}
+
+function focusSiblingRow(row: HTMLElement, direction: 1 | -1) {
+  const rows = Array.from(getRows(row) ?? []);
   const index = rows.indexOf(row);
   if (index !== -1) {
     rows[index + direction]?.focus();
@@ -56,6 +57,27 @@ export function handleJsonViewerKeyDown(
     event.stopPropagation();
     event.preventDefault();
     (onToggle ?? onSelect)?.();
+    return;
+  }
+
+  const key = event.nativeEvent.key || code;
+  if (key === 'Home' || key === 'End') {
+    if (
+      event.target !== row ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    ) {
+      return;
+    }
+
+    const rows = getRows(row);
+    if (rows?.length) {
+      event.preventDefault();
+      rows[key === 'Home' ? 0 : rows.length - 1].focus();
+    }
     return;
   }
 

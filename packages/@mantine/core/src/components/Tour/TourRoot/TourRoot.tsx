@@ -13,10 +13,16 @@ import {
   useProps,
   useStyles,
 } from '../../../core';
-import { OptionalPortal, type PortalProps } from '../../Portal';
-import type { TransitionOverride } from '../../Transition';
+import { OptionalPortal, PortalProps } from '../../Portal';
+import { TransitionOverride } from '../../Transition';
 import type { TourStylesNames, TourCssVariables } from '../Tour';
-import { defaultLabels, TourLabels, TourProvider } from '../Tour.context';
+import {
+  defaultLabels,
+  TourLabels,
+  TourOverlayContext,
+  TourProvider,
+  useTourContext,
+} from '../Tour.context';
 import { useTourState } from '../use-tour-state';
 import classes from '../Tour.module.css';
 
@@ -134,6 +140,24 @@ const varsResolver = createVarsResolver<TourRootFactory>(
   })
 );
 
+function TourOverlays({ children }: { children: React.ReactNode }) {
+  const tour = useTourContext();
+  const [overlays, setOverlays] = useState<{ cutout: string | null }[]>([]);
+  const registerOverlay = useCallback((cutout: string | null) => {
+    const overlay = { cutout };
+    setOverlays((current) => [...current, overlay]);
+    return () => setOverlays((current) => current.filter((item) => item !== overlay));
+  }, []);
+  const cutout = overlays[0]?.cutout;
+  const interactive = !!cutout && overlays.every((overlay) => overlay.cutout === cutout);
+
+  return (
+    <TourOverlayContext value={{ tour, interactive, registerOverlay }}>
+      {children}
+    </TourOverlayContext>
+  );
+}
+
 export const TourRoot = factory<TourRootFactory>((_props) => {
   const props = useProps('TourRoot', defaultProps, _props);
   const {
@@ -182,6 +206,8 @@ export const TourRoot = factory<TourRootFactory>((_props) => {
   const bodyMounted = registeredBodyId !== null;
 
   const { currentStep, setStep, close, targetRef } = useTourState({
+    tourId: id,
+    compound: true,
     active,
     onClose,
     step: stepProp,
@@ -211,7 +237,12 @@ export const TourRoot = factory<TourRootFactory>((_props) => {
     classNames,
     styles,
     unstyled,
-    attributes,
+    attributes: {
+      ...attributes,
+      tooltip: { ...attributes?.tooltip, 'data-mantine-tour-tooltip': id },
+      navigation: { ...attributes?.navigation, 'data-mantine-tour-control': id },
+      closeButton: { ...attributes?.closeButton, 'data-mantine-tour-control': id },
+    },
     vars,
     varsResolver,
   });
@@ -248,7 +279,7 @@ export const TourRoot = factory<TourRootFactory>((_props) => {
     >
       <OptionalPortal {...portalProps} withinPortal={withinPortal}>
         <Box {...getStyles('root')} {...others}>
-          {children}
+          <TourOverlays>{children}</TourOverlays>
         </Box>
       </OptionalPortal>
     </TourProvider>

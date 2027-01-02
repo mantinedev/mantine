@@ -17,24 +17,21 @@
     height: 12px;
   }
 
-  @mixin hover {
-    @mixin where-light {
-      &:where(:not(:disabled)) {
-        background-color: var(--mantine-color-gray-0);
-      }
-    }
+  &:where([data-read-only]) {
+    cursor: default;
+  }
 
-    @mixin where-dark {
-      &:where(:not(:disabled)) {
-        background-color: var(--mantine-color-dark-5);
-      }
+  fieldset:disabled &:disabled,
+  &:where([data-disabled]) {
+    cursor: not-allowed;
+    opacity: var(--mantine-disabled-opacity);
+  }
+
+  @mixin hover {
+    &:where(:not(:disabled)) {
+      background-color: var(--mantine-color-default-hover);
     }
   }
-}
-
-.countryButton:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
 }
 
 .countryButtonFlag {
@@ -44,6 +41,11 @@
   & img {
     width: 20px;
     height: 20px;
+  }
+
+  & [data-phone-input-globe] {
+    width: 1.25em;
+    height: 1.25em;
   }
 }
 
@@ -69,4 +71,22 @@
 .divider {
   border-top: 1px solid var(--mantine-color-default-border);
   margin: 4px 0;
+}
+
+.drawerInner {
+  top: var(--phone-input-viewport-top, 0);
+  height: var(--phone-input-viewport-height, 100dvh);
+}
+
+.drawerBody {
+  --combobox-padding: 0px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.drawerOptions {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }

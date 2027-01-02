@@ -28,7 +28,7 @@ export const Demo_loading = {
   render: renderDemo(demos.loading),
 };
 
-export const Demo_success = {
-  name: '⭐ Demo: success',
-  render: renderDemo(demos.success),
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
 };

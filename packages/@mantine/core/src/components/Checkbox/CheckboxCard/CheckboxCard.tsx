@@ -12,6 +12,7 @@ import {
   useProps,
   useStyles,
 } from '../../../core';
+import { groupControlTypes } from '../../../utils/InputsGroupFieldset/use-disabled-inputs-group';
 import { UnstyledButton } from '../../UnstyledButton';
 import { CheckboxGroupContext } from '../CheckboxGroup/CheckboxGroup';
 import classes from './CheckboxCard.module.css';
@@ -87,6 +88,7 @@ export const CheckboxCard = factory<CheckboxCardFactory>((_props) => {
     onChange,
     indeterminate,
     attributes,
+    disabled,
     ...others
   } = props;
 
@@ -106,8 +108,9 @@ export const CheckboxCard = factory<CheckboxCardFactory>((_props) => {
   });
 
   const ctx = use(CheckboxGroupContext);
-  const _checked =
-    typeof checked === 'boolean' ? checked : ctx ? ctx.value.includes(value || '') : undefined;
+  const groupValue = value ?? '';
+  const finalDisabled = (disabled ?? attributes?.card?.disabled) || ctx?.isDisabled?.(groupValue);
+  const _checked = typeof checked === 'boolean' ? checked : ctx?.value.includes(groupValue);
 
   const [_value, setValue] = useUncontrolled({
     value: _checked,
@@ -121,14 +124,22 @@ export const CheckboxCard = factory<CheckboxCardFactory>((_props) => {
       {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- UnstyledButton renders a native <button> which is focusable */}
       <UnstyledButton
         mod={[{ 'with-border': withBorder, checked: _value, indeterminate }, mod]}
+        aria-readonly={ctx?.readOnly || undefined}
         {...getStyles('card')}
         {...others}
+        disabled={finalDisabled}
         role="checkbox"
         aria-checked={indeterminate ? 'mixed' : _value}
         onClick={(event) => {
+          if (finalDisabled) {
+            return;
+          }
+
           onClick?.(event);
-          ctx?.onChange(value || '');
-          setValue(!_value);
+          if (!ctx?.readOnly) {
+            ctx?.onChange(groupValue);
+            setValue(!_value);
+          }
         }}
       />
     </CheckboxCardContext>
@@ -136,5 +147,6 @@ export const CheckboxCard = factory<CheckboxCardFactory>((_props) => {
 });
 
 CheckboxCard.displayName = '@mantine/core/CheckboxCard';
+groupControlTypes.set(CheckboxCard, 'CheckboxCard');
 CheckboxCard.classes = classes;
 CheckboxCard.varsResolver = varsResolver;

@@ -1,0 +1,97 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridSorting);
+
+## Basic sorting
+
+Set `enableSorting: true` on columns that should be sortable. Click a sortable column header
+to cycle through ascending, descending and unsorted states:
+
+<Demo data={DataGridDemos.sorting} />
+
+## Sort indicators
+
+Set `sortIndicator="always"` to show indicators on unsorted columns without hover or focus. Use `sortIndicatorPosition="inline"` to place them next to the label:
+
+<Demo data={DataGridDemos.sortIndicators} />
+
+## Multi-column sort
+
+Hold `Shift` and click column headers to sort by multiple columns. Pass `enableMultiSort: false`
+to `useDataGrid` to disable it, or `maxMultiSortColCount` to limit the number of sorted columns:
+
+<Demo data={DataGridDemos.multiSort} />
+
+## Controlled sorting
+
+Pass `sorting` and `onSortingChange` to `useDataGrid` to control sorting state.
+The state is an array of `{ id: string, desc: boolean }` objects:
+
+<Demo data={DataGridDemos.controlledSorting} />
+
+## Custom sort icons
+
+Use `sortedIcon` and `unsortedIcon` props to replace the default indicators. `sortedIcon` must
+point down: the same icon is rotated for ascending order:
+
+<Demo data={DataGridDemos.customSortIcons} />
+
+## Column menu
+
+Set `withColumnMenu` on `DataGrid` to let users choose a sort direction or clear sorting
+from the [column menu](/data-grid/customization#column-menu):
+
+<Demo data={DataGridDemos.sortColumnMenu} />
+
+## Custom sort functions
+
+Pass a comparator to a column's `sortFn` to define its ascending order.
+This example sorts priorities from low to high instead of alphabetically:
+
+<Demo data={DataGridDemos.customSortFn} />
+
+## Built-in sort functions
+
+Pass the name of a built-in sort function to `sortFn`. For example, `alphanumeric` puts "Item 2" before "Item 10":
+
+```tsx
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+const data = [{ name: 'Item 10' }, { name: 'Item 2' }];
+
+function Demo() {
+  const store = useDataGrid({
+    data,
+    columns: [{ accessorKey: 'name', header: 'Item', enableSorting: true, sortFn: 'alphanumeric' }],
+  });
+
+  return <DataGrid store={store} />;
+}
+```
+
+<DataTable
+  head={['Name', 'Description']}
+  data={[
+    [<code>alphanumeric</code>, 'Case-insensitive alphanumeric sort'],
+    [<code>alphanumericCaseSensitive</code>, 'Case-sensitive alphanumeric sort'],
+    [<code>text</code>, 'Case-insensitive string sort'],
+    [<code>textCaseSensitive</code>, 'Case-sensitive string sort'],
+    [<code>datetime</code>, 'Date/time sort'],
+    [<code>basic</code>, 'Basic sort using JavaScript comparison'],
+  ]}
+/>
+
+## Sort removal behavior
+
+Pass `enableSortingRemoval: false` to `useDataGrid` to skip the unsorted state.
+After the first click, clicking the same header alternates between ascending and descending:
+
+<Demo data={DataGridDemos.sortRemoval} />
+
+## Sort direction
+
+Text sorts ascending first; numbers sort descending first. Set `sortDescFirst` in `useDataGrid` or on an individual column to change the initial direction:
+
+<Demo data={DataGridDemos.sortDirection} />

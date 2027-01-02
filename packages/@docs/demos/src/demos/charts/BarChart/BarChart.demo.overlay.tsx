@@ -6,6 +6,7 @@ import classes from './BarChart.demo.overlay.module.css';
 
 const code = `
 import { BarChart } from '@mantine/charts';
+import { useMediaQuery } from '@mantine/hooks';
 import classes from './Demo.module.css';
 import { data } from './data';
 
@@ -18,14 +19,14 @@ function Demo() {
   return (
     <BarChart
       h={300}
-      data={overlayData}
+      data={data}
       dataKey="index"
       barChartProps={{ barGap }}
       barProps={(data) => ({ barSize: data.name === 'you' ? bigBarWidth : smallBarWidth })}
       classNames={classes}
       series={[
         { name: 'you', color: 'var(--you-bar-color)' },
-        { name: 'average', color: 'var(--average-bar-color)' },
+        { name: 'average', color: 'monochrome' },
       ]}
     />
   );
@@ -34,13 +35,11 @@ function Demo() {
 
 const cssCode = `.root {
   @mixin light {
-    --average-bar-color: var(--mantine-color-dark-8);
     --you-bar-color: var(--mantine-color-blue-3);
   }
 
   @mixin dark {
     --you-bar-color: var(--mantine-color-blue-8);
-    --average-bar-color: var(--mantine-color-gray-4);
   }
 }
 
@@ -65,7 +64,7 @@ function Demo() {
       classNames={classes}
       series={[
         { name: 'you', color: 'var(--you-bar-color)' },
-        { name: 'average', color: 'var(--average-bar-color)' },
+        { name: 'average', color: 'monochrome' },
       ]}
     />
   );

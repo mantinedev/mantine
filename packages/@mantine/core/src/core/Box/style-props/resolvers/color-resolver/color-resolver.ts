@@ -1,15 +1,14 @@
 import { MantineTheme, parseThemeColor } from '../../../../MantineProvider';
+import { surfaceColors } from '../../../../MantineProvider/surface-colors';
+
+const surfaceColorNames: string[] = Object.values(surfaceColors);
 
 export function colorResolver(color: unknown, theme: MantineTheme) {
+  if (typeof color === 'string' && surfaceColorNames.includes(color) && !(color in theme.colors)) {
+    return `var(--mantine-color-${color})`;
+  }
+
   const parsedColor = parseThemeColor({ color, theme });
-
-  if (parsedColor.color === 'dimmed') {
-    return 'var(--mantine-color-dimmed)';
-  }
-
-  if (parsedColor.color === 'bright') {
-    return 'var(--mantine-color-bright)';
-  }
   return parsedColor.variable ? `var(${parsedColor.variable})` : parsedColor.color;
 }
 

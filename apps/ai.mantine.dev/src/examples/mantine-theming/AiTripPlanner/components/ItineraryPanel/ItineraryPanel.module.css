@@ -1,0 +1,45 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.header {
+  flex-shrink: 0;
+  padding: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--mantine-color-border);
+}
+
+.titleBlock {
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--mantine-font-size-xl);
+  color: var(--mantine-color-bright);
+}
+
+.stat {
+  min-width: 0;
+}
+
+.export {
+  flex-shrink: 0;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+}
+
+.nowrap {
+  white-space: nowrap;
+}

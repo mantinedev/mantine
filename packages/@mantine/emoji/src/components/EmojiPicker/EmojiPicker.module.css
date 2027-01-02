@@ -3,6 +3,7 @@
   --ep-emoji-size: 32px;
   --ep-emoji-fz: 18px;
   --ep-preview-py: 5px;
+  --ep-preview-name-fz: var(--mantine-font-size-sm);
   --ep-skin-tone-size: 22px;
   --ep-skin-tone-fz: 14px;
 
@@ -47,7 +48,7 @@
   padding: 0 var(--mantine-spacing-xs);
 
   & [role='grid']:focus-visible {
-    outline: 2px solid var(--mantine-primary-color-filled);
+    outline: 2px solid var(--mantine-color-focus-ring);
     outline-offset: -2px;
   }
 }
@@ -99,7 +100,7 @@
 
   &[data-focused] {
     background-color: var(--mantine-color-default-hover);
-    outline: 2px solid var(--mantine-primary-color-filled);
+    outline: 2px solid var(--mantine-color-focus-ring);
     outline-offset: -2px;
   }
 
@@ -122,13 +123,17 @@
 }
 
 .previewEmoji {
+  display: flex;
+  align-items: center;
+  min-height: var(--ep-skin-tone-size);
   font-size: var(--ep-emoji-fz);
   line-height: 1;
   flex-shrink: 0;
 }
 
 .previewName {
-  font-size: var(--mantine-font-size-sm);
+  font-size: var(--ep-preview-name-fz);
+  line-height: 1.4;
   color: var(--mantine-color-dimmed);
   white-space: nowrap;
   overflow: hidden;

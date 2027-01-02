@@ -25,10 +25,6 @@ export const Demo_firstDayOfWeek = {
   render: renderDemo(demos.firstDayOfWeek),
 };
 export const Demo_minMax = { name: '⭐ Demo: minMax', render: renderDemo(demos.minMax) };
-export const Demo_excludeDate = {
-  name: '⭐ Demo: excludeDate',
-  render: renderDemo(demos.excludeDate),
-};
 export const Demo_defaultDate = {
   name: '⭐ Demo: defaultDate',
   render: renderDemo(demos.defaultDate),
@@ -57,4 +53,9 @@ export const Demo_nativeLevelSelect = {
 export const Demo_weekControlProps = {
   name: '⭐ Demo: weekControlProps',
   render: renderDemo(demos.weekControlProps),
+};
+
+export const Demo_controller = {
+  name: '⭐ Demo: controller',
+  render: renderDemo(demos.controller),
 };

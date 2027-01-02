@@ -32,14 +32,17 @@ export interface BurgerProps
   /** Controls burger `width` and `height`, numbers are converted to rem @default 'md' */
   size?: MantineSize | (string & {}) | number;
 
-  /** Controls height of lines, by default calculated based on `size` prop */
+  /** Controls height of lines, numbers are converted to rem @default `size / 12` */
   lineSize?: string | number;
 
-  /** Key of `theme.colors` of any valid CSS value, by default `theme.white` in dark color scheme and `theme.black` in light */
+  /** Key of `theme.colors` or any valid CSS value, by default `theme.white` in dark color scheme and `theme.black` in light */
   color?: MantineColor;
 
-  /** State of the burger, when `true` burger is transformed into X @default false */
+  /** When `true`, the burger transforms into the `closedState` icon. If set, also controls the `aria-expanded` attribute. @default false */
   opened?: boolean;
+
+  /** Icon shown when `opened` is `true` @default 'x' */
+  closedState?: 'x' | 'rightArrow' | 'leftArrow';
 
   /** `transition-duration` property value in ms @default 300 */
   transitionDuration?: number;
@@ -55,6 +58,10 @@ export type BurgerFactory = Factory<{
   vars: BurgerCssVariables;
 }>;
 
+const defaultProps = {
+  closedState: 'x',
+} satisfies Partial<BurgerProps>;
+
 const varsResolver = createVarsResolver<BurgerFactory>(
   (theme, { color, size, lineSize, transitionDuration, transitionTimingFunction }) => ({
     root: {
@@ -69,7 +76,7 @@ const varsResolver = createVarsResolver<BurgerFactory>(
 );
 
 export const Burger = factory<BurgerFactory>((_props) => {
-  const props = useProps('Burger', null, _props);
+  const props = useProps('Burger', defaultProps, _props);
   const {
     classNames,
     className,
@@ -78,6 +85,7 @@ export const Burger = factory<BurgerFactory>((_props) => {
     unstyled,
     vars,
     opened,
+    closedState,
     children,
     transitionDuration,
     transitionTimingFunction,
@@ -101,8 +109,8 @@ export const Burger = factory<BurgerFactory>((_props) => {
   });
 
   return (
-    <UnstyledButton {...getStyles('root')} {...others}>
-      <Box mod={['reduce-motion', { opened }]} {...getStyles('burger')} />
+    <UnstyledButton aria-expanded={opened} {...getStyles('root')} {...others}>
+      <Box mod={['reduce-motion', { opened, closedState }]} {...getStyles('burger')} />
       {children}
     </UnstyledButton>
   );

@@ -12,8 +12,8 @@ import {
   useRandomClassName,
   useStyles,
 } from '../../core';
-import { GridBreakpoints, GridProvider, type GridContextValue } from './Grid.context';
-import { GridCol, type GridColProps } from './GridCol/GridCol';
+import { GridBreakpoints, GridProvider, GridContextValue } from './Grid.context';
+import { GridCol, GridColProps } from './GridCol/GridCol';
 import { GridVariables } from './GridVariables';
 import classes from './Grid.module.css';
 export type GridStylesNames = 'root' | 'col' | 'inner' | 'container';
@@ -22,34 +22,34 @@ export type GridCssVariables = {
 };
 
 export interface GridProps extends BoxProps, StylesApiProps<GridFactory>, ElementProps<'div'> {
-  /** Gap between columns and rows, key of `theme.spacing` or any valid CSS value @default 'md' */
+  /** Gap between columns and rows, key of `theme.spacing` or any valid CSS value @default 'md' @category appearance */
   gap?: StyleProp<MantineSpacing>;
 
-  /** Row gap, overrides `gap` for vertical spacing */
+  /** Row gap, overrides `gap` for vertical spacing @category appearance */
   rowGap?: StyleProp<MantineSpacing>;
 
-  /** Column gap, overrides `gap` for horizontal spacing */
+  /** Column gap, overrides `gap` for horizontal spacing @category appearance */
   columnGap?: StyleProp<MantineSpacing>;
 
-  /** If set, columns in the last row expand to fill all available space @default false */
+  /** If set, columns expand to fill the remaining space in their row @default false @category appearance */
   grow?: boolean;
 
-  /** Sets `justify-content` @default flex-start */
+  /** Sets `justify-content` @default flex-start @category appearance */
   justify?: React.CSSProperties['justifyContent'];
 
-  /** Sets `align-items` @default stretch */
+  /** Sets `align-items` @default stretch @category appearance */
   align?: React.CSSProperties['alignItems'];
 
-  /** Number of columns in each row @default 12 */
+  /** Number of columns in each row @default 12 @category appearance */
   columns?: number;
 
-  /** Sets `overflow` CSS property on the root element @default 'visible' */
+  /** Sets `overflow` CSS property on the root element @default 'visible' @category appearance */
   overflow?: React.CSSProperties['overflow'];
 
-  /** Type of queries used for responsive styles @default 'media' */
+  /** Type of queries used for responsive styles. With `'container'`, responsive values are based on the width of the grid's parent element instead of the viewport width @default 'media' @category appearance */
   type?: 'media' | 'container';
 
-  /** Breakpoints values, only used with `type="container"` */
+  /** Breakpoints values used in media and container queries, overrides `theme.breakpoints` for this grid and its columns @category appearance */
   breakpoints?: GridBreakpoints;
 }
 
@@ -92,6 +92,7 @@ export const Grid = factory<GridFactory>((_props) => {
     columns,
     align,
     justify,
+    overflow,
     children,
     breakpoints,
     type,
@@ -115,25 +116,25 @@ export const Grid = factory<GridFactory>((_props) => {
 
   const responsiveClassName = useRandomClassName();
 
-  if (type === 'container' && breakpoints) {
-    return (
-      <GridProvider value={{ getStyles, grow, columns, breakpoints, type }}>
-        <GridVariables selector={`.${responsiveClassName}`} {...props} />
-        <div {...getStyles('container')}>
-          <Box {...getStyles('root', { className: responsiveClassName })} {...others}>
-            <div {...getStyles('inner')}>{children}</div>
-          </Box>
-        </div>
-      </GridProvider>
-    );
-  }
+  const isContainer = type === 'container';
+
+  const root = (
+    <Box {...getStyles('root', { className: responsiveClassName })} {...others}>
+      <div {...getStyles('inner')}>{children}</div>
+    </Box>
+  );
 
   return (
     <GridProvider value={{ getStyles, grow, columns, breakpoints, type }}>
-      <GridVariables selector={`.${responsiveClassName}`} {...props} />
-      <Box {...getStyles('root', { className: responsiveClassName })} {...others}>
-        <div {...getStyles('inner')}>{children}</div>
-      </Box>
+      <GridVariables
+        selector={`.${responsiveClassName}`}
+        gap={gap}
+        rowGap={rowGap}
+        columnGap={columnGap}
+        breakpoints={breakpoints}
+        type={type}
+      />
+      {isContainer ? <div {...getStyles('container')}>{root}</div> : root}
     </GridProvider>
   );
 });

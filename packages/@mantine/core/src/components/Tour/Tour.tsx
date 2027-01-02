@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { isValidElement, useEffect, useId, useRef, useState } from 'react';
 import { useMergedRef } from '@mantine/hooks';
 import {
   Box,
@@ -15,20 +15,20 @@ import {
   useStyles,
 } from '../../core';
 import { FocusTrap } from '../FocusTrap';
-import { OptionalPortal, type PortalProps } from '../Portal';
-import { Transition, type TransitionOverride } from '../Transition';
+import { OptionalPortal, PortalProps } from '../Portal';
+import { Transition, TransitionOverride } from '../Transition';
 import { getOverlayHitPath } from './get-overlay-hit-path';
-import { defaultLabels, TourLabels, TourProvider } from './Tour.context';
-import { TourBeacon, type TourBeaconProps } from './TourBeacon/TourBeacon';
+import { defaultLabels, TourLabels, TourProgressContext, TourProvider } from './Tour.context';
+import { TourBeacon, TourBeaconProps } from './TourBeacon/TourBeacon';
 import { TourBeaconPositioned } from './TourBeaconPositioned';
-import { TourBody, type TourBodyProps } from './TourBody/TourBody';
-import { TourCloseButton, type TourCloseButtonProps } from './TourCloseButton/TourCloseButton';
-import { TourNavigation, type TourNavigationProps } from './TourNavigation/TourNavigation';
-import { TourOverlay, type TourOverlayProps } from './TourOverlay/TourOverlay';
-import { TourRoot, type TourRootProps } from './TourRoot/TourRoot';
-import { TourStep, type TourStepProps } from './TourStep/TourStep';
-import { TourTitle, type TourTitleProps } from './TourTitle/TourTitle';
-import { TourTooltip, type TourTooltipProps } from './TourTooltip/TourTooltip';
+import { TourBody, TourBodyProps } from './TourBody/TourBody';
+import { TourCloseButton, TourCloseButtonProps } from './TourCloseButton/TourCloseButton';
+import { TourNavigation, TourNavigationProps } from './TourNavigation/TourNavigation';
+import { TourOverlay, TourOverlayProps } from './TourOverlay/TourOverlay';
+import { TourRoot, TourRootProps } from './TourRoot/TourRoot';
+import { TourStep, TourStepProps } from './TourStep/TourStep';
+import { TourTitle, TourTitleProps } from './TourTitle/TourTitle';
+import { TourTooltip, TourTooltipProps } from './TourTooltip/TourTooltip';
 import { useTooltipAutoFocus } from './use-tooltip-auto-focus';
 import { useTour } from './use-tour';
 import classes from './Tour.module.css';
@@ -59,61 +59,61 @@ export type TourCssVariables = {
 };
 
 export interface TourProps extends BoxProps, StylesApiProps<TourFactory>, ElementProps<'div'> {
-  /** Whether the tour is active @default false */
+  /** Whether the tour is active @default false @category state */
   active?: boolean;
 
-  /** Called when the tour is closed */
+  /** Called when the tour is closed @category state */
   onClose?: () => void;
 
-  /** Controlled current step index */
+  /** Controlled current step index @category state */
   step?: number;
 
-  /** Uncontrolled default step index @default 0 */
+  /** Uncontrolled default step index @default 0 @category state */
   defaultStep?: number;
 
-  /** Called when step changes */
+  /** Called when step changes @category state */
   onStepChange?: (step: number) => void;
 
-  /** Called when a step opens */
+  /** Called when a step opens @category behavior */
   onStepOpen?: (step: number) => void;
 
-  /** Called when a step closes */
+  /** Called when a step closes @category behavior */
   onStepClose?: (step: number) => void;
 
-  /** Tour mode @default "guided" */
+  /** Tour mode @default "guided" @category behavior */
   mode?: 'guided' | 'beacon';
 
-  /** Whether to display the overlay @default true */
+  /** Whether to display the overlay @default true @category appearance */
   withOverlay?: boolean;
 
-  /** Whether pointer events pass through the spotlight cutout to the target element, the rest of the overlay keeps blocking clicks @default false */
+  /** Whether pointer events pass through the spotlight cutout to the target element, the rest of the overlay keeps blocking clicks @default false @category behavior */
   withOverlayInteraction?: boolean;
 
-  /** Whether to display the close button @default true */
+  /** Whether to display the close button @default true @category appearance */
   withCloseButton?: boolean;
 
-  /** Whether keyboard navigation is enabled in guided mode @default true */
+  /** Whether keyboard navigation is enabled in guided mode @default true @category behavior */
   withKeyboardNavigation?: boolean;
 
-  /** Whether to scroll target elements into view @default true */
+  /** Whether to scroll target elements into view @default true @category behavior */
   withScrollIntoView?: boolean;
 
-  /** Custom scroll handler */
+  /** Custom scroll handler @category behavior */
   scrollToHandler?: (element: HTMLElement) => void;
 
-  /** Padding around the spotlight cutout in px @default 8 */
+  /** Padding around the spotlight cutout in px @default 8 @category appearance */
   spotlightPadding?: number;
 
-  /** Border radius of the spotlight cutout in px @default 4 */
+  /** Border radius of the spotlight cutout in px @default 4 @category appearance */
   spotlightRadius?: number;
 
-  /** Whether pressing Escape closes the tour @default true */
+  /** Whether pressing Escape closes the tour @default true @category behavior */
   closeOnEscape?: boolean;
 
-  /** Whether clicking the overlay closes the tour, with `withOverlayInteraction` only clicks outside the spotlight cutout close it @default false */
+  /** Whether clicking the overlay closes the tour, with `withOverlayInteraction` only clicks outside the spotlight cutout close it @default false @category behavior */
   closeOnOverlayClick?: boolean;
 
-  /** Labels for tour UI elements */
+  /** Labels for tour UI elements @category appearance */
   labels?: Partial<TourLabels>;
 
   /** Whether to render inside a portal @default true */
@@ -125,25 +125,25 @@ export interface TourProps extends BoxProps, StylesApiProps<TourFactory>, Elemen
   /** z-index of the tour @default 10000 */
   zIndex?: string | number;
 
-  /** Transition props for the tooltip @default { duration: 200, transition: 'pop' } */
+  /** Transition props for the tooltip @default { duration: 200, transition: 'pop' } @category appearance */
   transitionProps?: TransitionOverride;
 
-  /** Duration of the tooltip position transition between steps in ms @default 300 */
+  /** Duration of the tooltip position transition between steps in ms @default 300 @category appearance */
   stepTransitionDuration?: number;
 
-  /** Max width of the tooltip, tooltip always takes this width if viewport allows @default 360 */
+  /** Max width of the tooltip, tooltip always takes this width if viewport allows @default 360 @category appearance */
   maxWidth?: number;
 
-  /** Tour step overlay color @default "rgba(0, 0, 0, 0.5)" */
+  /** Tour step overlay color @default "rgba(0, 0, 0, 0.5)" @category appearance */
   overlayColor?: string;
 
-  /** Key of `theme.colors` or any valid CSS color, controls beacon color and `Tour.Navigation` next button color @default theme.primaryColor */
+  /** Key of `theme.colors` or any valid CSS color, controls beacon color and `Tour.Navigation` next button color @default theme.primaryColor @category appearance */
   color?: MantineColor;
 
-  /** Key of `theme.shadows` or any valid CSS box-shadow value, controls the tooltip shadow @default 'md' */
+  /** Key of `theme.shadows` or any valid CSS box-shadow value, controls the tooltip shadow @default 'md' @category appearance */
   tooltipShadow?: string;
 
-  /** Tour steps – `Tour.Step` elements must be direct children (arrays are supported, Fragments and wrapper components are not) */
+  /** Tour steps – `Tour.Step` elements must be direct children (arrays are supported, Fragments and wrapper components are not) @category appearance */
   children?: React.ReactNode;
 }
 
@@ -204,6 +204,40 @@ function getBeaconLabel(label: string, title: React.ReactNode) {
   return typeof title === 'string' || typeof title === 'number' ? `${label}: ${title}` : label;
 }
 
+function getBeaconDescription(
+  title: React.ReactNode,
+  attributes?: React.HTMLAttributes<HTMLElement>
+) {
+  if (
+    isValidElement<{ children?: React.ReactNode }>(title) &&
+    typeof title.type === 'string' &&
+    ['strong', 'em', 'b', 'i', 'span'].includes(title.type) &&
+    typeof title.props.children === 'string' &&
+    Object.keys(title.props).length === 1 &&
+    attributes?.['aria-label'] === undefined &&
+    attributes?.['aria-labelledby'] === undefined &&
+    attributes?.['aria-describedby'] === undefined &&
+    attributes?.['aria-description'] === undefined &&
+    attributes?.title === undefined &&
+    attributes?.role === undefined
+  ) {
+    return title.props.children.trim().replace(/\s+/g, ' ') || undefined;
+  }
+
+  return undefined;
+}
+
+function isAvailablePanel(props?: Record<string, unknown>) {
+  return (
+    !props?.component &&
+    !props?.renderRoot &&
+    !props?.hidden &&
+    !props?.inert &&
+    props?.['aria-hidden'] !== true &&
+    props?.['aria-hidden'] !== 'true'
+  );
+}
+
 export const Tour = factory<TourFactory>((_props) => {
   const props = useProps('Tour', defaultProps, _props);
   const {
@@ -247,6 +281,21 @@ export const Tour = factory<TourFactory>((_props) => {
   } = props;
 
   const labels: TourLabels = { ...defaultLabels, ...labelsProp };
+  const beacon = attributes?.beacon;
+  const opensDialog =
+    mode === 'beacon' &&
+    isAvailablePanel({ ...attributes?.root, ...others }) &&
+    isAvailablePanel(attributes?.tooltip) &&
+    isAvailablePanel(beacon) &&
+    (!beacon ||
+      (!('onClick' in beacon) &&
+        !('target' in beacon) &&
+        !beacon.disabled &&
+        beacon.role === undefined &&
+        beacon['aria-disabled'] === undefined &&
+        beacon['aria-haspopup'] === undefined &&
+        beacon['aria-controls'] === undefined &&
+        beacon['aria-expanded'] === undefined));
   const spotlightPaddingValue = spotlightPadding!;
   const id = useId();
   const maskId = `${id}-mask`;
@@ -273,8 +322,10 @@ export const Tour = factory<TourFactory>((_props) => {
     constrainedWidth,
     stepMoving,
     showTooltip,
+    missingStep,
     clearExitedTarget,
   } = useTour({
+    tourId: id,
     active,
     onClose,
     step: stepProp,
@@ -294,10 +345,10 @@ export const Tour = factory<TourFactory>((_props) => {
   });
 
   useEffect(() => {
-    if (!active) {
+    if (!active || (missingStep && document.activeElement !== document.body)) {
       beaconToFocusRef.current = null;
     }
-  }, [active]);
+  }, [active, missingStep]);
 
   const resolvedSpotlightPadding = displayStep?.spotlightPadding ?? spotlightPaddingValue;
   const resolvedSpotlightRadius = displayStep?.spotlightRadius ?? spotlightRadius ?? 4;
@@ -325,6 +376,10 @@ export const Tour = factory<TourFactory>((_props) => {
     vars,
     varsResolver,
   });
+
+  if (missingStep) {
+    return null;
+  }
 
   return (
     <TourProvider
@@ -441,12 +496,14 @@ export const Tour = factory<TourFactory>((_props) => {
                   }}
                   pulseStyles={getStyles('beaconPulse')}
                   {...getStyles('beacon')}
+                  opensDialog={opensDialog}
+                  stepDescription={getBeaconDescription(stepData.title, attributes?.beacon)}
                 />
               );
             })}
 
           <Transition
-            mounted={showTooltip && !!displayStep}
+            mounted={showTooltip}
             duration={transitionProps?.duration ?? 200}
             transition={transitionProps?.transition ?? 'pop'}
             onExited={clearExitedTarget}
@@ -461,6 +518,7 @@ export const Tour = factory<TourFactory>((_props) => {
               <FocusTrap active={focusTrapActive} innerRef={tooltipMergedRef}>
                 <Box
                   {...getStyles('tooltip')}
+                  data-mantine-tour-tooltip={id}
                   role="dialog"
                   tabIndex={-1}
                   aria-labelledby={titleMounted ? titleId : undefined}
@@ -498,7 +556,9 @@ export const Tour = factory<TourFactory>((_props) => {
                   {withCloseButton && <TourCloseButton />}
                   {displayStep?.title && <TourTitle>{displayStep.title}</TourTitle>}
                   {displayStep?.children && <TourBody>{displayStep.children}</TourBody>}
-                  <TourNavigation />
+                  <TourProgressContext value={showTooltip}>
+                    <TourNavigation />
+                  </TourProgressContext>
                 </Box>
               </FocusTrap>
             )}

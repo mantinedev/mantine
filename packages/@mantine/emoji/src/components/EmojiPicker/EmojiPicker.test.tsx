@@ -1,5 +1,5 @@
 import { act, fireEvent, waitFor } from '@testing-library/react';
-import { DirectionProvider, Input } from '@mantine/core';
+import { DirectionProvider, Input, MantineProvider } from '@mantine/core';
 import { render, userEvent } from '@mantine-tests/core';
 import { EmojiPicker } from './EmojiPicker';
 
@@ -107,14 +107,20 @@ describe('@mantine/emoji/EmojiPicker', () => {
 
   it('renders emoji grid', () => {
     const { container } = render(<EmojiPicker {...defaultProps} />);
-    const emojiButtons = container.querySelectorAll('[role="gridcell"]');
-    expect(emojiButtons.length).toBe(3);
+    const emojiButtons = container.querySelectorAll('button[role="gridcell"]');
+    expect(emojiButtons).toHaveLength(3);
+    expect(emojiButtons[0]).toHaveAccessibleName('Grinning Face');
+    expect(emojiButtons[1]).toHaveAccessibleName('Thumbs Up');
+    expect(emojiButtons[2]).toHaveAccessibleName('Dog Face');
+    expect(getGrid(container).querySelector('[aria-selected]')).toBeNull();
   });
 
-  it('renders category labels', () => {
-    const { getByText } = render(<EmojiPicker {...defaultProps} />);
-    expect(getByText('Smileys & People')).toBeInTheDocument();
-    expect(getByText('Animals & Nature')).toBeInTheDocument();
+  it('renders category labels as grid cells instead of column headers', () => {
+    const { getByRole, queryByRole } = render(<EmojiPicker {...defaultProps} />);
+    expect(queryByRole('columnheader')).not.toBeInTheDocument();
+    for (const { label } of testData.categories) {
+      expect(getByRole('gridcell', { name: label })).toHaveTextContent(label);
+    }
   });
 
   it('reports the full grid size and absolute row indices when scrolled to another category', () => {
@@ -129,11 +135,17 @@ describe('@mantine/emoji/EmojiPicker', () => {
   });
 
   it('updates the row count and indices when filtering the grid', async () => {
-    const { container, getByRole } = render(<EmojiPicker data={boundaryData} columns={3} />);
+    const { container, getByRole, getAllByRole } = render(
+      <EmojiPicker data={boundaryData} columns={3} />
+    );
     await userEvent.type(getByRole('searchbox'), 'b3');
     expect(getGrid(container)).toHaveAttribute('aria-rowcount', '2');
-    expect(getByRole('columnheader').closest('[role="row"]')).toHaveAttribute('aria-rowindex', '1');
-    expect(getByRole('gridcell').closest('[role="row"]')).toHaveAttribute('aria-rowindex', '2');
+    const cells = getAllByRole('gridcell');
+    expect(cells).toHaveLength(2);
+    expect(cells[0]).toHaveAccessibleName('Search Results');
+    expect(cells[0].closest('[role="row"]')).toHaveAttribute('aria-rowindex', '1');
+    expect(cells[1]).toHaveAccessibleName('b3');
+    expect(cells[1].closest('[role="row"]')).toHaveAttribute('aria-rowindex', '2');
   });
 
   it('calls onEmojiSelect when emoji is clicked', async () => {
@@ -167,13 +179,16 @@ describe('@mantine/emoji/EmojiPicker', () => {
   });
 
   it('labels the preview with labels.preview and does not announce hover changes', () => {
-    const { container } = render(
+    const { container, getByRole } = render(
       <EmojiPicker {...defaultProps} labels={{ preview: 'Vorschau' }} />
     );
     const preview = container.querySelector('.mantine-EmojiPicker-preview')!;
     expect(preview).toHaveAttribute('role', 'group');
     expect(preview).toHaveAttribute('aria-label', 'Vorschau');
-    expect(container.querySelector('[aria-live]')).not.toBeInTheDocument();
+    pointerOver(getByRole('gridcell', { name: 'Dog Face' }), 5);
+    expect(preview).toHaveTextContent('Dog Face');
+    expect(preview.closest('[aria-live]')).toBeNull();
+    expect(container.querySelector('[aria-live="polite"]')).toBeEmptyDOMElement();
   });
 
   it('applies category label overrides', () => {
@@ -366,17 +381,64 @@ describe('@mantine/emoji/EmojiPicker', () => {
     expect(container.querySelector('[role="searchbox"]')).toBeNull();
   });
 
-  it('does not set aria-activedescendant before keyboard navigation', () => {
+  it('does not set aria-activedescendant before grid focus or keyboard navigation', () => {
     const { container } = render(<EmojiPicker data={boundaryData} />);
     expect(getGrid(container)).not.toHaveAttribute('aria-activedescendant');
   });
 
-  it('moves focus to search on Escape in the grid', () => {
-    const { container } = render(<EmojiPicker data={boundaryData} />);
+  it.each(['Enter', 'Space'])('identifies the entry emoji before %s picks it', async (key) => {
+    const spy = jest.fn();
+    const { getByRole } = render(
+      <EmojiPicker
+        {...defaultProps}
+        withSearch={false}
+        withCategoryNav={false}
+        onEmojiSelect={spy}
+      />
+    );
+    const grid = getByRole('grid');
+    const first = getByRole('gridcell', { name: 'Grinning Face' });
+    await userEvent.tab();
+    expect(grid).toHaveFocus();
+    expect(document.getElementById(grid.getAttribute('aria-activedescendant')!)).toBe(first);
+    expect(grid.querySelector('[data-focused]')).toBeNull();
+    expect(first).not.toHaveAttribute('aria-selected');
+    expect(spy).not.toHaveBeenCalled();
+
+    press(grid, key === 'Space' ? ' ' : key);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ id: 'grinning' }));
+  });
+
+  it('only exposes the entry cell while its row is mounted', () => {
+    mockFirstRow = 2;
+    const { container, getByRole, rerender } = render(<EmojiPicker {...defaultProps} />);
     const grid = getGrid(container);
-    grid.focus();
+    act(() => grid.focus());
+    expect(grid).not.toHaveAttribute('aria-activedescendant');
+
+    mockFirstRow = 0;
+    rerender(<EmojiPicker {...defaultProps} />);
+    const first = getByRole('gridcell', { name: 'Grinning Face' });
+    expect(grid).toHaveAttribute('aria-activedescendant', first.id);
+    mockFirstRow = 2;
+    rerender(<EmojiPicker {...defaultProps} />);
+    expect(grid).not.toHaveAttribute('aria-activedescendant');
+  });
+
+  it('returns focus to search on Escape without sharing the grid entry cell', async () => {
+    const { container, getByRole } = render(<EmojiPicker {...defaultProps} />);
+    const search = getByRole('searchbox');
+    await userEvent.type(search, 'dog');
+    const grid = getGrid(container);
+    const dog = getByRole('gridcell', { name: 'Dog Face' });
+    act(() => grid.focus());
+    expect(grid).toHaveAttribute('aria-activedescendant', dog.id);
+    expect(search).not.toHaveAttribute('aria-activedescendant');
     press(grid, 'Escape');
-    expect(container.querySelector('[role="searchbox"]')).toHaveFocus();
+    expect(search).toHaveFocus();
+    expect(search).not.toHaveAttribute('aria-activedescendant');
+    expect(grid).not.toHaveAttribute('aria-activedescendant');
   });
 
   it('does not steal focus on Escape handled by an outer layer', () => {
@@ -393,7 +455,7 @@ describe('@mantine/emoji/EmojiPicker', () => {
       </div>
     );
     const grid = getGrid(container);
-    grid.focus();
+    act(() => grid.focus());
     press(grid, 'Escape');
     expect(getByText('trigger')).toHaveFocus();
   });
@@ -407,7 +469,7 @@ describe('@mantine/emoji/EmojiPicker', () => {
     const content = container.querySelector('.mantine-EmojiPicker-content')!;
     expect(content.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
     expect(content).not.toHaveAttribute('tabindex');
-    expect(content.querySelectorAll('[role="columnheader"]')).toHaveLength(2);
+    expect(content.querySelectorAll('[data-category] [role="gridcell"]')).toHaveLength(2);
   });
 
   it('clears search with the clear button and keeps focus in the search input', async () => {
@@ -421,14 +483,27 @@ describe('@mantine/emoji/EmojiPicker', () => {
     expect(search).toHaveFocus();
   });
 
-  it('aligns the category header to the start on category nav click', async () => {
+  it('scrolls to the category header and highlights the anchor on the first ArrowDown', async () => {
     mockScrollToIndex.mockClear();
-    const { container, getByLabelText } = render(<EmojiPicker data={boundaryData} columns={3} />);
+    const { container, getByLabelText, getByRole } = render(
+      <EmojiPicker data={boundaryData} columns={3} />
+    );
     await userEvent.click(getByLabelText('Nature'));
     expect(mockScrollToIndex).toHaveBeenLastCalledWith(3, { align: 'start' });
-    press(getGrid(container), 'ArrowDown');
+    const grid = getGrid(container);
+    const first = getByRole('gridcell', { name: 'b0' });
+    act(() => grid.focus());
+    expect(grid).toHaveAttribute('aria-activedescendant', first.id);
+    expect(getActiveEmoji(container)).toBeUndefined();
+    press(grid, 'ArrowDown');
+    expect(grid).toHaveAttribute('aria-activedescendant', first.id);
     expect(getActiveEmoji(container)).toBe('b0');
     expect(mockScrollToIndex).toHaveBeenLastCalledWith(4, { align: 'auto' });
+    press(grid, 'ArrowDown');
+    const next = getByRole('gridcell', { name: 'b3' });
+    expect(grid).toHaveAttribute('aria-activedescendant', next.id);
+    expect(getActiveEmoji(container)).toBe('b3');
+    expect(grid.querySelector('[aria-selected]')).toBeNull();
   });
 
   it('keeps the category nav while searching', async () => {
@@ -545,6 +620,81 @@ describe('@mantine/emoji/EmojiPicker', () => {
     );
   });
 
+  it('describes the empty focus target when there is no search field or emoji grid', () => {
+    const props = {
+      withSearch: false,
+      withPreview: false,
+      withSkinToneSelector: false,
+      labels: { noResults: 'Keine gespeicherten Reaktionen' },
+    };
+    const { container, getByRole, getByText, rerender } = render(
+      <EmojiPicker {...props} data={{ categories: [], emojis: {} }} />
+    );
+    const viewport = container.querySelector<HTMLElement>('[data-scrollarea-viewport]')!;
+    const notice = getByText(props.labels.noResults);
+    expect(viewport).toHaveAttribute('tabindex', '-1');
+    expect(document.getElementById(viewport.getAttribute('aria-describedby')!)).toBe(notice);
+    act(() => viewport.focus());
+    expect(viewport).toHaveFocus();
+    expect(viewport).toHaveAccessibleDescription(props.labels.noResults);
+
+    rerender(<EmojiPicker {...props} data={testData} searchValue="zzz" />);
+    expect(getByText(props.labels.noResults)).toBe(notice);
+    expect(viewport).toHaveFocus();
+    expect(viewport).toHaveAccessibleDescription(props.labels.noResults);
+
+    rerender(<EmojiPicker {...props} data={testData} searchValue="" />);
+    expect(getByRole('grid')).toBe(viewport);
+    expect(viewport).toHaveFocus();
+    expect(viewport).not.toHaveAttribute('aria-describedby');
+    expect(notice).toBeEmptyDOMElement();
+  });
+
+  it('combines viewport descriptions with the custom empty notice once', () => {
+    const picker = (withScope: boolean) => (
+      <>
+        <span id="hint">Private</span>
+        <span id="scope">This workspace</span>
+        <EmojiPicker
+          data={{ categories: [], emojis: {} }}
+          withSearch={false}
+          emptySearchContent={<span>Keine Treffer</span>}
+          attributes={{ empty: { id: 'notice', lang: 'de' } }}
+          scrollAreaProps={{
+            viewportProps: { id: 'saved', 'aria-label': 'Reactions', 'aria-describedby': 'hint' },
+            attributes: {
+              viewport: withScope ? { 'aria-describedby': 'scope  hint' } : { lang: 'en' },
+            },
+          }}
+        />
+      </>
+    );
+    const { container, getByText, rerender } = render(picker(true));
+    const viewport = container.querySelector('[data-scrollarea-viewport]');
+    const notice = getByText('Keine Treffer').closest('[aria-live="polite"]');
+    expect(notice).toHaveAttribute('id', 'notice');
+    expect(notice).toHaveAttribute('lang', 'de');
+    expect(viewport).toHaveAttribute('id', 'saved');
+    expect(viewport).toHaveAttribute('aria-label', 'Reactions');
+    expect(viewport).toHaveAccessibleDescription('Private This workspace Keine Treffer');
+
+    rerender(picker(false));
+    expect(viewport).toHaveAccessibleDescription('Private Keine Treffer');
+  });
+
+  it.each(['aria-description', 'title'] as const)('does not mask a viewport %s', (attribute) => {
+    const { container } = render(
+      <EmojiPicker
+        data={{ categories: [], emojis: {} }}
+        withSearch={false}
+        scrollAreaProps={{ viewportProps: { [attribute]: 'Save a reaction first' } }}
+      />
+    );
+    const viewport = container.querySelector('[data-scrollarea-viewport]');
+    expect(viewport).toHaveAttribute(attribute, 'Save a reaction first');
+    expect(viewport).not.toHaveAttribute('aria-describedby');
+  });
+
   it('renders empty search content inside the scroll area', async () => {
     const { container } = render(
       <EmojiPicker data={boundaryData} scrollAreaProps={{ style: { height: 500 } }} />
@@ -557,6 +707,43 @@ describe('@mantine/emoji/EmojiPicker', () => {
     expect(content.contains(empty)).toBe(true);
     expect(content.style.height).toBe('500px');
     expect(container.querySelector('[role="grid"]')).not.toBeInTheDocument();
+  });
+
+  it('reuses one polite region for repeated empty searches with custom content', async () => {
+    const message = 'Keine Treffer';
+    const { container, getByRole, getByText, queryByRole, queryByText } = render(
+      <EmojiPicker
+        {...defaultProps}
+        emptySearchContent={<span>{message}</span>}
+        styles={{ empty: { display: 'grid' } }}
+      />
+    );
+    const search = getByRole('searchbox');
+    const region = container.querySelector<HTMLElement>('[aria-live="polite"]');
+    expect(region).toBeEmptyDOMElement();
+    expect(region).toHaveStyle({ display: 'flex' });
+    expect(getByRole('grid')).not.toContainElement(region);
+    await userEvent.type(search, 'dog');
+
+    for (let i = 0; i < 2; i += 1) {
+      await userEvent.keyboard('x');
+      expect(getByText(message).closest('[aria-live="polite"]')).toBe(region);
+      expect(region).toHaveStyle({ display: 'grid' });
+      expect(queryByText('No emojis found')).not.toBeInTheDocument();
+      expect(queryByRole('grid')).not.toBeInTheDocument();
+      expect(container.querySelector('[data-scrollarea-viewport]')).not.toHaveAttribute(
+        'aria-describedby'
+      );
+      expect(search).not.toHaveAttribute('aria-controls');
+      expect(search).not.toHaveAttribute('aria-activedescendant');
+
+      await userEvent.keyboard('{Backspace}');
+      expect(region).toBeInTheDocument();
+      expect(region).toBeEmptyDOMElement();
+      expect(region).toHaveStyle({ display: 'flex' });
+      expect(getByRole('grid')).not.toContainElement(region);
+      expect(getByRole('gridcell', { name: 'Dog Face' })).toBeInTheDocument();
+    }
   });
 
   it('does not consume an outer Input.Wrapper context in the search input', () => {
@@ -592,5 +779,63 @@ describe('@mantine/emoji/EmojiPicker', () => {
     await userEvent.click(getByLabelText('Skin tone'));
     await waitFor(() => expect(getByLabelText('Dark skin tone')).toHaveFocus());
     expect(getByLabelText('Dark skin tone')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('describes the committed skin tone on return without renaming the trigger', async () => {
+    const { getByLabelText } = render(<EmojiPicker {...defaultProps} defaultSkinTone={3} />);
+    const trigger = getByLabelText('Skin tone');
+    expect(trigger).toHaveAccessibleDescription('Medium skin tone');
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(getByLabelText('Medium skin tone')).toHaveFocus());
+    await userEvent.tab();
+    expect(getByLabelText('Medium-dark skin tone')).toHaveFocus();
+    expect(trigger).toHaveAccessibleDescription('Medium skin tone');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(trigger).toHaveAccessibleName('Skin tone');
+    expect(trigger).toHaveAccessibleDescription('Medium-dark skin tone');
+    expect(trigger).toHaveAttribute('title', 'Skin tone');
+  });
+
+  it('uses the current translated option and skips unavailable tones', () => {
+    const labels = { skinTone: 'Teinte', skinToneLight: 'Clair' };
+    const { getByLabelText, rerender } = render(
+      <EmojiPicker {...defaultProps} labels={labels} skinTone={1} />
+    );
+    const trigger = getByLabelText('Teinte');
+    expect(trigger).toHaveAccessibleDescription('Clair');
+    rerender(<EmojiPicker {...defaultProps} skinTone={9} />);
+    expect(trigger).not.toHaveAttribute('aria-description');
+    rerender(<EmojiPicker {...defaultProps} skinTone={0} />);
+    expect(trigger).toHaveAccessibleDescription('Default skin tone');
+  });
+
+  it('keeps authored trigger help and restores the tone when help is removed', () => {
+    const view = (help = true) => (
+      <MantineProvider
+        env="test"
+        theme={{
+          components: {
+            Popover: { defaultProps: { attributes: { dropdown: { 'data-popup': 'picker' } } } },
+            PopoverTarget: {
+              defaultProps: {
+                role: 'button',
+                attributes: { root: { 'aria-describedby': help ? 'tone-help' : undefined } },
+              },
+            },
+          },
+        }}
+      >
+        <span id="tone-help">Guide</span>
+        <EmojiPicker {...defaultProps} skinTone={1} />
+      </MantineProvider>
+    );
+    const { getByLabelText, rerender } = render(view(true));
+    const trigger = getByLabelText('Skin tone');
+    expect(trigger).toHaveAccessibleDescription('Guide');
+    expect(trigger).not.toHaveAttribute('aria-description');
+    rerender(view(false));
+    expect(trigger).toHaveAccessibleDescription('Light skin tone');
   });
 });

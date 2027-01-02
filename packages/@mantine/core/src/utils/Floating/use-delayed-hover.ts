@@ -16,10 +16,10 @@ export function useDelayedHover({ open, close, openDelay, closeDelay }: UseDelay
     window.clearTimeout(closeTimeout.current);
   };
 
-  const openDropdown = () => {
+  const openDropdown = (immediate = false) => {
     clearTimeouts();
 
-    if (openDelay === 0 || openDelay === undefined) {
+    if (immediate || openDelay === 0 || openDelay === undefined) {
       open();
     } else {
       openTimeout.current = window.setTimeout(open, openDelay);
@@ -38,5 +38,5 @@ export function useDelayedHover({ open, close, openDelay, closeDelay }: UseDelay
 
   useEffect(() => clearTimeouts, []);
 
-  return { openDropdown, closeDropdown };
+  return { openDropdown, closeDropdown, clearTimeouts };
 }

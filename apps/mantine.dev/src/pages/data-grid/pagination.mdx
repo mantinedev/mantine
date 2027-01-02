@@ -1,0 +1,127 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridPagination);
+
+## Basic pagination
+
+Pass `pageSize` to `useDataGrid` to split data into pages, 10 rows per page by default.
+Add `DataGrid.Footer` to display the status text, page size select and page buttons.
+Use `paginationProps` to customize the page buttons:
+
+<Demo data={DataGridDemos.pagination} />
+
+## Status formats
+
+By default, the status text is `1–10 of 20`. Set `statusFormat="long"` to display
+`Showing 1–10 of 20` instead. The number of selected rows is added while rows are selected:
+
+<Demo data={DataGridDemos.footerStatusFormats} />
+
+## Arrows
+
+Set `pagination="arrows"` to replace the page buttons with a `Page 1 of 2` label and
+previous / next controls:
+
+<Demo data={DataGridDemos.footerArrows} />
+
+## Compact layout
+
+In narrow grids, the footer hides the page size selector and shows a compact page label. The breakpoint depends on `size` and `statusFormat`:
+
+<Demo data={DataGridDemos.footerCompact} />
+
+## Status only
+
+Set `pagination="none"` to display the status text only:
+
+<Demo data={DataGridDemos.footerStatusOnly} />
+
+## Page size
+
+Set `pageSizeOptions` to change the available page sizes. The default options are `[10, 25, 50, 100]`.
+Use `selectProps` to customize the select or `withPageSize={false}` to hide it:
+
+<Demo data={DataGridDemos.footerPageSize} />
+
+## One page
+
+When all rows fit on one page, the footer hides the page buttons.
+The page size select stays while a smaller page size would add pages.
+Set `hideWithOnePage={false}` on `DataGrid.Footer` to keep the page buttons:
+
+<Demo data={DataGridDemos.footerOnePage} />
+
+## Controlled pagination
+
+Pass `pagination` and `onPaginationChange` to `useDataGrid` to control pagination state.
+To fetch one page at a time, see [server-side pagination](/data-grid/server-side#server-side-state).
+The pagination state contains `pageIndex` and `pageSize`:
+
+<Demo data={DataGridDemos.controlledPagination} />
+
+## Custom footer
+
+Pass `children` to `DataGrid.Footer` to replace the default controls with your own.
+Use `store.getPagination()`, `store.table.getRowCount()` and the navigation methods below to build them:
+
+<Demo data={DataGridDemos.customFooter} />
+
+## Page navigation methods
+
+Use `store.table` methods in event handlers to navigate between pages.
+Call `setPageIndex` with a zero-based index to jump to a page, or `setPageSize` to change the page size:
+
+```tsx
+import { Button, Group } from '@mantine/core';
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+function EmployeesGrid({ employees }: { employees: { name: string }[] }) {
+  const store = useDataGrid({
+    data: employees,
+    columns: [{ accessorKey: 'name', header: 'Name' }],
+    pageSize: 5,
+  });
+  const { table, pagination } = store;
+
+  return (
+    <DataGrid store={store}>
+      <DataGrid.Footer>
+        <span>Page {pagination.pageIndex + 1} of {table.getPageCount()}</span>
+        <Group gap="xs" ml="auto">
+          <Button onClick={() => table.firstPage()} disabled={!table.getCanPreviousPage()}>First</Button>
+          <Button onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Previous</Button>
+          <Button onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Next</Button>
+          <Button onClick={() => table.lastPage()} disabled={!table.getCanNextPage()}>Last</Button>
+        </Group>
+      </DataGrid.Footer>
+    </DataGrid>
+  );
+}
+```
+
+## Auto-reset page index
+
+By default, the page index resets to `0` when data, sorting or filtering changes.
+Pass `autoResetPageIndex: false` to `useDataGrid` to keep the current page:
+
+```tsx
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+function EmployeesGrid({ employees }: { employees: { name: string }[] }) {
+  const store = useDataGrid({
+    data: employees,
+    columns: [{ accessorKey: 'name', header: 'Name' }],
+    pageSize: 5,
+    withSorting: true,
+    autoResetPageIndex: false,
+  });
+
+  return (
+    <DataGrid store={store}>
+      <DataGrid.Footer />
+    </DataGrid>
+  );
+}
+```

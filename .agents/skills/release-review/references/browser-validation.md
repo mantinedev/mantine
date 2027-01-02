@@ -12,7 +12,7 @@ Check `!!` warnings. `A` means added, `M` changed and `M*` a shared file or regi
 
 ## Chrome
 
-Use Chrome DevTools MCP in an isolated tab, 1200×1000 at DPR 1. Work through all IDs in batches of about 20. Open `http://127.0.0.1:<port>/iframe.html?id=<id>&viewMode=story`.
+Follow [verify](../../verify/SKILL.md#browser-checks) for headless Chrome. Use an isolated tab, 1200×1000 at DPR 1. Work through all IDs in batches of about 20. Open `http://127.0.0.1:<port>/iframe.html?id=<id>&viewMode=story`.
 
 1. Read the demo and the page that embeds it. Check the displayed code, screenshot, clipping, alignment, overlap, styles and console. Try both schemes if the demo provides a toggle.
 2. Exercise every demo control and verify the resulting value, selection or position. Click labels for hidden inputs. Check `document.elementFromPoint` at the center of obstructed controls.
@@ -34,7 +34,7 @@ Replay Chrome findings and engine-sensitive interactions with Playwright MCP or 
 
 ## Safari
 
-Put WebKit-only failures and demos involving keyboard navigation, focus traps, scroll locks, overlays or form controls in `safari-ids.txt`. Run one real Safari session at a time on macOS. If automation needs enabling, ask the user to run `safaridriver --enable` in Terminal. Never quit their Safari.
+Put WebKit-only failures and demos involving keyboard navigation, focus traps, scroll locks, overlays or form controls in `safari-ids.txt`. Confirm desktop availability before opening Safari. Run one real Safari session at a time on macOS. If automation needs enabling, ask the user to run `safaridriver --enable` in Terminal. Never quit their Safari.
 
 ```bash
 node "$scripts/safari-webdriver.mjs" --port "$port" --ids "$state/safari-ids.txt" --out "$state/browser"

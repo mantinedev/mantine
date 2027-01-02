@@ -17,9 +17,10 @@ Model pages on [Slider](../../../apps/mantine.dev/src/pages/core/slider.mdx), [P
 ## Choose the right example
 
 - **Types:** Match public options and callback payloads with TypeScript interfaces. Document defaults beside fields.
-- **Controllers and stores:** Name the hook and show how to connect it to the component, as in [Combobox](../../../apps/mantine.dev/src/pages/core/combobox.mdx). Demonstrate common actions. Standalone examples need imports, data and store initialization inside the component.
+- **Controllers and stores:** Open with one sentence naming the hook and linking to `/guides/controllers`. Demonstrate common actions. Standalone examples need imports, data and store initialization inside the component.
 - **Accessibility:** Show required props in code. Use `<KeyboardEventsTable />` and inline keys like `Tab`, never `<kbd>`.
 - **Inputs:** Uncontrolled forms follow refs, loading follows errors, clearing and creatable examples follow “Read only” or go near the end.
+- **DataGrid:** Link to dedicated server-side and accessibility guides.
 
 ## Format MDX
 
@@ -37,7 +38,8 @@ In `packages/@docs/demos/src/demos/`, check shared uses first. Search `apps/mant
 
 - Teach one behavior. Combine examples differing only in control placement. Isolate dependent controls with the prerequisite prop fixed.
 - Keep one-line data and generators in `Demo.tsx`; move longer datasets to `data.ts` as in `json-viewer/JsonViewer.demo.rootName.tsx`.
-- Expand source on detail pages.
+- Expand source on detail pages. Reserve `defaultExpanded: false` for the DataGrid overview wrapper.
+- Searchable DataGrid demos need minimum height and a no-results message. Reuse `getFilterEmptyStateProps`.
 - Export via `index.ts` and register with `renderDemo` in `<Component>.demos.story.tsx`.
 
 ## Check your changes

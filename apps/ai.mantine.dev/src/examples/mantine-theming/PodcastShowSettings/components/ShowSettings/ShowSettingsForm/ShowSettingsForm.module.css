@@ -1,0 +1,28 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-xl);
+  max-width: 1080px;
+  margin-inline: auto;
+
+  @media (min-width: $mantine-breakpoint-md) {
+    grid-template-columns: minmax(0, 1fr) 200px;
+  }
+}
+
+.content {
+  min-width: 0;
+}
+
+.sections {
+  /* Room for the save bar under the last section */
+  padding-bottom: 80px;
+}
+
+.aside {
+  display: none;
+
+  @media (min-width: $mantine-breakpoint-md) {
+    display: block;
+  }
+}

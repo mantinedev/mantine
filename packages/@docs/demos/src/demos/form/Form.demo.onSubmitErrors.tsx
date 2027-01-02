@@ -12,7 +12,6 @@ import { notifications } from '@mantine/notifications';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { name: '', email: '' },
     validate: {
       name: (value) => (value.length < 2 ? 'Name must have at least 2 letters' : null),
@@ -33,14 +32,12 @@ function Demo() {
       <TextInput
         label="Name"
         placeholder="Name"
-        key={form.key('name')}
         {...form.getInputProps('name')}
       />
       <TextInput
         mt="sm"
         label="Email"
         placeholder="Email"
-        key={form.key('email')}
         {...form.getInputProps('email')}
       />
       <Button type="submit" mt="sm">
@@ -53,7 +50,6 @@ function Demo() {
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { name: '', email: '' },
     validate: {
       name: (value) => (value.length < 2 ? 'Name must have at least 2 letters' : null),
@@ -71,19 +67,8 @@ function Demo() {
 
   return (
     <form onSubmit={form.onSubmit(console.log, handleError)}>
-      <TextInput
-        label="Name"
-        placeholder="Name"
-        key={form.key('name')}
-        {...form.getInputProps('name')}
-      />
-      <TextInput
-        mt="sm"
-        label="Email"
-        placeholder="Email"
-        key={form.key('email')}
-        {...form.getInputProps('email')}
-      />
+      <TextInput label="Name" placeholder="Name" {...form.getInputProps('name')} />
+      <TextInput mt="sm" label="Email" placeholder="Email" {...form.getInputProps('email')} />
       <Button type="submit" mt="sm">
         Submit
       </Button>

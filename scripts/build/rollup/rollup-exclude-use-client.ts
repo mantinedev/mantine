@@ -1,6 +1,9 @@
 // Files names that should not have use client directive at the top of the output file
 export const ROLLUP_EXCLUDE_USE_CLIENT = [
   'index',
+  'components/QRCode/encode-qr',
+  'components/QRCode/encoder/encode',
+  'components/QRCode/encoder/qrcode',
   'core/utils/deep-merge/deep-merge',
   'core/utils/units-converters/rem',
   'core/utils/units-converters/px',
@@ -14,6 +17,7 @@ export const ROLLUP_EXCLUDE_USE_CLIENT = [
   'core/MantineProvider/color-functions/to-rgba/to-rgba',
   'core/MantineProvider/default-colors',
   'core/MantineProvider/default-theme',
+  'core/MantineProvider/get-color-shade-name',
   'core/MantineProvider/merge-mantine-theme/merge-mantine-theme',
   'core/MantineProvider/MantineCssVariables/virtual-color/virtual-color',
   'core/MantineProvider/color-functions/colors-tuple/colors-tuple',

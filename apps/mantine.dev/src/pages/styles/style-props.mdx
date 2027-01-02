@@ -59,7 +59,8 @@ function Demo() {
 }
 ```
 
-In the `c`, `bd` and `bg` props you can reference colors from `theme.colors`:
+In the `c`, `bd` and `bg` props you can reference colors from `theme.colors`.
+You can also use [surface colors](/theming/colors/#surface-colors) with `bg`:
 
 ```tsx
 import { Box } from '@mantine/core';
@@ -72,6 +73,8 @@ function Demo() {
 
       {/* background: theme.colors.orange[1] */}
       <Box bg="orange.1" />
+
+      <Box bg="surface-panel" />
 
       {/* border: 1px solid theme.colors.red[6] */}
       <Box bd="1px solid red.6" />

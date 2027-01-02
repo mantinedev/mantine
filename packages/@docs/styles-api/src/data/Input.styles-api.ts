@@ -24,15 +24,31 @@ export const InputStylesApi: StylesApiData<InputFactory> = {
       '--input-radius': '`border-radius` of the input element',
       '--input-left-section-pointer-events': 'Controls `pointer-events` of the left section',
       '--input-right-section-pointer-events': 'Controls `pointer-events` of the right section',
+      '--input-bottom-section-pointer-events':
+        'Controls `pointer-events` of the bottom section, `none` by default',
     },
   },
 
   modifiers: [
-    { modifier: 'data-error', selector: ['wrapper', 'input'], condition: '`error` prop is set' },
+    {
+      modifier: 'data-error',
+      selector: ['wrapper', 'input'],
+      condition: 'Error styles are active',
+    },
+    {
+      modifier: 'data-warning',
+      selector: ['wrapper', 'input'],
+      condition: 'Warning styles are active',
+    },
     {
       modifier: 'data-success',
       selector: ['wrapper', 'input'],
-      condition: '`success` prop is set and `error` is not set',
+      condition: 'Success styles are active',
+    },
+    {
+      modifier: 'data-with-state-text-color',
+      selector: 'wrapper',
+      condition: '`withStateTextColor` prop is set',
     },
     { modifier: 'data-disabled', selector: 'input', condition: '`disabled` prop is set' },
     {
@@ -54,10 +70,12 @@ export const InputStylesApi: StylesApiData<InputFactory> = {
 export const InputWrapperStylesApi: StylesApiData<InputWrapperFactory> = {
   selectors: {
     root: 'Root element',
+    childrenWrapper: 'Container of `children`, rendered only when `withBlockChildren` prop is set',
     label: 'Label element',
     required: 'Required asterisk element, rendered inside label',
     description: 'Description element',
     error: 'Error element',
+    warning: 'Warning element',
     success: 'Success element',
   },
 
@@ -69,6 +87,10 @@ export const InputWrapperStylesApi: StylesApiData<InputWrapperFactory> = {
 
     error: {
       '--input-error-size': 'Controls error `font-size`',
+    },
+
+    warning: {
+      '--input-warning-size': 'Controls warning `font-size`',
     },
 
     success: {

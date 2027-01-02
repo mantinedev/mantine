@@ -19,6 +19,7 @@ export const MDX_META_DATA: Record<string, Frontmatter> = {
 
   GettingStarted: {
     title: 'Getting started',
+    searchPrefix: 'Mantine',
     search: 'Getting started with Mantine',
     slug: '/getting-started',
     hideSiblings: true,
@@ -324,5 +325,13 @@ export const MDX_META_DATA: Record<string, Frontmatter> = {
     release: 'https://github.com/mantinedev/mantine/releases/tag/9.9.0',
     date: 'December 4th, 2026',
     searchTags: '9-9-0, 990',
+  },
+
+  Changelog1000: {
+    title: 'Version v10.0.0',
+    slug: '/changelog/10-0-0',
+    release: 'https://github.com/mantinedev/mantine/releases/tag/10.0.0',
+    date: 'February 9th, 2027',
+    searchTags: '10-0-0, 1000',
   },
 };

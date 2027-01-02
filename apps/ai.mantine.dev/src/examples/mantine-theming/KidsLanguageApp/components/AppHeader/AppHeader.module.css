@@ -1,0 +1,33 @@
+.header {
+  min-width: 0;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 4px 6px 4px 4px;
+  border-radius: var(--mantine-radius-xl);
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+  }
+}
+
+.avatar {
+  font-size: 24px;
+}
+
+.chevron {
+  color: var(--mantine-color-text);
+}
+
+.menuUser {
+  padding: 8px 12px;
+}
+
+.menuName {
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}

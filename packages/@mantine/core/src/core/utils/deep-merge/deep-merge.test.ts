@@ -9,6 +9,10 @@ describe('@mantine/core/deep-merge', () => {
     ).toStrictEqual({ a: 1, b: { c: 2, d: { e: 2, f: 2 } } });
   });
 
+  it('replaces non-object target values with object source values', () => {
+    expect(deepMerge({ a: false, b: 1 }, { a: { c: 1 } })).toStrictEqual({ a: { c: 1 }, b: 1 });
+  });
+
   it.each(['clippingAncestors', {}, null, undefined, []])(
     'preserves a DOM element overriding %p',
     (previous) => {

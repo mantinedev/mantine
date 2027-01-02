@@ -1,4 +1,7 @@
+import { fireEvent } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
+import { useDragDropHandlers } from '../../hooks/use-drag-drop-handlers';
+import { DragContext } from '../DragContext/DragContext';
 import { ScheduleEvent, ScheduleEventProps, ScheduleEventStylesNames } from './ScheduleEvent';
 
 const defaultProps: ScheduleEventProps = {
@@ -67,11 +70,6 @@ describe('@mantine/schedule/ScheduleEvent', () => {
     );
   });
 
-  it('sets correct title attribute', () => {
-    render(<ScheduleEvent {...defaultProps} />);
-    expect(screen.getByRole('button')).toHaveAttribute('title', 'Test event');
-  });
-
   it('sets data-event-id attribute', () => {
     render(<ScheduleEvent {...defaultProps} />);
     expect(screen.getByRole('button')).toHaveAttribute('data-event-id', '1');
@@ -103,8 +101,30 @@ describe('@mantine/schedule/ScheduleEvent', () => {
   it('suppresses consumer onClick in static mode', async () => {
     const spy = jest.fn();
     render(<ScheduleEvent {...defaultProps} mode="static" onClick={spy} />);
-    await userEvent.click(screen.getByRole('button'));
+    const event = screen.getByRole('button', { name: 'Test event' });
+    expect(event).toHaveAttribute('aria-disabled', 'true');
+    expect(event).toHaveAttribute('tabindex', '-1');
+    expect(event).not.toBeDisabled();
+    event.focus();
+    expect(event).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(event);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('limits the disabled state to default static controls without an explicit override', () => {
+    const { rerender } = render(<ScheduleEvent {...defaultProps} />);
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-disabled');
+    rerender(<ScheduleEvent {...defaultProps} mode="static" aria-disabled={false} />);
+    expect(screen.getByRole('button')).toHaveAttribute('aria-disabled', 'false');
+    rerender(
+      <ScheduleEvent
+        {...defaultProps}
+        mode="static"
+        renderEvent={(_, props) => <button type="button" {...props} />}
+      />
+    );
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-disabled');
   });
 
   it('supports renderEvent prop for full customization', () => {
@@ -125,5 +145,67 @@ describe('@mantine/schedule/ScheduleEvent', () => {
     expect(screen.getByText('Fully custom render')).toBeInTheDocument();
     expect(screen.getByText('Event: Test event')).toBeInTheDocument();
     expect(screen.getByText('Test event')).toBeInTheDocument();
+  });
+});
+
+function DragHarness({ onEventDragEnd }: { onEventDragEnd: () => void }) {
+  const dragDrop = useDragDropHandlers<number>({
+    enabled: true,
+    mode: 'default',
+    calculateDropTarget: () => ({
+      start: new Date('2024-01-02T10:00:00'),
+      end: new Date('2024-01-02T11:00:00'),
+    }),
+    onEventDrop: () => {},
+    onEventDragEnd,
+  });
+
+  return (
+    <DragContext.Provider value={dragDrop.dragContextValue}>
+      <ScheduleEvent {...defaultProps} draggable />
+      <div data-testid="drop-zone" onDrop={(e) => dragDrop.handleDrop(e, 0)} />
+    </DragContext.Provider>
+  );
+}
+
+describe('@mantine/schedule/ScheduleEvent drag lifecycle', () => {
+  const dataTransfer = () => ({
+    setData: jest.fn(),
+    types: ['application/json'],
+    effectAllowed: 'none',
+    dropEffect: 'none',
+  });
+
+  it('calls onEventDragEnd once when the event is dropped', () => {
+    const onEventDragEnd = jest.fn();
+    render(<DragHarness onEventDragEnd={onEventDragEnd} />);
+    const event = screen.getByRole('button');
+
+    fireEvent.dragStart(event, { dataTransfer: dataTransfer() });
+    fireEvent.drop(screen.getByTestId('drop-zone'), { dataTransfer: dataTransfer() });
+    fireEvent.dragEnd(event, { dataTransfer: dataTransfer() });
+
+    expect(onEventDragEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onEventDragEnd once when the drag is cancelled', () => {
+    const onEventDragEnd = jest.fn();
+    render(<DragHarness onEventDragEnd={onEventDragEnd} />);
+    const event = screen.getByRole('button');
+
+    fireEvent.dragStart(event, { dataTransfer: dataTransfer() });
+    fireEvent.dragEnd(event, { dataTransfer: dataTransfer() });
+
+    expect(onEventDragEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onEventDragEnd once when the dragged event unmounts', () => {
+    const onEventDragEnd = jest.fn();
+    const { unmount } = render(<DragHarness onEventDragEnd={onEventDragEnd} />);
+
+    fireEvent.dragStart(screen.getByRole('button'), { dataTransfer: dataTransfer() });
+    unmount();
+
+    expect(onEventDragEnd).toHaveBeenCalledTimes(1);
   });
 });

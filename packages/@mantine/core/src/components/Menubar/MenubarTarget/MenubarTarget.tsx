@@ -1,3 +1,4 @@
+import { useIsomorphicEffect } from '@mantine/hooks';
 import {
   createEventHandler,
   ElementProps,
@@ -5,7 +6,9 @@ import {
   useDirection,
   useProps,
 } from '../../../core';
-import { Popover } from '../../Popover';
+import { getMenuArrowKeys } from '../../Menu/get-menu-arrow-keys';
+import { getMenuItemActivation } from '../../Menu/get-menu-item-activation';
+import { Popover, useDropdownPress, usePopoverContext } from '../../Popover';
 import { UnstyledButton } from '../../UnstyledButton';
 import { useMenubarContext, useMenubarMenuContext } from '../Menubar.context';
 
@@ -20,10 +23,14 @@ export interface MenubarTargetProps extends ElementProps<'button'> {
 
   /** Key of the prop used to get element ref, useful for forwarding refs to custom components @default 'ref' */
   refProp?: string;
+
+  /** Activate on primary mouse press instead of click @default true */
+  toggleOnPress?: boolean;
 }
 
 const defaultProps = {
   refProp: 'ref',
+  toggleOnPress: true,
 } satisfies Partial<MenubarTargetProps>;
 
 function isPrintableKey(event: React.KeyboardEvent) {
@@ -36,10 +43,23 @@ function getTargetLabel(node: HTMLElement) {
   return (node.textContent ?? '').trim().toLowerCase();
 }
 
+function isFocusInMenubar(target: HTMLElement, menubarId: string) {
+  const active = document.activeElement;
+  if (!active || active === target) {
+    return false;
+  }
+
+  return (
+    !!target.closest('[data-menubar]')?.contains(active) ||
+    !!active.closest(`[data-menubar-dropdown="${menubarId}"]`)
+  );
+}
+
 export function MenubarTarget(props: MenubarTargetProps) {
   const {
     children,
     refProp,
+    toggleOnPress,
     className,
     style,
     disabled,
@@ -54,33 +74,21 @@ export function MenubarTarget(props: MenubarTargetProps) {
 
   const ctx = useMenubarContext();
   const menuCtx = useMenubarMenuContext();
+  const popover = usePopoverContext();
   const { dir } = useDirection();
 
-  const isDisabled = disabled || dataDisabled;
-  const isActive = ctx.activeIndex === menuCtx.index;
+  const isActive = ctx.controller.activeIndex === menuCtx.index;
 
-  // Before the menu indexes resolve from the DOM (first render / SSR HTML), every target
-  // would otherwise compute `tabIndex={-1}`, leaving the menubar with no tab stop until
-  // effects run. Keep unresolved targets focusable so keyboard users can enter the menubar.
-  const isUnresolvedTabStop = menuCtx.index === -1 && !isDisabled;
-
-  const moveToAdjacent = (direction: 1 | -1) => {
-    const nextIndex = ctx.getAdjacentIndex(menuCtx.index, direction);
-    ctx.setActiveIndex(nextIndex);
-    ctx.focusTarget(nextIndex);
-    if (ctx.openIndex !== null) {
-      ctx.openMenu(nextIndex, 'click');
-    }
-  };
+  const moveToAdjacent = (direction: 1 | -1) =>
+    ctx.controller.focusMenu(ctx.controller.getAdjacentIndex(menuCtx.index, direction));
 
   const openAndFocusItem = (itemPosition: 'first' | 'last') => {
-    ctx.openMenu(menuCtx.index, 'click');
-    ctx.setActiveIndex(menuCtx.index);
-    ctx.focusMenuItem(menuCtx.index, itemPosition);
+    ctx.controller.openMenu(menuCtx.index);
+    ctx.controller.focusMenuItem(menuCtx.index, itemPosition);
   };
 
   const typeAhead = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    const targets = ctx.getTargets();
+    const targets = ctx.controller.getTargets();
     if (targets.length === 0) {
       return;
     }
@@ -93,46 +101,63 @@ export function MenubarTarget(props: MenubarTargetProps) {
         node &&
         !node.disabled &&
         !node.hasAttribute('data-disabled') &&
+        node.getAttribute('aria-disabled') !== 'true' &&
         getTargetLabel(node).startsWith(char)
       ) {
         event.preventDefault();
-        ctx.setActiveIndex(index);
-        node.focus();
-        if (ctx.openIndex !== null) {
-          ctx.openMenu(index, 'click');
-        }
+        event.stopPropagation();
+        ctx.controller.focusMenu(index);
         break;
       }
     }
   };
 
-  const handleClick = createEventHandler<any>(onClick, () => {
-    if (isDisabled) {
-      return;
-    }
-    if (ctx.openIndex === menuCtx.index && ctx.getOpenSource() !== 'hover') {
-      ctx.closeMenu();
-    } else {
-      ctx.openMenu(menuCtx.index, 'click');
-      ctx.setActiveIndex(menuCtx.index);
-    }
+  const pressProps = useDropdownPress<HTMLButtonElement>({
+    targetType: 'button',
+    disabled: popover.disabled,
+    withOverlay: popover.withOverlay,
+    handlers: others,
+    onPress: (source, event) => {
+      if (menuCtx.opened && ctx.controller.getOpenSource() !== 'hover') {
+        ctx.controller.closeMenu();
+      } else if (
+        source !== 'mouse' &&
+        (event.detail === 0 || !event.currentTarget.matches(':hover'))
+      ) {
+        openAndFocusItem('first');
+      } else {
+        ctx.controller.openMenu(menuCtx.index);
+      }
+    },
   });
 
-  const handleMouseEnter = createEventHandler<any>(onMouseEnter, () => {
+  const { isDisabled, handleClick } = getMenuItemActivation({
+    disabled,
+    dataDisabled,
+    ariaDisabled: others['aria-disabled'],
+    onClick,
+    onActivate: pressProps.onClick,
+  });
+
+  const isTabStop = !isDisabled && (isActive || menuCtx.index === -1);
+
+  useIsomorphicEffect(ctx.syncActiveIndex, [isDisabled]);
+
+  const handleMouseEnter = createEventHandler<any>(onMouseEnter, (event) => {
     if (isDisabled) {
       return;
     }
     ctx.cancelClose();
+    const target = event.currentTarget as HTMLButtonElement;
+    const shouldMoveFocus = isFocusInMenubar(target, ctx.controller.id);
     if (ctx.trigger === 'hover') {
-      ctx.openMenu(menuCtx.index, 'hover');
-      ctx.setActiveIndex(menuCtx.index);
-    } else if (ctx.openIndex !== null && ctx.openIndex !== menuCtx.index) {
-      // Hover-switching with trigger="click" continues a click-driven interaction:
-      // keep 'click' as the open source so that the next click on the target
-      // closes the menu, same as a click-opened menu (desktop application pattern)
-      ctx.openMenu(menuCtx.index, 'click');
-      ctx.setActiveIndex(menuCtx.index);
+      ctx.controller.openMenu(menuCtx.index, 'hover');
+    } else if (ctx.controller.openIndex !== null && ctx.controller.openIndex !== menuCtx.index) {
+      ctx.controller.openMenu(menuCtx.index);
+    } else {
+      return;
     }
+    shouldMoveFocus && target.focus();
   });
 
   const handleMouseLeave = createEventHandler<any>(onMouseLeave, () => {
@@ -141,20 +166,28 @@ export function MenubarTarget(props: MenubarTargetProps) {
     }
   });
 
-  const handleFocus = createEventHandler<any>(onFocus, () => ctx.setActiveIndex(menuCtx.index));
+  const handleFocus = createEventHandler<any>(onFocus, () => {
+    if (!isDisabled) {
+      ctx.controller.setActiveIndex(menuCtx.index);
+    }
+  });
 
   const handleKeyDown = createEventHandler<any>(onKeyDown, (event) => {
     if (isDisabled) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+      }
       return;
     }
-    const forwardKey = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-    const backKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+    const { forward: forwardKey, back: backKey } = getMenuArrowKeys(dir);
 
     if (event.key === forwardKey) {
       event.preventDefault();
+      event.stopPropagation();
       moveToAdjacent(1);
     } else if (event.key === backKey) {
       event.preventDefault();
+      event.stopPropagation();
       moveToAdjacent(-1);
     } else if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
@@ -164,26 +197,19 @@ export function MenubarTarget(props: MenubarTargetProps) {
       openAndFocusItem('last');
     } else if (event.key === 'Home') {
       event.preventDefault();
-      const enabled = ctx.getEnabledIndexes();
-      if (enabled.length > 0) {
-        ctx.setActiveIndex(enabled[0]);
-        ctx.focusTarget(enabled[0]);
-      }
+      event.stopPropagation();
+      ctx.controller.focusFirstMenu();
     } else if (event.key === 'End') {
       event.preventDefault();
-      const enabled = ctx.getEnabledIndexes();
-      if (enabled.length > 0) {
-        const last = enabled[enabled.length - 1];
-        ctx.setActiveIndex(last);
-        ctx.focusTarget(last);
-      }
+      event.stopPropagation();
+      ctx.controller.focusLastMenu();
     } else if (event.key === 'Escape') {
       if (menuCtx.opened) {
-        ctx.closeMenu();
+        ctx.controller.closeMenu();
       }
     } else if (event.key === 'Tab') {
       if (menuCtx.opened) {
-        ctx.closeMenu();
+        ctx.controller.closeMenu();
       }
     } else if (isPrintableKey(event)) {
       typeAhead(event);
@@ -191,12 +217,12 @@ export function MenubarTarget(props: MenubarTargetProps) {
   });
 
   return (
-    <Popover.Target refProp={refProp} popupType="menu">
+    <Popover.Target refProp={refProp} popupType="menu" toggleOnPress={false}>
       <UnstyledButton
         {...others}
         unstyled={ctx.unstyled}
         role="menuitem"
-        tabIndex={isActive || isUnresolvedTabStop ? 0 : -1}
+        tabIndex={isTabStop ? 0 : -1}
         disabled={disabled}
         aria-disabled={others['aria-disabled'] ?? (dataDisabled || undefined)}
         data-menubar-target
@@ -205,6 +231,7 @@ export function MenubarTarget(props: MenubarTargetProps) {
         data-expanded={menuCtx.opened || undefined}
         data-mantine-stop-propagation={menuCtx.opened || undefined}
         {...ctx.getStyles('target', { className, style })}
+        {...(toggleOnPress && pressProps)}
         onClick={handleClick}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Box,
   BoxProps,
@@ -6,6 +6,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  filterProps,
   getFontSize,
   getRadius,
   MantineRadius,
@@ -18,12 +19,12 @@ import {
   useProps,
   useStyles,
 } from '@mantine/core';
-import { useClipboard, useUncontrolled } from '@mantine/hooks';
+import { useClipboard, useIsomorphicEffect, useMergedRef, useUncontrolled } from '@mantine/hooks';
 import { getExpandablePaths, safeStringify } from './json-viewer-utils';
 import { JsonViewerNode } from './JsonViewerNode';
 import classes from './JsonViewer.module.css';
 
-export { PATH_SEPARATOR, serializePath } from './json-viewer-utils.js';
+export { serializePath } from './json-viewer-utils.js';
 
 export type JsonViewerStylesNames =
   | 'root'
@@ -53,106 +54,106 @@ export type JsonViewerHighlightType = 'added' | 'removed';
 
 export interface JsonViewerProps
   extends BoxProps, StylesApiProps<JsonViewerFactory>, ElementProps<'div'> {
-  /** JSON data to display */
+  /** JSON data to display @category state */
   value: any;
 
-  /** Label displayed for the root node @default false */
+  /** Label displayed for the root node @default false @category appearance */
   rootName?: string | false;
 
-  /** Number of levels to expand by default. Applied only to the `value` present on mount; pass a `key` or use controlled `expandedPaths` to re-apply it after `value` changes. @default 1 */
+  /** Number of levels to expand by default. Applied only to the `value` present on mount; pass a `key` or use controlled `expandedPaths` to re-apply it after `value` changes. @default 1 @category state */
   defaultExpandDepth?: number;
 
-  /** Controlled expanded paths */
+  /** Controlled expanded paths @category state */
   expandedPaths?: string[];
 
-  /** Called when expanded paths change */
+  /** Called when expanded paths change @category state */
   onExpandedPathsChange?: (paths: string[]) => void;
 
-  /** Max number of items to show before truncation @default 100 */
+  /** Max number of items to show before truncation @default 100 @category appearance */
   maxDisplayLength?: number;
 
-  /** Whether to show type badges next to values @default false */
+  /** Whether to show type badges next to values @default false @category appearance */
   withTypes?: boolean;
 
-  /** Whether to show item count for objects/arrays @default false */
+  /** Whether to show item count for objects/arrays @default false @category appearance */
   withSize?: boolean;
 
-  /** Whether to show copy button on hover for individual nodes @default false */
+  /** Whether to show copy button on hover for individual nodes @default false @category appearance */
   withCopy?: boolean;
 
-  /** Whether to show a copy button to copy the entire JSON @default false */
+  /** Whether to show a copy button to copy the entire JSON @default false @category appearance */
   withCopyButton?: boolean;
 
-  /** Whether to show quotes around string values @default true */
+  /** Whether to show quotes around string values @default true @category appearance */
   withQuotes?: boolean;
 
-  /** Whether to show quotes around keys @default false */
+  /** Whether to show quotes around keys @default false @category appearance */
   withKeyQuotes?: boolean;
 
-  /** Collapse strings longer than this value @default false */
+  /** Collapse strings longer than this value @default false @category appearance */
   collapseStringsAfterLength?: number | false;
 
-  /** Sort object keys @default false */
+  /** Sort object keys @default false @category appearance */
   sortKeys?: boolean | ((a: string, b: string) => number);
 
-  /** Group arrays into chunks when array length exceeds this value @default false */
+  /** Group arrays into chunks when array length exceeds this value @default false @category appearance */
   groupArraysAfterLength?: number | false;
 
-  /** Key of `theme.radius` or any valid CSS value to set border-radius @default 'sm' */
+  /** Key of `theme.radius` or any valid CSS value to set border-radius @default 'sm' @category appearance */
   radius?: MantineRadius;
 
-  /** Font size @default '13px' */
+  /** Font size @default '13px' @category appearance */
   fontSize?: MantineSize | (string & {}) | number;
 
-  /** Indent width in px @default 16 */
+  /** Indent width in px @default 16 @category appearance */
   indentWidth?: number;
 
-  /** Adds border to the root element @default false */
+  /** Adds border to the root element @default false @category appearance */
   withBorder?: boolean;
 
-  /** Label for copy button @default 'Copy' */
+  /** Label for copy button @default 'Copy' @category appearance */
   copyLabel?: string;
 
-  /** Label for copied state @default 'Copied' */
+  /** Label for copied state @default 'Copied' @category appearance */
   copiedLabel?: string;
 
-  /** Accessible name of the copy all button, defaults to `${copyLabel} JSON` */
+  /** Accessible name of the copy all button, defaults to `${copyLabel} JSON` @category accessibility */
   copyAllAriaLabel?: string;
 
-  /** Returns the size label for objects, arrays and array groups when `withSize` is set */
+  /** Returns the size label for objects, arrays and array groups when `withSize` is set @category appearance */
   sizeLabel?: (count: number, type: 'object' | 'array') => string;
 
-  /** Returns the full label of the row that replaces entries hidden by `maxDisplayLength` */
+  /** Returns the full label of the row that replaces entries hidden by `maxDisplayLength` @category appearance */
   truncatedLabel?: (hiddenCount: number, type: 'object' | 'array') => string;
 
-  /** Label for the button that expands a collapsed string @default 'show more' */
+  /** Label for the button that expands a collapsed string @default 'show more' @category appearance */
   showMoreLabel?: string;
 
-  /** Label for the button that collapses an expanded string @default 'show less' */
+  /** Label for the button that collapses an expanded string @default 'show less' @category appearance */
   showLessLabel?: string;
 
-  /** Called when a value is selected/clicked */
+  /** Called when a value is selected/clicked @category behavior */
   onValueSelect?: (path: string[], value: any) => void;
 
-  /** Label for expand all button @default 'Expand all' */
+  /** Label for expand all button @default 'Expand all' @category appearance */
   expandAllLabel?: string;
 
-  /** Label for collapse all button @default 'Collapse all' */
+  /** Label for collapse all button @default 'Collapse all' @category appearance */
   collapseAllLabel?: string;
 
-  /** Whether to show expand all / collapse all controls @default false */
+  /** Whether to show expand all / collapse all controls @default false @category appearance */
   withControls?: boolean;
 
-  /** Map of JSON paths to highlight type ('added' or 'removed'), use serializeJsonViewerPath to build keys */
+  /** Map of JSON paths to highlight type ('added' or 'removed'), use serializeJsonViewerPath to build keys @category appearance */
   highlightItems?: Record<string, JsonViewerHighlightType>;
 
-  /** When true, all nodes are expanded and expand/collapse is disabled @default false */
+  /** When true, all nodes are expanded and expand/collapse is disabled @default false @category state */
   allExpanded?: boolean;
 
-  /** Whether to show line numbers @default false */
+  /** Whether to show line numbers @default false @category appearance */
   withLineNumbers?: boolean;
 
-  /** Whether to show expand/collapse chevrons @default false */
+  /** Whether to show expand/collapse chevrons @default false @category appearance */
   withChevrons?: boolean;
 }
 
@@ -163,9 +164,59 @@ export type JsonViewerFactory = Factory<{
   vars: JsonViewerCssVariables;
 }>;
 
+function isAvailable(props?: Record<string, unknown>) {
+  return (
+    !props?.hidden &&
+    !props?.inert &&
+    !props?.disabled &&
+    props?.['aria-disabled'] !== true &&
+    props?.['aria-disabled'] !== 'true' &&
+    props?.['aria-hidden'] !== true &&
+    props?.['aria-hidden'] !== 'true'
+  );
+}
+
+function canLinkButton(defaults: Record<string, any>, slot?: Record<string, any>) {
+  if (slot && ('onClick' in slot || 'aria-controls' in slot)) {
+    return false;
+  }
+
+  const button = { ...defaults, ...filterProps(slot ?? {}) };
+  const props = { ...button.attributes?.root, component: 'button', type: 'button', ...button };
+  return (
+    isAvailable(props) &&
+    !('aria-controls' in props) &&
+    (props.role === undefined || props.role === 'button') &&
+    props.type === 'button' &&
+    props.component === 'button' &&
+    !props.renderRoot
+  );
+}
+
+function canLinkTarget(props?: Record<string, unknown>) {
+  return !props || (!('id' in props) && isAvailable(props));
+}
+
 function getEntryName(count: number, type: 'object' | 'array') {
   const name = type === 'array' ? 'item' : 'key';
   return count === 1 ? name : `${name}s`;
+}
+
+function syncTabStop(
+  tree: HTMLElement,
+  target = (tree.getRootNode() as Document | ShadowRoot).activeElement
+) {
+  const current = tree.querySelector('[data-jv-node][tabindex="0"]');
+  let next = tree.querySelector('[data-jv-node][data-root]');
+
+  if (target && tree.contains(target)) {
+    next = target.hasAttribute('data-jv-node') ? target : (current ?? next);
+  }
+
+  if (next && next !== current) {
+    current?.setAttribute('tabindex', '-1');
+    next.setAttribute('tabindex', '0');
+  }
 }
 
 const defaultProps = {
@@ -305,8 +356,37 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
     setExpandedPaths([]);
   };
 
+  const id = useId();
+  const buttonDefaults = useProps<Record<string, any>, null>('UnstyledButton', null, {});
+  const contentAvailable =
+    isAvailable({ ...attributes?.root, ...others }) &&
+    isAvailable(attributes?.scrollarea) &&
+    isAvailable(attributes?.wrapper) &&
+    isAvailable(attributes?.content);
+  const contentId =
+    withControls &&
+    !allExpanded &&
+    contentAvailable &&
+    isAvailable(attributes?.controls) &&
+    canLinkTarget(attributes?.content) &&
+    canLinkButton(buttonDefaults, attributes?.control)
+      ? id
+      : undefined;
+  const linkStrings =
+    contentAvailable &&
+    isAvailable(attributes?.node) &&
+    isAvailable(attributes?.row) &&
+    canLinkTarget(attributes?.value) &&
+    canLinkButton(buttonDefaults, attributes?.ellipsis);
   const contentRef = useRef<HTMLDivElement>(null);
+  const mergedContentRef = useMergedRef(contentRef, attributes?.content?.ref);
   const [lineHeights, setLineHeights] = useState<number[]>([]);
+
+  useIsomorphicEffect(() => {
+    if (contentRef.current) {
+      syncTabStop(contentRef.current);
+    }
+  });
 
   useEffect(() => {
     if (!withLineNumbers || !contentRef.current) {
@@ -369,10 +449,18 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
       )}
       {withControls && !allExpanded && (
         <div {...getStyles('controls')}>
-          <UnstyledButton onClick={expandAll} {...getStyles('control')}>
+          <UnstyledButton
+            onClick={expandAll}
+            {...(contentId && { 'aria-controls': contentId })}
+            {...getStyles('control')}
+          >
             {expandAllLabel}
           </UnstyledButton>
-          <UnstyledButton onClick={collapseAll} {...getStyles('control')}>
+          <UnstyledButton
+            onClick={collapseAll}
+            {...(contentId && { 'aria-controls': contentId })}
+            {...getStyles('control')}
+          >
             {collapseAllLabel}
           </UnstyledButton>
         </div>
@@ -389,10 +477,21 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
             </div>
           )}
           <div
+            {...(contentId && { id: contentId })}
             {...getStyles('content')}
-            ref={contentRef}
+            ref={mergedContentRef}
             role="tree"
             aria-label={rootName || 'JSON'}
+            onFocusCapture={(event) => {
+              syncTabStop(event.currentTarget);
+              attributes?.content?.onFocusCapture?.(event);
+            }}
+            onBlurCapture={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                syncTabStop(event.currentTarget, null);
+              }
+              attributes?.content?.onBlurCapture?.(event);
+            }}
           >
             <JsonViewerNode
               value={value}
@@ -410,6 +509,7 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
               withQuotes={withQuotes!}
               withKeyQuotes={withKeyQuotes!}
               collapseStringsAfterLength={collapseStringsAfterLength!}
+              linkStrings={linkStrings}
               sortKeys={sortKeys!}
               groupArraysAfterLength={groupArraysAfterLength!}
               copyLabel={copyLabel!}

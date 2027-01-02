@@ -8,7 +8,12 @@ export function replacePath<T>(path: unknown, item: unknown, index: number, valu
     return values;
   }
 
-  if (currentValue.length <= index) {
+  if (
+    !Number.isInteger(index) ||
+    index < 0 ||
+    currentValue.length <= index ||
+    Object.is(currentValue[index], item)
+  ) {
     return values;
   }
 

@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import {
+  CloseButton,
   extractStyleProps,
   getStyleObject,
   Notification,
@@ -9,8 +10,11 @@ import {
 import { useDidUpdate, useDrag, useMergedRef } from '@mantine/hooks';
 import { getAutoClose } from './get-auto-close/get-auto-close';
 import { NotificationAutoCloseProgressPosition, NotificationData } from './notifications.store';
+import classes from './Notifications.module.css';
 
 const SCROLL_DISMISS_RESET_TIMEOUT = 120;
+const SNACKBAR_CLOSE_LABEL = 'Dismiss notification';
+export const WHEEL_GESTURE_QUIET_TIMEOUT = 250;
 
 interface NotificationContainerProps extends NotificationProps {
   data: NotificationData;
@@ -19,6 +23,7 @@ interface NotificationContainerProps extends NotificationProps {
   transitionDuration: number;
   allowDragDismiss: boolean;
   allowScrollDismiss: boolean;
+  onWheelGesture?: (id: string, holdDuration?: number) => boolean;
   paused: boolean;
   withAutoCloseProgress: boolean;
   autoCloseProgressPosition: NotificationAutoCloseProgressPosition;
@@ -35,6 +40,8 @@ interface NotificationContainerProps extends NotificationProps {
   stackExpanded?: boolean;
   stackExpandedOffset?: number;
   transitionState?: string;
+  presentation?: 'default' | 'snackbar';
+  singleSnackbar?: boolean;
 }
 
 const MAX_VISIBLE_STACK_DEPTH = 4;
@@ -52,11 +59,13 @@ const NON_DOM_PROPS = new Set([
   'vars',
   'attributes',
   'variant',
+  'autoContrast',
   'color',
   'radius',
   'icon',
   'title',
   'loading',
+  'loaderProps',
   'withBorder',
   'withCloseButton',
   'closeButtonProps',
@@ -85,6 +94,7 @@ export function NotificationContainer({
   transitionDuration,
   allowDragDismiss,
   allowScrollDismiss,
+  onWheelGesture,
   paused,
   withAutoCloseProgress,
   autoCloseProgressPosition,
@@ -102,6 +112,8 @@ export function NotificationContainer({
   stackExpanded,
   stackExpandedOffset,
   transitionState,
+  presentation,
+  singleSnackbar,
   ...others
 }: NotificationContainerProps) {
   const [offset, setOffset] = useState(0);
@@ -109,6 +121,7 @@ export function NotificationContainer({
   const [dismissDirection, setDismissDirection] = useState<-1 | 1>(1);
   const [scrollDismissActive, setScrollDismissActive] = useState(false);
   const theme = useMantineTheme();
+  const messageId = useId();
   const {
     autoClose: _autoClose,
     message,
@@ -358,6 +371,13 @@ export function NotificationContainer({
           transitionDelay: isDragging || isExiting ? '0ms' : `${staggerDelay}ms`,
         }
       : {}),
+    ...(singleSnackbar && isExiting
+      ? {
+          position: 'absolute' as const,
+          insetInline: 0,
+          [stackDirection === 1 ? 'top' : 'bottom']: 0,
+        }
+      : {}),
   } as React.CSSProperties;
 
   const handleMouseEnter = () => {
@@ -407,10 +427,6 @@ export function NotificationContainer({
   };
 
   const handleWheel = useEffectEvent((event: WheelEvent) => {
-    if (dismissed || active) {
-      return;
-    }
-
     const isDocumentEvent = event.currentTarget === document;
     if (!isDocumentEvent && !hoveredRef.current) {
       return;
@@ -422,6 +438,14 @@ export function NotificationContainer({
     }
 
     if (!allowScrollDismiss || isCloseDisabled) {
+      return;
+    }
+
+    if ((onWheelGesture && !onWheelGesture(data.id!)) || dismissed || active) {
+      if (!isDocumentEvent) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
       return;
     }
 
@@ -437,6 +461,7 @@ export function NotificationContainer({
     const direction = nextOffset > 0 ? 1 : -1;
 
     if (shouldDismiss(nextOffset, 0)) {
+      onWheelGesture?.(data.id!, transitionDuration + WHEEL_GESTURE_QUIET_TIMEOUT);
       dismissNotification(direction);
       return;
     }
@@ -563,6 +588,20 @@ export function NotificationContainer({
     },
   };
 
+  const progress = hasAutoCloseProgress && (
+    <div
+      key={autoCloseProgress.cycle}
+      aria-hidden
+      {...progressProps}
+      data-position={data.autoCloseProgressPosition ?? autoCloseProgressPosition}
+      data-paused={!autoCloseProgress.running || undefined}
+      style={{
+        ...progressProps.style,
+        ['--notifications-progress-duration' as string]: `${autoCloseDuration}ms`,
+      }}
+    />
+  );
+
   if (renderNotification) {
     const classNames = [others.className, notificationProps.className].filter(Boolean).join(' ');
 
@@ -579,6 +618,63 @@ export function NotificationContainer({
     );
   }
 
+  if (presentation === 'snackbar') {
+    const classNames = [others.className, notificationProps.className].filter(Boolean).join(' ');
+    const role = notificationProps.role || others.role;
+    const domProps = pickDomProps(consumerProps);
+    const showCloseButton = withCloseButton !== false && !isCloseDisabled;
+    const describeCloseButton =
+      showCloseButton &&
+      typeof message === 'string' &&
+      message.trim() !== '' &&
+      message.trim().replace(/\s+/g, ' ') !== SNACKBAR_CLOSE_LABEL &&
+      !hasAutoCloseProgress &&
+      !consumerProps.icon &&
+      consumerProps.title == null &&
+      !consumerProps.closeButtonProps &&
+      !role &&
+      !Object.keys(domProps).some((key) => key.startsWith('aria-')) &&
+      !theme.components.CloseButton?.defaultProps &&
+      !theme.components.UnstyledButton?.defaultProps;
+
+    return (
+      <div
+        ref={mergedRef}
+        role={role || 'status'}
+        {...domProps}
+        className={classNames || undefined}
+        {...interactionProps}
+        data-with-icon={!!notificationProps.icon || undefined}
+      >
+        {notificationProps.icon && (
+          <span aria-hidden="true" className={classes.snackbarIcon}>
+            {notificationProps.icon}
+          </span>
+        )}
+        <span id={describeCloseButton ? messageId : undefined} className={classes.snackbarMessage}>
+          {message}
+        </span>
+        {progress}
+        {showCloseButton && (
+          <CloseButton
+            aria-label={SNACKBAR_CLOSE_LABEL}
+            aria-describedby={describeCloseButton ? messageId : undefined}
+            size="xs"
+            variant="transparent"
+            {...notificationProps.closeButtonProps}
+            className={[classes.snackbarCloseButton, notificationProps.closeButtonProps?.className]
+              .filter(Boolean)
+              .join(' ')}
+            onClick={(event) => {
+              notificationProps.closeButtonProps?.onClick?.(event);
+              handleHide();
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <Notification
       ref={mergedRef}
@@ -589,19 +685,7 @@ export function NotificationContainer({
       onClose={handleHide}
     >
       {message}
-      {hasAutoCloseProgress && (
-        <div
-          key={autoCloseProgress.cycle}
-          aria-hidden
-          {...progressProps}
-          data-position={data.autoCloseProgressPosition ?? autoCloseProgressPosition}
-          data-paused={!autoCloseProgress.running || undefined}
-          style={{
-            ...progressProps.style,
-            ['--notifications-progress-duration' as string]: `${autoCloseDuration}ms`,
-          }}
-        />
-      )}
+      {progress}
     </Notification>
   );
 }

@@ -1,5 +1,6 @@
 export function getInputOnChange<Value>(
-  setValue: (value: Value | ((current: Value) => Value)) => void
+  setValue: (value: Value | ((current: Value) => Value)) => void,
+  radioValue?: Value
 ) {
   return (val: Value | React.ChangeEvent<unknown> | ((current: Value) => Value)) => {
     if (!val) {
@@ -11,9 +12,13 @@ export function getInputOnChange<Value>(
       if (currentTarget instanceof HTMLInputElement) {
         if (currentTarget.type === 'checkbox') {
           setValue(currentTarget.checked as any);
+        } else if (currentTarget.type === 'radio' && radioValue !== undefined) {
+          setValue(radioValue);
         } else {
           setValue(currentTarget.value as any);
         }
+      } else if (currentTarget instanceof HTMLSelectElement && currentTarget.multiple) {
+        setValue(Array.from(currentTarget.selectedOptions, (option) => option.value) as Value);
       } else if (
         currentTarget instanceof HTMLTextAreaElement ||
         currentTarget instanceof HTMLSelectElement

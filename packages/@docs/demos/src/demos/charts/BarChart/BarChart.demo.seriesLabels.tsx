@@ -16,9 +16,9 @@ function Demo() {
       withLegend
       legendProps={{ position: 'bottom' }}
       series={[
-        { name: 'Smartphones', label: 'Smartphones sales', color: 'violet.6' },
-        { name: 'Laptops', label: 'Laptops sales', color: 'blue.6' },
-        { name: 'Tablets', label: 'Tablets sales', color: 'teal.6' },
+        { name: 'Smartphones', label: 'Smartphones sales', color: 'violet.7' },
+        { name: 'Laptops', label: 'Laptops sales', color: 'blue.7' },
+        { name: 'Tablets', label: 'Tablets sales', color: 'teal.7' },
       ]}
     />
   );
@@ -35,9 +35,9 @@ function Demo() {
       withLegend
       legendProps={{ position: 'bottom' }}
       series={[
-        { name: 'Smartphones', label: 'Phone sales', color: 'violet.6' },
-        { name: 'Laptops', label: 'Laptop sales', color: 'blue.6' },
-        { name: 'Tablets', label: 'Tablet sales', color: 'teal.6' },
+        { name: 'Smartphones', label: 'Phone sales', color: 'violet.7' },
+        { name: 'Laptops', label: 'Laptop sales', color: 'blue.7' },
+        { name: 'Tablets', label: 'Tablet sales', color: 'teal.7' },
       ]}
     />
   );

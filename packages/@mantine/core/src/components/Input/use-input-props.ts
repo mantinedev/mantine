@@ -13,11 +13,17 @@ export function useInputProps<T extends BaseProps, U extends Partial<T> | null>(
   defaultProps: U,
   _props: T
 ) {
-  const props = useProps<T, U>(['Input', 'InputWrapper', component], defaultProps, _props);
+  return splitInputProps(
+    useProps<T, U>(['Input', 'InputWrapper', component], defaultProps, _props)
+  );
+}
+
+export function splitInputProps<T extends BaseProps>(props: T) {
   const {
     label,
     description,
     error,
+    warning,
     success,
     required,
     classNames,
@@ -27,6 +33,7 @@ export function useInputProps<T extends BaseProps, U extends Partial<T> | null>(
     __staticSelector,
     __stylesApiProps,
     errorProps,
+    warningProps,
     successProps,
     labelProps,
     descriptionProps,
@@ -50,6 +57,7 @@ export function useInputProps<T extends BaseProps, U extends Partial<T> | null>(
     label,
     description,
     error,
+    warning,
     success,
     required,
     classNames,
@@ -57,6 +65,7 @@ export function useInputProps<T extends BaseProps, U extends Partial<T> | null>(
     __staticSelector,
     __stylesApiProps: __stylesApiProps || props,
     errorProps,
+    warningProps,
     successProps,
     labelProps,
     descriptionProps,
@@ -89,6 +98,7 @@ export function useInputProps<T extends BaseProps, U extends Partial<T> | null>(
       __staticSelector,
       __stylesApiProps: __stylesApiProps || props,
       error,
+      warning,
       success,
       variant,
       id,

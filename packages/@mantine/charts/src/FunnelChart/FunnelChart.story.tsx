@@ -17,26 +17,3 @@ export function Usage() {
     </div>
   );
 }
-
-export function WithLabels() {
-  return (
-    <div
-      style={{
-        padding: 40,
-        gap: 40,
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <FunnelChart data={data} withLabels size={300} />
-    </div>
-  );
-}
-
-export function CustomSize() {
-  return (
-    <div style={{ padding: 40 }}>
-      <FunnelChart data={data} withLabels withTooltip size={400} />
-    </div>
-  );
-}

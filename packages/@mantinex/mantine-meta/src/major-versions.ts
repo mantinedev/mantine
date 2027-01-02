@@ -1,4 +1,5 @@
 export const majorVersions = [
+  { v: '9', name: '9.8.2', link: 'https://v9.mantine.dev/' },
   { v: '8', name: '8.3.18', link: 'https://v8.mantine.dev/' },
   { v: '7', name: '7.17.8', link: 'https://v7.mantine.dev/' },
   { v: '6', name: '6.0.21', link: 'https://v6.mantine.dev/' },

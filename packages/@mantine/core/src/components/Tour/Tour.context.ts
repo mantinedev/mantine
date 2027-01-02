@@ -4,6 +4,19 @@ import type { TransitionOverride } from '../Transition';
 import type { TourFactory } from './Tour';
 import type { TourRootFactory } from './TourRoot/TourRoot';
 
+export const TourProgressContext = createContext(true);
+
+export const TourOverlayContext = createContext<{
+  tour: TourContextValue;
+  interactive: boolean;
+  registerOverlay: (cutout: string | null) => () => void;
+} | null>(null);
+
+export function useTourOverlayContext(tour: TourContextValue) {
+  const ctx = use(TourOverlayContext);
+  return ctx?.tour === tour ? ctx : null;
+}
+
 export interface TourLabels {
   /** Label for the skip button @default "Skip" */
   skip: string;

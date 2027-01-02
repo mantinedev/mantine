@@ -1,0 +1,120 @@
+.root {
+  min-width: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--mantine-spacing-sm);
+  margin: var(--mantine-spacing-xs) 0 var(--mantine-spacing-sm);
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--mantine-font-size-xs);
+  white-space: nowrap;
+}
+
+.chart {
+  display: flex;
+  gap: var(--mantine-spacing-2xs);
+  height: 132px;
+}
+
+.axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-shrink: 0;
+  font-size: 10px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+
+.plot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.grid {
+  position: absolute;
+  inset: 0 0 50%;
+  border-top: 1px dashed var(--mantine-color-border);
+  border-bottom: 1px dashed var(--mantine-color-border);
+  pointer-events: none;
+}
+
+.column {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 4px 4px 0 0;
+
+  @mixin hover {
+    background-color: var(--mantine-color-hover);
+  }
+
+  &[data-current]::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -7px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background-color: var(--mantine-color-bright);
+  }
+}
+
+.bar {
+  width: 100%;
+  max-width: 14px;
+  margin-inline: auto;
+  border-radius: 4px 4px 0 0;
+  transition: height 200ms ease;
+
+  &[data-status='passed'] {
+    background-color: var(--mantine-color-green-filled);
+  }
+
+  &[data-status='failed'] {
+    background-color: var(--mantine-color-red-filled);
+  }
+
+  &[data-status='cancelled'] {
+    background-color: var(--mantine-color-gray-5);
+  }
+
+  &[data-status='running'],
+  &[data-status='queued'] {
+    background-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.xAxis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-inline-start: 34px;
+  font-size: 10px;
+  color: var(--mantine-color-dimmed);
+}
+
+.tipTitle {
+  font-weight: var(--mantine-font-weight-semibold);
+}

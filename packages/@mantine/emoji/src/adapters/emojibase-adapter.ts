@@ -1,9 +1,9 @@
 import {
   CANONICAL_CATEGORY_IDS,
   CANONICAL_CATEGORY_LABELS,
-  type CanonicalCategoryId,
+  CanonicalCategoryId,
 } from '../categories';
-import type { EmojiPickerCategory, EmojiPickerData, EmojiPickerEmoji } from '../types';
+import { EmojiPickerCategory, EmojiPickerData, EmojiPickerEmoji } from '../types';
 
 interface EmojibaseSkin {
   emoji: string;

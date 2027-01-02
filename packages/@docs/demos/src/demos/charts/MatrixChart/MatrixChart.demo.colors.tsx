@@ -11,13 +11,14 @@ function Demo() {
     <MatrixChart
       data={data}
       xLabels={xLabels}
-      yLabels={yLabels} withYLabels
+      yLabels={yLabels}
+      withYLabels
       withXLabels
       colors={[
         'var(--mantine-color-orange-2)',
         'var(--mantine-color-orange-4)',
         'var(--mantine-color-orange-6)',
-        'var(--mantine-color-orange-9)',
+        'var(--mantine-color-orange-8)',
       ]}
     />
   );
@@ -36,7 +37,7 @@ function Demo() {
         'var(--mantine-color-orange-2)',
         'var(--mantine-color-orange-4)',
         'var(--mantine-color-orange-6)',
-        'var(--mantine-color-orange-9)',
+        'var(--mantine-color-orange-8)',
       ]}
     />
   );

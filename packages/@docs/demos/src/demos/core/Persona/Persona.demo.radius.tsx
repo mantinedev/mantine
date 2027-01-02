@@ -41,6 +41,8 @@ function Demo() {
 const code = `
 import { Persona, Stack } from '@mantine/core';
 
+const image = '${IMAGE}';
+
 function Demo() {
   return (
     <Stack>

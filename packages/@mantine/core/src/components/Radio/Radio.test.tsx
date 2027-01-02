@@ -75,6 +75,48 @@ describe('@mantine/core/Radio', () => {
     expect(screen.getByRole('radio')).not.toHaveAttribute('aria-describedby');
   });
 
+  it('links the rendered feedback and distinct radio descriptions in order', () => {
+    const { rerender } = render(
+      <>
+        <Radio
+          label="Annual billing"
+          description="Renews in March"
+          error="Confirm your address"
+          aria-describedby="renewal terms"
+          attributes={{
+            description: { id: 'renewal' },
+            error: { id: 'address' },
+            radio: { 'aria-describedby': 'terms policy' },
+          }}
+        />
+        <p id="terms">Pay for twelve months</p>
+        <p id="policy">No refunds</p>
+      </>
+    );
+    const input = screen.getByRole('radio', { name: 'Annual billing' });
+    expect(input).toHaveAttribute('aria-describedby', 'renewal address terms policy');
+    expect(input).toHaveAccessibleDescription(
+      'Renews in March Confirm your address Pay for twelve months No refunds'
+    );
+
+    rerender(
+      <>
+        <Radio
+          label="Annual billing"
+          error
+          attributes={{ radio: { 'aria-describedby': 'terms' } }}
+        />
+        <p id="terms">Pay for twelve months</p>
+      </>
+    );
+    expect(input).toHaveAccessibleDescription('Pay for twelve months');
+  });
+
+  it('uses the inline wrapper id for generated feedback references', () => {
+    render(<Radio description="Details" error="Required" wrapperProps={{ id: 'billing' }} />);
+    expect(screen.getByRole('radio')).toHaveAccessibleDescription('Details Required');
+  });
+
   it('supports rootRef', () => {
     const ref = createRef<HTMLDivElement>();
     render(<Radio {...defaultProps} rootRef={ref} />);
@@ -143,6 +185,30 @@ describe('@mantine/core/Radio', () => {
     expect(root.style.getPropertyValue('--radio-icon-color')).toBe(
       'var(--mantine-color-red-filled)'
     );
+  });
+
+  it('uses size from Radio.Group for css variables', () => {
+    const { container } = render(
+      <Radio.Group size="md">
+        <Radio value="test" label="test" />
+      </Radio.Group>
+    );
+
+    expect(container.querySelector('.mantine-Radio-root')).toHaveStyle({
+      '--radio-size': 'var(--radio-size-md)',
+    });
+  });
+
+  it('passes size from Radio.Group to classNames callbacks', () => {
+    const { container } = render(
+      <Radio.Group size="xl">
+        <Radio value="test" label="test" classNames={(_, p) => ({ root: `size-${p.size}` })} />
+      </Radio.Group>
+    );
+
+    const root = container.querySelector('.mantine-Radio-root')!;
+    expect(root).toHaveClass('size-xl');
+    expect(root.className).not.toContain('size-undefined');
   });
 
   it('does not check controlled radio on click when readOnly is set', async () => {

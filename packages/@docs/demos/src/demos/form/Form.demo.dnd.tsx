@@ -21,14 +21,20 @@ import { MantineDemo } from '@mantinex/demo';
 
 const code = `
 import { Group, TextInput, Button, Center } from '@mantine/core';
-import { useForm } from '@mantine/form';
+import { useForm, UseFormReturnType } from '@mantine/form';
 import { randomId } from '@mantine/hooks';
 import { DotsSixVerticalIcon } from '@phosphor-icons/react';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { arrayMove, SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-function SortableItem({ id, index, form }) {
+interface SortableItemProps {
+  id: string;
+  index: number;
+  form: UseFormReturnType<{ employees: { name: string; email: string; key: string }[] }>;
+}
+
+function SortableItem({ id, index, form }: SortableItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -42,12 +48,10 @@ function SortableItem({ id, index, form }) {
       </Center>
       <TextInput
         placeholder="John Doe"
-        key={form.key(\`employees.\${index}.name\`)}
         {...form.getInputProps(\`employees.\${index}.name\`)}
       />
       <TextInput
         placeholder="example@mail.com"
-        key={form.key(\`employees.\${index}.email\`)}
         {...form.getInputProps(\`employees.\${index}.email\`)}
       />
     </Group>
@@ -56,7 +60,6 @@ function SortableItem({ id, index, form }) {
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       employees: [
         { name: 'John Doe', email: 'john@mantine.dev', key: randomId() },
@@ -116,14 +119,9 @@ function SortableItem({ id, index, form }: any) {
       <Center {...listeners}>
         <DotsSixVerticalIcon size={18} />
       </Center>
-      <TextInput
-        placeholder="John Doe"
-        key={form.key(`employees.${index}.name`)}
-        {...form.getInputProps(`employees.${index}.name`)}
-      />
+      <TextInput placeholder="John Doe" {...form.getInputProps(`employees.${index}.name`)} />
       <TextInput
         placeholder="example@mail.com"
-        key={form.key(`employees.${index}.email`)}
         {...form.getInputProps(`employees.${index}.email`)}
       />
     </Group>
@@ -132,7 +130,6 @@ function SortableItem({ id, index, form }: any) {
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       employees: [
         { name: 'John Doe', email: 'john@mantine.dev', key: randomId() },

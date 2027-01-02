@@ -1,0 +1,6 @@
+.row {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-sunken);
+  padding: var(--mantine-spacing-md);
+}

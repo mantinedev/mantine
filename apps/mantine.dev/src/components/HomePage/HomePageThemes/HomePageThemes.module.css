@@ -1,0 +1,18 @@
+.description {
+  max-width: 600px;
+}
+
+.actions {
+  display: flex;
+  margin-top: var(--mantine-spacing-xl);
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    flex-direction: column;
+  }
+}
+
+.primaryAction {
+  background: var(--hp-primary-bg);
+  box-shadow: var(--hp-primary-shadow);
+  border-bottom: var(--hp-primary-border);
+}

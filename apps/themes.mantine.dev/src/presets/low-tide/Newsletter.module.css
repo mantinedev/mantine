@@ -1,0 +1,109 @@
+.root {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  align-items: center;
+  gap: calc(var(--mantine-spacing-lg) * 1.25);
+  padding: calc(var(--mantine-spacing-xl) * 1.1) var(--mantine-spacing-xl);
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+
+  @container preset (max-width: 980px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @container preset (max-width: 780px) {
+    padding-inline: var(--mantine-spacing-lg);
+  }
+
+  @container preset (max-width: 520px) {
+    padding-inline: var(--mantine-spacing-md);
+  }
+}
+
+.root .title {
+  font-size: calc(var(--mantine-h2-font-size) * 1.133);
+  line-height: 1.1;
+  color: inherit;
+}
+
+.description {
+  max-width: 34em;
+  margin: var(--mantine-spacing-xs) 0 0;
+  font-family: var(--lt-font-read);
+  font-size: var(--mantine-font-size-lg);
+  line-height: 1.55;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.row {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+
+  @container preset (max-width: 520px) {
+    flex-direction: column;
+  }
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+}
+
+.input {
+  border-color: transparent;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-bright);
+
+  &:focus {
+    border-color: transparent;
+    box-shadow: none;
+    outline: 2px solid var(--mantine-primary-color-contrast);
+    outline-offset: 2px;
+  }
+
+  &[data-error] {
+    border-color: var(--lt-critical);
+    box-shadow: 0 0 0 1px var(--lt-critical);
+  }
+}
+
+.row .submit {
+  flex: none;
+  background: var(--mantine-color-bright);
+  color: var(--mantine-color-body);
+
+  @mixin hover {
+    opacity: 0.9;
+  }
+}
+
+.error {
+  width: fit-content;
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-xs);
+  border-radius: 4px;
+  background: var(--mantine-color-body);
+  color: var(--lt-critical);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-bold);
+}
+
+.note {
+  font-size: var(--mantine-font-size-xs);
+}
+
+.done {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  font-weight: var(--mantine-font-weight-bold);
+}
+
+.doneIcon {
+  --ti-bg: var(--mantine-primary-color-contrast);
+  --ti-color: var(--mantine-primary-color-filled);
+}

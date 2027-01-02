@@ -1,0 +1,118 @@
+.photo {
+  margin: calc((var(--mantine-spacing-lg) + var(--mantine-spacing-xl)) / 2) 0 0;
+
+  & figcaption {
+    margin-top: var(--mantine-spacing-xs);
+    font-size: calc(var(--mantine-font-size-xs) * 1.077);
+  }
+}
+
+.photoImage {
+  aspect-ratio: 16 / 6;
+}
+
+.plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--mantine-spacing-3xl);
+  align-items: start;
+  margin-top: var(--mantine-spacing-2xl);
+
+  @container preset (max-width: 980px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.phases {
+  margin: 0;
+  padding-bottom: var(--mantine-spacing-lg);
+}
+
+.phase {
+  &[data-status='done'] .bullet {
+    background: var(--mantine-primary-color-filled);
+    border-color: var(--mantine-primary-color-filled);
+    color: var(--mantine-primary-color-contrast);
+  }
+
+  &[data-status='funded'] .bullet {
+    background: var(--uc-chrome);
+    border-color: var(--uc-chrome);
+    color: var(--uc-chrome-ink);
+  }
+}
+
+.phaseText {
+  margin: 0;
+}
+
+.status {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.map {
+  position: sticky;
+  top: var(--mantine-spacing-md);
+  margin: 0;
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--mantine-color-surface-muted);
+
+  & svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  & text {
+    font-family: var(--mantine-font-family);
+    font-size: 12px;
+    font-weight: 600;
+    fill: var(--mantine-color-text);
+  }
+
+  @container preset (max-width: 980px) {
+    position: static;
+    order: -1;
+  }
+}
+
+.map .place {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--mantine-color-bright);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-md);
+  margin-top: var(--mantine-spacing-sm);
+  padding: 0 calc(var(--mantine-spacing-xs) / 2);
+  font-size: calc(var(--mantine-font-size-xs) * 1.077);
+
+  & span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mantine-spacing-xs);
+  }
+
+  & i {
+    display: inline-block;
+    width: 22px;
+    height: 6px;
+    border-radius: 3px;
+  }
+
+  & i[data-status='done'] {
+    background: var(--mantine-primary-color-filled);
+  }
+
+  & i[data-status='funded'] {
+    background: var(--uc-funded);
+  }
+
+  & i[data-status='need'] {
+    background: repeating-linear-gradient(90deg, var(--uc-need) 0 3px, transparent 3px 8px);
+  }
+}

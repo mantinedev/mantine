@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { useClickOutside, useMergedRef } from '@mantine/hooks';
+import { useEffect, useRef } from 'react';
+import { useClickOutside, useId, useMergedRef } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -10,13 +10,18 @@ import {
   getSpacing,
   MantineSpacing,
   StylesApiProps,
+  useController,
   useProps,
   useStyles,
 } from '../../core';
+import { VisuallyHidden } from '../VisuallyHidden';
 import type { TreeDragDropPayload } from './move-tree-node/move-tree-node';
+import { syncTreeTabStop } from './tree-item';
+import { DEFAULT_TREE_LABELS, TreeLabels } from './tree-labels';
 import { TreeNode } from './TreeNode';
-import { TreeController, useTree } from './use-tree';
-import type { TreeAllowDrop, TreeDragHandleProps } from './use-tree-node-drag-drop';
+import { TreeStore, useTree } from './use-tree';
+import { useTreeKeyboardDragDrop } from './use-tree-keyboard-drag-drop';
+import type { TreeAllowDrop, TreeDragHandleProps, TreeDragState } from './use-tree-node-drag-drop';
 import classes from './Tree.module.css';
 
 export interface TreeNodeData {
@@ -52,8 +57,8 @@ export interface RenderTreeNodePayload {
   /** Node data from the `data` prop of `Tree` */
   node: TreeNodeData;
 
-  /** Tree controller instance, return value of `useTree` hook */
-  tree: TreeController;
+  /** Tree store instance, return value of `useTree` hook */
+  store: TreeStore;
 
   /** Props to spread into the root node element */
   elementProps: {
@@ -62,6 +67,7 @@ export interface RenderTreeNodePayload {
     onClick: (event: React.MouseEvent) => void;
     'data-selected': boolean | undefined;
     'data-value': string;
+    role?: 'none';
     draggable?: boolean;
     onDragStart?: (event: React.DragEvent) => void;
     onDragOver?: (event: React.DragEvent) => void;
@@ -82,68 +88,58 @@ export type TreeCssVariables = {
   root: '--level-offset';
 };
 
-export interface TreeDragState {
-  draggedValue: string | null;
-  currentDropTarget: HTMLElement | null;
-}
-
 export interface TreeProps extends BoxProps, StylesApiProps<TreeFactory>, ElementProps<'ul'> {
-  /** Data used to render nodes */
+  /** Data used to render nodes @category appearance */
   data: TreeNodeData[];
 
-  /** Horizontal padding of each subtree level, key of `theme.spacing` or any valid CSS value @default 'lg' */
+  /** Horizontal padding of each subtree level, key of `theme.spacing` or any valid CSS value @default 'lg' @category appearance */
   levelOffset?: MantineSpacing;
 
-  /** If set, tree node with children is expanded on click @default true */
+  /** If set, tree node with children is expanded on click @default true @category behavior */
   expandOnClick?: boolean;
 
-  /** If set, tree node with children is expanded on space key press @default true */
+  /** If set, tree node with children is expanded on space key press @default true @category behavior */
   expandOnSpace?: boolean;
 
-  /** If set, tree node is checked on space key press @default false */
+  /** If set, tree node is checked on space key press @default false @category behavior */
   checkOnSpace?: boolean;
 
-  /** If set, tree node is selected on click @default false */
+  /** If set, tree node is selected on click @default false @category behavior */
   selectOnClick?: boolean;
 
-  /** Use-tree hook instance that can be used to manipulate component state */
-  tree?: TreeController;
+  /** Store returned by the `useTree` hook that can be used to manipulate component state @category state */
+  store?: TreeStore;
 
-  /** A function to render tree node label */
+  /** A function to render tree node label @category appearance */
   renderNode?: RenderNode;
 
-  /** If set, selection is cleared when user clicks outside of the tree @default false */
+  /** If set, selection is cleared when user clicks outside of the tree @default false @category behavior */
   clearSelectionOnOutsideClick?: boolean;
 
-  /** If set, tree nodes range can be selected with click when `Shift` key is pressed @default true */
+  /** If set, tree nodes range can be selected with click when `Shift` key is pressed @default true @category behavior */
   allowRangeSelection?: boolean;
 
   /** If set, subtree content is kept mounted when collapsed. React 19 `Activity` is used to preserve state. @default false */
   keepMounted?: boolean;
 
-  /** Called when a node is dropped on another node, enables drag-and-drop when provided */
+  /** Called when a node is dropped on another node, enables drag-and-drop when provided.
+   * Nodes can also be moved with the keyboard: `Ctrl`/`Cmd` + arrow keys pick up the focused node,
+   * arrow keys move it, `Enter` drops it and `Escape` cancels the move. @category behavior */
   onDragDrop?: (payload: TreeDragDropPayload) => void;
 
   /** Called for each potential drop target to determine whether a drop is allowed.
-   * When it returns `false`, the drop indicator is hidden and the drop is rejected. */
+   * When it returns `false`, the drop indicator is hidden and the drop is rejected. @category behavior */
   allowDrop?: TreeAllowDrop;
 
   /** If set, drag-and-drop must be initiated from an element that spreads `dragHandleProps`
-   * from the `renderNode` payload, rather than anywhere on the node. @default false */
+   * from the `renderNode` payload, rather than anywhere on the node. @default false @category behavior */
   withDragHandle?: boolean;
 
-  /** If set, connecting lines are rendered showing parent-child relationships @default false */
+  /** If set, connecting lines are rendered showing parent-child relationships @default false @category appearance */
   withLines?: boolean;
-}
 
-function getFlatValues(data: TreeNodeData[]): string[] {
-  return data.reduce<string[]>((acc, item) => {
-    acc.push(item.value);
-    if (item.children) {
-      acc.push(...getFlatValues(item.children));
-    }
-    return acc;
-  }, []);
+  /** Labels used in the component, used for accessibility and localization @category accessibility */
+  labels?: Partial<TreeLabels>;
 }
 
 export type TreeFactory = Factory<{
@@ -176,7 +172,7 @@ export const Tree = factory<TreeFactory>((_props) => {
     vars,
     data,
     expandOnClick,
-    tree,
+    store: storeProp,
     renderNode,
     selectOnClick,
     clearSelectionOnOutsideClick,
@@ -189,15 +185,23 @@ export const Tree = factory<TreeFactory>((_props) => {
     allowDrop,
     withDragHandle,
     withLines,
+    labels,
     attributes,
     ref,
     ...others
   } = props;
 
-  const defaultController = useTree();
-  const controller = tree || defaultController;
+  const store = useController(useTree, storeProp, {});
 
   const dragStateRef = useRef<TreeDragState>({ draggedValue: null, currentDropTarget: null });
+  const resolvedLabels = { ...DEFAULT_TREE_LABELS, ...labels };
+  const instructionsId = useId();
+  const keyboardDragDrop = useTreeKeyboardDragDrop({
+    onDragDrop,
+    allowDrop,
+    labels: resolvedLabels,
+    store,
+  });
 
   const getStyles = useStyles<TreeFactory>({
     name: 'Tree',
@@ -214,16 +218,27 @@ export const Tree = factory<TreeFactory>((_props) => {
   });
 
   const clickOutsideRef = useClickOutside(
-    () => clearSelectionOnOutsideClick && controller.clearSelected()
+    () => clearSelectionOnOutsideClick && store.clearSelected()
   );
 
-  const mergedRef = useMergedRef(ref, clickOutsideRef);
-
-  const flatValues = useMemo(() => getFlatValues(data), [data]);
+  const rootRef = useRef<HTMLUListElement>(null);
+  const mergedRef = useMergedRef(ref, clickOutsideRef, rootRef, store.registerRoot);
 
   useEffect(() => {
-    controller.initialize(data);
-  }, [data]);
+    syncTreeTabStop(rootRef.current);
+  });
+
+  useEffect(() => {
+    store.applyPendingScroll();
+  });
+
+  useEffect(() => {
+    keyboardDragDrop.applyPendingFocus();
+  });
+
+  useEffect(() => {
+    store.initialize(data);
+  }, [data, store.initialize]);
 
   const nodes = data.map((node, index) => (
     <TreeNode
@@ -233,9 +248,8 @@ export const Tree = factory<TreeFactory>((_props) => {
       rootIndex={index}
       expandOnClick={expandOnClick}
       selectOnClick={selectOnClick}
-      controller={controller}
+      store={store}
       renderNode={renderNode}
-      flatValues={flatValues}
       allowRangeSelection={allowRangeSelection}
       expandOnSpace={expandOnSpace}
       checkOnSpace={checkOnSpace}
@@ -244,23 +258,41 @@ export const Tree = factory<TreeFactory>((_props) => {
       allowDrop={allowDrop}
       withDragHandle={withDragHandle}
       dragStateRef={dragStateRef}
+      keyboardDragDrop={onDragDrop ? keyboardDragDrop : undefined}
+      dragDropInstructionsId={onDragDrop ? instructionsId : undefined}
       data={data}
     />
   ));
 
-  return (
+  const tree = (
     <Box
       component="ul"
       ref={mergedRef}
       {...getStyles('root')}
       {...others}
       role="tree"
-      aria-multiselectable={controller.multiple}
+      aria-multiselectable={store.multiple}
       data-tree-root
       data-with-lines={withLines || undefined}
     >
       {nodes}
     </Box>
+  );
+
+  if (!onDragDrop) {
+    return tree;
+  }
+
+  return (
+    <>
+      {tree}
+      <div id={instructionsId} hidden>
+        {resolvedLabels.dragDropInstructions}
+      </div>
+      <VisuallyHidden aria-live="assertive" aria-atomic="true">
+        {keyboardDragDrop.announcement}
+      </VisuallyHidden>
+    </>
   );
 });
 

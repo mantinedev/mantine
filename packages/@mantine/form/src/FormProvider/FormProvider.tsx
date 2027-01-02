@@ -19,8 +19,10 @@ export interface UseContextForm<Values, TransformedValues> {
   ): UseFormReturnType<Values, TransformedValues, Rules>;
 
   (
-    input?: UseFormInput<Values, TransformedValues>
+    input?: UseFormInput<Values, TransformedValues> & { validate?: undefined }
   ): UseFormReturnType<Values, TransformedValues, undefined>;
+
+  (input?: UseFormInput<Values, TransformedValues>): UseFormReturnType<Values, TransformedValues>;
 }
 
 type AnyRulesForm<Values, TransformedValues> =

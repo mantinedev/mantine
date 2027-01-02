@@ -8,8 +8,9 @@
   display: flex;
   width: max-content;
 
-  &:where(:has(input:disabled)) {
+  &:where([data-disabled]) {
     pointer-events: none;
+    opacity: var(--mantine-disabled-opacity);
   }
 }
 
@@ -27,16 +28,8 @@
   width: var(--rating-size);
   height: var(--rating-size);
   display: block;
-
-  @mixin where-light {
-    fill: var(--mantine-color-gray-3);
-    stroke: var(--mantine-color-gray-3);
-  }
-
-  @mixin where-dark {
-    fill: var(--mantine-color-dark-3);
-    stroke: var(--mantine-color-dark-3);
-  }
+  fill: var(--mantine-color-neutral-4);
+  stroke: var(--mantine-color-neutral-4);
 
   &:where([data-filled]) {
     fill: var(--rating-color);
@@ -54,7 +47,7 @@
   -webkit-tap-highlight-color: transparent;
 
   &:focus-visible + label {
-    outline: 2px solid var(--mantine-primary-color-filled);
+    outline: 2px solid var(--mantine-color-focus-ring);
     outline-offset: 2px;
   }
 }

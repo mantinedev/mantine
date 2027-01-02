@@ -32,4 +32,13 @@ describe('@mantine/core/lighten', () => {
       'color-mix(in srgb, var(--color-primary), white 10%)'
     );
   });
+
+  it.each(['oklch(0.55 0.21 256)', 'oklch(0.55 0.21 256 / 25%)'])(
+    'lightens %s preserving alpha',
+    (shade) => {
+      expect(lighten(shade, 0.1)).toBe(
+        `color(from ${shade} srgb calc(r + (1 - r) * 0.1) calc(g + (1 - g) * 0.1) calc(b + (1 - b) * 0.1))`
+      );
+    }
+  );
 });

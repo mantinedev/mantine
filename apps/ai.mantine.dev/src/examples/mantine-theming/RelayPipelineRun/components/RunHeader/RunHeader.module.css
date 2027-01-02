@@ -1,0 +1,106 @@
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-md);
+}
+
+.main {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.statusLabel {
+  font-weight: var(--mantine-font-weight-semibold);
+  color: var(--mantine-color-bright);
+}
+
+.runNumber {
+  padding-inline-start: var(--mantine-spacing-xs);
+  border-inline-start: 1px solid var(--mantine-color-border);
+}
+
+.title {
+  margin-top: var(--mantine-spacing-2xs);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-2xs) var(--mantine-spacing-md);
+  margin: var(--mantine-spacing-xs) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.metaItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+
+  & > svg {
+    flex-shrink: 0;
+  }
+}
+
+.branch {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  padding: 1px 6px;
+  border-radius: var(--mantine-radius-sm);
+  border: 1px solid var(--mantine-color-border);
+  color: var(--mantine-color-bright);
+}
+
+.sha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  padding: 1px 6px;
+  border-radius: var(--mantine-radius-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  color: var(--mantine-color-bright);
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.time {
+  cursor: default;
+  border-bottom: 1px dotted currentColor;
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.duration {
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}

@@ -7,12 +7,12 @@ import { SunburstChart } from '@mantine/charts';
 import { data } from './data';
 
 function Demo() {
-  return <SunburstChart data={data} {{props}} />;
+  return <SunburstChart data={data} valueFormatter={(value) => \`\${value} GB\`}{{props}} />;
 }
 `;
 
 function Wrapper(props: any) {
-  return <SunburstChart data={data} {...props} />;
+  return <SunburstChart data={data} valueFormatter={(value) => `${value} GB`} {...props} />;
 }
 
 export const gap: MantineDemo = {

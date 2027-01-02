@@ -1,0 +1,96 @@
+.root {
+  max-width: calc(100vw - var(--examples-shell-navbar-width));
+
+  @mixin smaller-than $md {
+    max-width: 100vw;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  background-color: var(--mantine-color-surface-page);
+  border-bottom: 1px solid var(--mantine-color-border);
+}
+
+.title {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--mantine-color-bright);
+}
+
+.description {
+  font-size: var(--mantine-font-size-xs);
+  margin-top: 3px;
+}
+
+.inner {
+  display: flex;
+  justify-content: center;
+  padding: 50px var(--mantine-spacing-lg);
+  min-height: 400px;
+
+  @mixin smaller-than $md {
+    padding: var(--mantine-spacing-lg) var(--mantine-spacing-md);
+  }
+}
+
+.wrapper {
+  flex: 1;
+  max-width: 800px;
+  min-width: 0;
+
+  &:where([data-full-width]) {
+    max-width: none;
+  }
+}
+
+body:has(.wrapper[data-default-font]) {
+  --mantine-font-family-headings: var(--mantine-font-family);
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  height: 860px;
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--mantine-color-body);
+
+  @mixin smaller-than $md {
+    height: 760px;
+  }
+}
+
+.details {
+  border-top: 1px solid var(--mantine-color-border);
+  position: relative;
+  z-index: 1;
+  background-color: var(--mantine-color-surface-page);
+}
+
+.tabsList {
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  border-bottom: 1px solid var(--mantine-color-border);
+}
+
+.tab {
+  height: 44px;
+  padding-inline: var(--mantine-spacing-lg);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+
+  &[data-active] {
+    background-color: light-dark(var(--mantine-color-gray-9), var(--mantine-color-gray-1));
+    color: light-dark(var(--mantine-color-white), var(--mantine-color-black));
+  }
+}
+
+.prompt {
+  max-width: 75ch;
+  padding: var(--mantine-spacing-lg);
+  overflow-wrap: anywhere;
+}

@@ -2,6 +2,11 @@ import { AtIcon } from '@phosphor-icons/react';
 import { Autocomplete } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { AutocompleteStylesApi } from '@docs/styles-api';
+import {
+  groupedDropdownSelectors,
+  inputSelectors,
+  previewPopoverProps,
+} from '../../../shared/styles-api';
 
 const code = `
 import { AtIcon } from '@phosphor-icons/react';
@@ -10,13 +15,17 @@ import { Autocomplete } from '@mantine/core';
 function Demo() {
   return (
     <Autocomplete
-     {{props}}
+      {{props}}
+      dropdownOpened
+      withAsterisk
       leftSection={<AtIcon size={18} />}
       label="Autocomplete"
       description="Description"
-      error="Error"
       placeholder="Autocomplete"
-      data={['React', 'Angular']}
+      data={[
+        { group: 'Frontend', items: ['React', 'Angular'] },
+        { group: 'Backend', items: ['Node', 'Django'] },
+      ]}
     />
   );
 }
@@ -32,7 +41,7 @@ function Demo(props: any) {
       label="Autocomplete"
       description="Description"
       placeholder="Autocomplete"
-      comboboxProps={{ hideDetached: false }}
+      comboboxProps={previewPopoverProps}
       data={[
         { group: 'Frontend', items: ['React', 'Angular'] },
         { group: 'Backend', items: ['Node', 'Django'] },
@@ -41,12 +50,10 @@ function Demo(props: any) {
   );
 }
 
-const data = { ...AutocompleteStylesApi };
-delete (data as any).selectors.empty;
-
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
-  data,
+  data: AutocompleteStylesApi,
+  selectors: [...inputSelectors, ...groupedDropdownSelectors],
   component: Demo,
   code,
   centered: true,

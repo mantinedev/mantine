@@ -1,17 +1,20 @@
 import { useState } from 'react';
+import { useMergedRef } from '@mantine/hooks';
 import { Box } from '../../../core';
 import { Transition, TransitionOverride } from '../../Transition';
+import { VisuallyHidden } from '../../VisuallyHidden/VisuallyHidden';
 import { useSliderContext } from '../Slider.context';
+import { getThumbKeyHandlers } from '../utils/get-thumb-key-handlers/get-thumb-key-handlers';
 
 export interface ThumbProps extends Omit<React.ComponentProps<'div'>, 'value'> {
-  max: number;
-  min: number;
+  internalRef?: React.Ref<HTMLDivElement>;
+  ariaValues: { min: number; now: number; max: number } | undefined;
   value: number;
   position: number;
   dragging: boolean;
   label: React.ReactNode;
   thumbValueText?: string | ((value: number) => string);
-  onKeyDownCapture?: (event: React.KeyboardEvent<HTMLDivElement>) => void;
+  applyKey: React.KeyboardEventHandler<HTMLDivElement>;
   onMouseDown?: (event: any) => void;
   labelTransitionProps: TransitionOverride | undefined;
   labelAlwaysOn: boolean | undefined;
@@ -25,14 +28,26 @@ export interface ThumbProps extends Omit<React.ComponentProps<'div'>, 'value'> {
   style?: React.CSSProperties;
 }
 
+function getAriaProps(props: React.ComponentProps<'div'>) {
+  return Object.fromEntries(Object.entries(props).filter(([key]) => key.startsWith('aria-')));
+}
+
+function preventDisabledClick(event: React.MouseEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 export function Thumb({
-  max,
-  min,
+  internalRef,
+  ariaValues,
   value,
   position,
   label,
   dragging,
   onMouseDown,
+  onTouchStart,
+  applyKey,
+  onKeyDown,
   onKeyDownCapture,
   labelTransitionProps,
   labelAlwaysOn,
@@ -51,27 +66,44 @@ export function Thumb({
   ...others
 }: ThumbProps) {
   const { getStyles } = useSliderContext();
+  const thumbStyles: React.ComponentProps<'div'> = getStyles('thumb', {
+    focusable: true,
+    className,
+    style,
+  });
 
   const [focused, setFocused] = useState(false);
 
   const isVisible = labelAlwaysOn || dragging || focused || (showLabelOnHover && isHovered);
   const valueText = typeof thumbValueText === 'function' ? thumbValueText(value) : thumbValueText;
+  const thumbProps: React.ComponentProps<'div'> = {
+    ...others,
+    tabIndex: 0,
+    role: 'slider',
+    'aria-label': thumbLabel,
+    'aria-valuemax': ariaValues?.max,
+    'aria-valuemin': ariaValues?.min,
+    'aria-valuenow': ariaValues?.now,
+    'aria-valuetext': valueText,
+    'aria-disabled': disabled,
+    'aria-orientation': orientation,
+    ...thumbStyles,
+  };
 
-  return (
+  const thumb = (
     <Box<'div'>
-      {...others}
-      tabIndex={disabled ? -1 : 0}
-      role="slider"
-      aria-label={thumbLabel}
-      aria-valuemax={max}
-      aria-valuemin={min}
-      aria-valuenow={value}
-      aria-valuetext={valueText}
-      aria-disabled={disabled}
-      aria-orientation={orientation}
-      ref={ref}
+      {...thumbProps}
+      {...(disabled && {
+        role: undefined,
+        tabIndex: undefined,
+        inert: true,
+        'aria-hidden': true,
+        'aria-label': undefined,
+        'aria-labelledby': undefined,
+        onClickCapture: preventDisabledClick,
+      })}
       __vars={{ '--slider-thumb-offset': `${position}%` }}
-      {...getStyles('thumb', { focusable: true, className, style })}
+      ref={useMergedRef(internalRef, ref, thumbStyles.ref)}
       mod={{ dragging, disabled }}
       onFocus={(event) => {
         setFocused(true);
@@ -81,9 +113,9 @@ export function Thumb({
         setFocused(false);
         typeof onBlur === 'function' && onBlur(event);
       }}
-      onTouchStart={onMouseDown}
+      onTouchStart={onTouchStart ?? onMouseDown}
       onMouseDown={onMouseDown}
-      onKeyDownCapture={onKeyDownCapture}
+      {...getThumbKeyHandlers(applyKey, { onKeyDown, onKeyDownCapture }, thumbStyles)}
       onClick={(event) => event.stopPropagation()}
     >
       {children}
@@ -98,6 +130,26 @@ export function Thumb({
         )}
       </Transition>
     </Box>
+  );
+
+  return (
+    <>
+      {thumb}
+      {disabled && (
+        <VisuallyHidden
+          {...getAriaProps(thumbProps)}
+          role={thumbProps.role}
+          aria-disabled
+          title={thumbProps.title}
+          lang={thumbProps.lang}
+          dir={thumbProps.dir}
+          hidden={thumbProps.hidden}
+          inert={thumbProps.inert}
+          style={{ position: 'absolute', pointerEvents: 'none' }}
+          onClick={preventDisabledClick}
+        />
+      )}
+    </>
   );
 }
 

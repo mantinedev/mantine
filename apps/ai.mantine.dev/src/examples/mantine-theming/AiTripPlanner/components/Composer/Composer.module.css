@@ -1,0 +1,62 @@
+/* The composer box is the input: input background, input border, primary border on focus. */
+.box {
+  background-color: var(--mantine-color-surface-input);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  box-shadow: var(--mantine-shadow-sm);
+  transition: border-color 120ms ease;
+
+  &:focus-within {
+    border-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.attachments {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm) 0;
+}
+
+.input {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) 4px;
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.5;
+  color: var(--mantine-color-bright);
+}
+
+.toolbar {
+  padding: 4px var(--mantine-spacing-sm) var(--mantine-spacing-sm);
+}
+
+.pill {
+  max-width: 220px;
+}
+
+.pillContent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--mantine-radius-xs);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.fileIcon {
+  flex-shrink: 0;
+}
+
+.pillName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hint {
+  margin-top: 6px;
+  text-align: center;
+}

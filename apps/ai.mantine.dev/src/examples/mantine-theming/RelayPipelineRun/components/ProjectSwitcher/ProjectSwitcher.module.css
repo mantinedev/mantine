@@ -1,0 +1,56 @@
+.target {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  width: 100%;
+  padding: var(--mantine-spacing-2xs);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--mantine-color-default);
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.texts {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-weight: var(--mantine-font-weight-semibold);
+  color: var(--mantine-color-bright);
+}
+
+.branch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.chevron {
+  flex-shrink: 0;
+}
+
+.optionName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optionRight {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.checkSpace {
+  display: inline-block;
+  width: 16px;
+}

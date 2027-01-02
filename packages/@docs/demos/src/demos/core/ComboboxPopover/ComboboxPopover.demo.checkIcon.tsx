@@ -11,6 +11,7 @@ function Demo() {
       data={['React', 'Angular', 'Svelte', 'Vue']}
       dropdownOpened
       defaultValue="React"
+      comboboxProps={{ position: 'bottom', middlewares: { flip: false } }}
     >
       <ComboboxPopover.Target>
         <Button variant="default" miw={200} mb={150}>Select framework</Button>
@@ -27,7 +28,7 @@ function Wrapper(props: any) {
       data={['React', 'Angular', 'Svelte', 'Vue']}
       dropdownOpened
       defaultValue="React"
-      comboboxProps={{ hideDetached: false }}
+      comboboxProps={{ position: 'bottom', middlewares: { flip: false }, hideDetached: false }}
     >
       <ComboboxPopover.Target>
         <Button variant="default" miw={200} mb={150}>

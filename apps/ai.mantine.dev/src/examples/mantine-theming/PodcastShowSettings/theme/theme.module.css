@@ -1,0 +1,5 @@
+.overlayTitle {
+  font-family: var(--mantine-font-family-headings);
+  font-weight: var(--mantine-font-weight-bold);
+  font-size: var(--mantine-font-size-lg);
+}

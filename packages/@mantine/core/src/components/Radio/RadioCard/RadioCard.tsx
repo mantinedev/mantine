@@ -1,4 +1,5 @@
-import { createContext, use } from 'react';
+import { createContext, use, useEffect, useRef, useState } from 'react';
+import { useMergedRef } from '@mantine/hooks';
 import {
   BoxProps,
   createVarsResolver,
@@ -6,6 +7,7 @@ import {
   factory,
   Factory,
   getRadius,
+  getRootElement,
   MantineRadius,
   StylesApiProps,
   useDirection,
@@ -13,7 +15,7 @@ import {
   useStyles,
 } from '../../../core';
 import { UnstyledButton } from '../../UnstyledButton';
-import { RadioGroupContext } from '../RadioGroup/RadioGroup';
+import { RadioGroupContext } from '../RadioGroup/RadioGroup.context';
 import classes from './RadioCard.module.css';
 
 export interface RadioCardContextValue {
@@ -32,7 +34,7 @@ export interface RadioCardProps
   /** Checked state */
   checked?: boolean;
 
-  /** Adds border to the root element */
+  /** Adds border to the root element @default true */
   withBorder?: boolean;
 
   /** Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem @default theme.defaultRadius */
@@ -43,6 +45,9 @@ export interface RadioCardProps
 
   /** Value used to associate all related radio cards, required for accessibility if used outside of `Radio.Group` */
   name?: string;
+
+  /** Sets `disabled` attribute, prevents interactions. Inherited from `Radio.Group` when not set */
+  disabled?: boolean;
 }
 
 export type RadioCardFactory = Factory<{
@@ -62,6 +67,58 @@ const varsResolver = createVarsResolver<RadioCardFactory>((_, { radius }) => ({
   },
 }));
 
+function getRadioCards(root: Document | ShadowRoot, name: string) {
+  const cards = root.querySelectorAll<HTMLButtonElement>('[role="radio"][name]');
+  return Array.from(cards).filter((card) => card.name === name);
+}
+
+function isAvailable(card: HTMLButtonElement) {
+  if (card.matches(':disabled') || getComputedStyle(card).visibility === 'hidden') {
+    return false;
+  }
+
+  for (let node: HTMLElement | null = card; node; node = node.parentElement) {
+    if (node.hidden || node.hasAttribute('inert') || getComputedStyle(node).display === 'none') {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+interface CardState {
+  form: HTMLFormElement | null;
+  available: boolean;
+  setFallback: (fallback: boolean) => void;
+}
+
+const cardStates = new WeakMap<HTMLButtonElement, CardState>();
+
+function syncTabStops(root: Document | ShadowRoot, name: string) {
+  const cards = getRadioCards(root, name);
+  const fallback = new Map<HTMLFormElement | null, HTMLButtonElement | null>();
+  for (const card of cards) {
+    const available = isAvailable(card);
+    const state = cardStates.get(card);
+    if (state) {
+      state.form = card.form;
+      state.available = available;
+    }
+
+    if (available) {
+      if (card.getAttribute('aria-checked') === 'true') {
+        fallback.set(card.form, null);
+      } else if (!fallback.has(card.form)) {
+        fallback.set(card.form, card);
+      }
+    }
+  }
+
+  for (const card of cards) {
+    cardStates.get(card)?.setFallback(fallback.get(card.form) === card);
+  }
+}
+
 export const RadioCard = factory<RadioCardFactory>((_props) => {
   const props = useProps('RadioCard', defaultProps, _props);
   const {
@@ -79,6 +136,8 @@ export const RadioCard = factory<RadioCardFactory>((_props) => {
     name,
     onKeyDown,
     attributes,
+    disabled,
+    ref,
     ...others
   } = props;
 
@@ -99,8 +158,77 @@ export const RadioCard = factory<RadioCardFactory>((_props) => {
 
   const { dir } = useDirection();
   const ctx = use(RadioGroupContext);
+  const cardRef = useRef<HTMLButtonElement>(null);
+  const mergedRef = useMergedRef(ref, cardRef);
   const _checked = typeof checked === 'boolean' ? checked : (ctx?.rawValue ?? ctx?.value) === value;
   const _name = name || ctx?.name;
+  const _disabled = disabled ?? ctx?.disabled ?? false;
+  const [isFallbackTabStop, setIsFallbackTabStop] = useState(false);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!_name || !card) {
+      return;
+    }
+
+    const root = getRootElement(card);
+    const state = { form: card.form, available: false, setFallback: setIsFallbackTabStop };
+    cardStates.set(card, state);
+    syncTabStops(root, _name);
+    const refresh = () => {
+      if (state.available !== isAvailable(card) || state.form !== card.form) {
+        syncTabStops(root, _name);
+      }
+    };
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refresh);
+    resizeObserver?.observe(card);
+    const observer = new MutationObserver((records) => {
+      const moved = records.some(
+        (record) =>
+          record.type === 'childList' &&
+          [...record.addedNodes, ...record.removedNodes].some((node) => node.contains(card))
+      );
+      if (moved || state.form !== card.form) {
+        syncTabStops(root, _name);
+      } else if (
+        records.some((record) => record.type === 'attributes' && record.target.contains(card))
+      ) {
+        refresh();
+      }
+    });
+    for (let node: HTMLElement | null = card; node; node = node.parentElement) {
+      observer.observe(node, { attributes: true, childList: node !== card });
+    }
+    if (card.hasAttribute('form')) {
+      observer.observe(root, { subtree: true, childList: true, attributeFilter: ['id'] });
+    }
+    return () => {
+      observer.disconnect();
+      resizeObserver?.disconnect();
+      cardStates.delete(card);
+      syncTabStops(root, _name);
+    };
+  }, [_name, _checked, _disabled, others.form]);
+
+  const getTabIndex = () => {
+    if (!_name) {
+      return undefined;
+    }
+
+    if (_disabled) {
+      return -1;
+    }
+
+    return _checked || isFallbackTabStop ? 0 : -1;
+  };
+
+  const selectSibling = (element: HTMLButtonElement | undefined) => {
+    if (element) {
+      element.focus();
+      element.click();
+    }
+  };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     onKeyDown?.(event);
@@ -109,35 +237,41 @@ export const RadioCard = factory<RadioCardFactory>((_props) => {
       return;
     }
 
-    if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.nativeEvent.code)) {
+    const code = event.nativeEvent.code;
+
+    if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(code)) {
       event.preventDefault();
 
-      const siblings = Array.from(
-        document.querySelectorAll<HTMLButtonElement>(`[role="radio"][name="${_name}"]`)
+      const card = event.currentTarget;
+      const siblings = getRadioCards(getRootElement(card), _name).filter(
+        (element) => element.form === card.form && isAvailable(element)
       );
-
       const currentIndex = siblings.findIndex((element) => element === event.target);
       const nextIndex = currentIndex + 1 >= siblings.length ? 0 : currentIndex + 1;
       const prevIndex = currentIndex - 1 < 0 ? siblings.length - 1 : currentIndex - 1;
 
-      if (event.nativeEvent.code === 'ArrowDown') {
-        siblings[nextIndex].focus();
-        siblings[nextIndex].click();
+      if (code === 'ArrowDown') {
+        selectSibling(siblings[nextIndex]);
       }
 
-      if (event.nativeEvent.code === 'ArrowUp') {
-        siblings[prevIndex].focus();
-        siblings[prevIndex].click();
+      if (code === 'ArrowUp') {
+        selectSibling(siblings[prevIndex]);
       }
 
-      if (event.nativeEvent.code === 'ArrowLeft') {
-        siblings[dir === 'ltr' ? prevIndex : nextIndex].focus();
-        siblings[dir === 'ltr' ? prevIndex : nextIndex].click();
+      if (code === 'ArrowLeft') {
+        selectSibling(siblings[dir === 'ltr' ? prevIndex : nextIndex]);
       }
 
-      if (event.nativeEvent.code === 'ArrowRight') {
-        siblings[dir === 'ltr' ? nextIndex : prevIndex].focus();
-        siblings[dir === 'ltr' ? nextIndex : prevIndex].click();
+      if (code === 'ArrowRight') {
+        selectSibling(siblings[dir === 'ltr' ? nextIndex : prevIndex]);
+      }
+
+      if (code === 'Home') {
+        selectSibling(siblings[0]);
+      }
+
+      if (code === 'End') {
+        selectSibling(siblings[siblings.length - 1]);
       }
     }
   };
@@ -146,15 +280,18 @@ export const RadioCard = factory<RadioCardFactory>((_props) => {
     <RadioCardContext value={{ checked: _checked }}>
       {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- UnstyledButton renders a native <button> which is focusable */}
       <UnstyledButton
-        mod={[{ 'with-border': withBorder, checked: _checked }, mod]}
+        mod={[{ 'with-border': withBorder, checked: _checked, disabled: _disabled }, mod]}
         {...getStyles('card')}
+        tabIndex={getTabIndex()}
         {...others}
+        ref={mergedRef}
         role="radio"
         aria-checked={_checked}
+        disabled={_disabled}
         name={_name}
         onClick={(event) => {
           onClick?.(event);
-          ctx?.onChange(value || '');
+          !_disabled && ctx?.onChange(value || '');
         }}
         onKeyDown={handleKeyDown}
       />

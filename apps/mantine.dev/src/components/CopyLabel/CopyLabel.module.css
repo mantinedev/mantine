@@ -1,0 +1,12 @@
+.label {
+  display: inline-grid;
+  place-items: center;
+}
+
+.text {
+  grid-area: 1 / 1;
+
+  &[data-hidden] {
+    visibility: hidden;
+  }
+}

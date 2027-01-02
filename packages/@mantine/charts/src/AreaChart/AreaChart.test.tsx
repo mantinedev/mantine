@@ -1,3 +1,4 @@
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import { Label } from 'recharts';
 import { render, tests } from '@mantine-tests/core';
 import { AreaChart, AreaChartProps, AreaChartStylesNames } from './AreaChart';
@@ -20,6 +21,44 @@ describe('@mantine/charts/AreaChart', () => {
     displayName: '@mantine/charts/AreaChart',
     stylesApiSelectors: ['root'],
   });
+
+  it.each([true, false])('announces each area unit with withDots=%s', async (withDots) => {
+    const rectSpy = jest
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 400, 300));
+
+    try {
+      const { getByRole } = render(
+        <AreaChart
+          {...defaultProps}
+          data={[
+            { date: 'Mar 22', cargo: 32, delay: 7 },
+            { date: 'Mar 23', cargo: 45, delay: 0 },
+          ]}
+          series={[
+            { name: 'cargo', label: 'Freight', color: 'blue' },
+            { name: 'delay', label: 'Delay', color: 'red' },
+          ]}
+          areaProps={(item) => ({ unit: item.name === 'cargo' ? ' tons' : ' minutes' })}
+          valueFormatter={(value) => value.toFixed(1)}
+          withDots={withDots}
+        />
+      );
+      const chart = getByRole('application');
+      const status = getByRole('status');
+      act(() => chart.focus());
+      await waitFor(() =>
+        expect(status.textContent).toBe('Mar 22, Freight: 32.0 tons, Delay: 7.0 minutes')
+      );
+      fireEvent.keyDown(chart, { key: 'ArrowRight' });
+      await waitFor(() =>
+        expect(status.textContent).toBe('Mar 23, Freight: 45.0 tons, Delay: 0.0 minutes')
+      );
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
   it('renders yAxisProps.children and rightYAxisProps.children on their own axes', () => {
     const rectSpy = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
       width: 400,

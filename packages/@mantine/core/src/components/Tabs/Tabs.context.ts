@@ -1,5 +1,12 @@
+import { createContext } from 'react';
 import { createSafeContext, GetStylesApi } from '../../core';
 import type { TabsFactory } from './Tabs';
+
+export const TabsListContext = createContext<{
+  tabStop: string | null;
+  setFocusedValue: (value: string | null) => void;
+  registerTab: (value: string, tabIndex?: number) => () => void;
+} | null>(null);
 
 export interface TabsContextValue {
   id: string;
@@ -19,6 +26,7 @@ export interface TabsContextValue {
   keepMountedMode: 'activity' | 'display-none' | undefined;
   placement: 'right' | 'left' | undefined;
   unstyled: boolean | undefined;
+  autoContrast?: boolean;
   getStyles: GetStylesApi<TabsFactory>;
   mountedPanels: React.RefObject<Set<string>>;
   setMountedPanel: (value: string, mounted: boolean) => void;

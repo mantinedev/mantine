@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import get from 'es-toolkit/compat/get';
 import {
   CartesianGrid,
   Label,
@@ -35,6 +36,7 @@ import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip';
 import { BaseChartStylesNames, GridChartBaseProps } from '../types';
 import { getLegendPosition } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from '../grid-chart.module.css';
 
 export interface ScatterChartSeries {
@@ -63,19 +65,19 @@ export interface ScatterChartProps
     BoxProps,
     StylesApiProps<ScatterChartFactory>,
     ElementProps<'div'> {
-  /** Keys that should be used to retrieve data from the data array on x and y axis */
+  /** Keys that should be used to retrieve data from the data array on x and y axis @category appearance */
   dataKey: { x: string; y: string };
 
-  /** Data that is used to build the chart */
+  /** Data that is used to build the chart @category appearance */
   data: ScatterChartSeries[];
 
-  /** Units displayed after value on axis and inside the tooltip */
+  /** Units displayed after value on axis and inside the tooltip @category appearance */
   unit?: { x?: string; y?: string };
 
-  /** Labels that should be used instead of keys names in the tooltip */
+  /** Labels that should be used instead of keys names in the tooltip @category appearance */
   labels?: { x?: string; y?: string };
 
-  /** A function to format values on x/y axis and in the tooltip */
+  /** A function to format values on x/y axis and in the tooltip @category appearance */
   valueFormatter?:
     | GridChartBaseProps['valueFormatter']
     | { x?: GridChartBaseProps['valueFormatter']; y?: GridChartBaseProps['valueFormatter'] };
@@ -86,7 +88,7 @@ export interface ScatterChartProps
   /** Props passed down to recharts `Scatter` component */
   scatterProps?: Partial<Omit<ScatterProps, 'ref'>>;
 
-  /** If set, displays labels next to points for the given axis */
+  /** If set, displays labels next to points for the given axis @category appearance */
   pointLabels?: 'x' | 'y';
 }
 
@@ -179,6 +181,69 @@ export const ScatterChart = factory<ScatterChartFactory>((_props) => {
     ...item,
     data: item.data.map((point) => ({ ...point, name: item.name })),
   }));
+
+  const getFallbackPoint = (x: number) => {
+    if (
+      mappedData.length < 2 ||
+      !withTooltip ||
+      tooltipProps ||
+      (scatterProps &&
+        Object.keys(scatterProps).some(
+          (key) =>
+            !['fill', 'fillOpacity', 'stroke', 'strokeWidth', 'strokeOpacity', 'opacity'].includes(
+              key
+            )
+        )) ||
+      attributes?.axis ||
+      [xAxisProps, yAxisProps].some(
+        (axis) => axis && Object.keys(axis).some((key) => key !== 'unit')
+      ) ||
+      rightYAxisProps ||
+      withRightYAxis ||
+      scatterChartProps?.data ||
+      scatterChartProps?.syncId != null ||
+      (scatterChartProps?.layout ?? 'horizontal') !== 'horizontal'
+    ) {
+      return undefined;
+    }
+
+    let match: Record<string, unknown> | undefined;
+    for (const series of mappedData) {
+      if (series.yAxisId) {
+        return undefined;
+      }
+      for (const point of series.data) {
+        if (get(point, dataKey.x) === x) {
+          if (match || !Number.isFinite(get(point, dataKey.y))) {
+            return undefined;
+          }
+          match = point;
+        }
+      }
+    }
+    return match;
+  };
+
+  const getAnnouncementSeries = (point: Record<string, unknown>) => {
+    const leftUnit = yAxisProps?.unit ?? unit?.y;
+    const rightUnit = rightYAxisProps?.unit ?? unit?.y;
+    const yAxisId =
+      scatterProps?.yAxisId ??
+      (leftUnit !== rightUnit
+        ? mappedData.find((item) => item.data.some((entry) => entry === point))?.yAxisId
+        : undefined);
+    const units = {
+      x: xAxisProps?.unit ?? unit?.x,
+      y: (yAxisId ?? 0) === (rightYAxisProps?.yAxisId ?? 'right') ? rightUnit : leftUnit,
+    };
+
+    return (['x', 'y'] as const).map((axis) => ({
+      name: dataKey[axis],
+      label: labels?.[axis],
+      unit: units[axis],
+      valueFormatter: getFormatter(axis),
+    }));
+  };
 
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<ScatterChartFactory>({
     classNames,
@@ -305,8 +370,17 @@ export const ScatterChart = factory<ScatterChartFactory>((_props) => {
     ...getStyles('axis'),
   };
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    id: '',
+    root: { ...getStyles('root'), onMouseLeave: handleMouseLeave, dir: dir || 'ltr', ...others },
+    props: others,
+    chart: scatterChartProps,
+    accessibilityLayer,
+    children: null,
+  });
+
   return (
-    <Box {...getStyles('root')} onMouseLeave={handleMouseLeave} dir={dir || 'ltr'} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer {...getStyles('container')}>
         <ReChartsScatterChart
           margin={{
@@ -314,18 +388,15 @@ export const ScatterChart = factory<ScatterChartFactory>((_props) => {
             left: yAxisLabel ? 10 : undefined,
             right: yAxisLabel || rightYAxisLabel ? 5 : undefined,
           }}
-          accessibilityLayer={accessibilityLayer}
           {...scatterChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(scatterChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+          {enabled && (
             <ChartAnnouncer
               labelKey="name"
-              series={(['x', 'y'] as const).map((axis) => ({
-                name: dataKey[axis],
-                label: labels?.[axis],
-                unit: unit?.[axis],
-                valueFormatter: getFormatter(axis),
-              }))}
+              series={getAnnouncementSeries}
+              getFallbackPoint={getFallbackPoint}
             />
           )}
           {referenceAreasItems}

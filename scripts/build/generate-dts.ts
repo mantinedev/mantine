@@ -68,6 +68,9 @@ export async function generateDts(packagePath: string, packageName: string) {
   }
 
   const files = new Set(await glob('**/*.d.ts', { cwd: libPath }));
+  if (!files.has('index.d.ts')) {
+    throw new Error(`Missing declaration entry point for ${packageName}: lib/index.d.ts`);
+  }
 
   for (const file of files) {
     const source = await fs.readFile(path.join(libPath, file), 'utf8');

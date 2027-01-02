@@ -16,6 +16,11 @@ const defaultProps: DataListProps = {
 };
 
 describe('@mantine/core/DataList', () => {
+  tests.axe([
+    <DataList {...defaultProps} key="horizontal" />,
+    <DataList {...defaultProps} orientation="vertical" withDivider key="vertical" />,
+  ]);
+
   tests.itSupportsSystemProps<DataListProps, DataListStylesNames>({
     component: DataList,
     props: defaultProps,
@@ -25,9 +30,9 @@ describe('@mantine/core/DataList', () => {
     stylesApiSelectors: ['root', 'item', 'itemLabel', 'itemValue'],
   });
 
-  it('renders dl element', () => {
+  it('renders root as dl element', () => {
     const { container } = render(<DataList {...defaultProps} />);
-    expect(container.querySelector('dl')).not.toBe(null);
+    expect(container.querySelector('.mantine-DataList-root')!.tagName).toBe('DL');
   });
 
   it('renders dt and dd elements', () => {
@@ -53,5 +58,19 @@ describe('@mantine/core/DataList', () => {
     expect(DataList.Item).toBe(DataListItem);
     expect(DataList.ItemLabel).toBe(DataListItemLabel);
     expect(DataList.ItemValue).toBe(DataListItemValue);
+  });
+
+  it('converts numeric labelWidth to rem', () => {
+    const { container } = render(<DataList {...defaultProps} labelWidth={160} />);
+    expect(container.querySelector('.mantine-DataList-root')).toHaveStyle({
+      '--data-list-label-width': 'calc(10rem * var(--mantine-scale))',
+    });
+  });
+
+  it('passes string labelWidth through', () => {
+    const { container } = render(<DataList {...defaultProps} labelWidth="30%" />);
+    expect(container.querySelector('.mantine-DataList-root')).toHaveStyle({
+      '--data-list-label-width': '30%',
+    });
   });
 });

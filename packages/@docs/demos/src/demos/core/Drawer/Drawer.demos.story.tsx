@@ -18,6 +18,16 @@ export const Demo_sizes = {
   render: renderDemo(demos.sizes),
 };
 
+export const Demo_autoSize = {
+  name: '⭐ Demo: autoSize',
+  render: renderDemo(demos.autoSize),
+};
+
+export const Demo_fullScreenBelow = {
+  name: '⭐ Demo: fullScreenBelow',
+  render: renderDemo(demos.fullScreenBelow),
+};
+
 export const Demo_transitions = {
   name: '⭐ Demo: transitions',
   render: renderDemo(demos.transitions),
@@ -76,4 +86,49 @@ export const Demo_stack = {
 export const Demo_transitionEnd = {
   name: '⭐ Demo: transitionEnd',
   render: renderDemo(demos.transitionEnd),
+};
+
+export const Demo_footer = {
+  name: '⭐ Demo: footer',
+  render: renderDemo(demos.footer),
+};
+
+export const Demo_stickySections = {
+  name: '⭐ Demo: stickySections',
+  render: renderDemo(demos.stickySections),
+};
+
+export const Demo_swipe = {
+  name: '⭐ Demo: swipe',
+  render: renderDemo(demos.swipe),
+};
+
+export const Demo_noSwipe = {
+  name: '⭐ Demo: noSwipe',
+  render: renderDemo(demos.noSwipe),
+};
+
+export const Demo_snapPoints = {
+  name: '⭐ Demo: snapPoints',
+  render: renderDemo(demos.snapPoints),
+};
+
+export const Demo_overlayStack = {
+  name: '⭐ Demo: overlayStack',
+  render: renderDemo(demos.overlayStack),
+};
+
+export const Demo_handle = {
+  name: '⭐ Demo: handle',
+  render: renderDemo(demos.handle),
+};
+
+export const Demo_dragHandlePosition = {
+  name: '⭐ Demo: dragHandlePosition',
+  render: renderDemo(demos.dragHandlePosition),
+};
+
+export const Demo_useDrawerHook = {
+  name: '⭐ Demo: useDrawerHook',
+  render: renderDemo(demos.useDrawerHook),
 };

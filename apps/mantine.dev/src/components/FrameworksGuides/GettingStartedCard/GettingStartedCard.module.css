@@ -5,8 +5,8 @@
   justify-content: space-between;
   color: light-dark(var(--mantine-color-black), var(--mantine-color-white));
   transition:
-    transform 100ms ease,
-    box-shadow 100ms ease;
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 160ms cubic-bezier(0.23, 1, 0.32, 1);
 
   [data-dimmed] & {
     background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
@@ -29,6 +29,10 @@
   @mixin hover {
     transform: scale(1.01);
     box-shadow: var(--mantine-shadow-md);
+  }
+
+  &:active {
+    transform: scale(0.99);
   }
 }
 

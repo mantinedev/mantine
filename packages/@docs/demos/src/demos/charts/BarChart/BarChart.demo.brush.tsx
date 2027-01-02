@@ -33,8 +33,8 @@ function Demo() {
       dataKey="month"
       withBrush
       series={[
-        { name: 'Smartphones', color: 'violet.6' },
-        { name: 'Laptops', color: 'blue.6' },
+        { name: 'Smartphones', color: 'violet.7' },
+        { name: 'Laptops', color: 'blue.7' },
       ]}
     />
   );
@@ -49,8 +49,8 @@ function Demo() {
       dataKey="month"
       withBrush
       series={[
-        { name: 'Smartphones', color: 'violet.6' },
-        { name: 'Laptops', color: 'blue.6' },
+        { name: 'Smartphones', color: 'violet.7' },
+        { name: 'Laptops', color: 'blue.7' },
       ]}
     />
   );

@@ -1,10 +1,6 @@
 import dayjs from 'dayjs';
-import * as rruleAll from 'rrule';
-
-const RRule = (
-  'default' in rruleAll ? (rruleAll as any).default.RRule : rruleAll.RRule
-) as typeof rruleAll.RRule;
 import { DateTimeStringValue, ScheduleEventData, ScheduleRecurrenceData } from '../../types';
+import { RRule } from '../rrule';
 import { validateEvent } from '../validate-event/validate-event';
 
 interface ExpandRecurringEventsInput {

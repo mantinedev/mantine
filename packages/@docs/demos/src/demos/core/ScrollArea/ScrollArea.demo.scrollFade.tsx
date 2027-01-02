@@ -7,7 +7,7 @@ import { ScrollArea } from '@mantine/core';
 
 function Demo() {
   return (
-    <ScrollArea h={250} w={400} scrollFade>
+    <ScrollArea h={250} w="100%" maw={400} scrollFade>
       {/* ... content */}
     </ScrollArea>
   );
@@ -16,7 +16,7 @@ function Demo() {
 
 function Demo() {
   return (
-    <ScrollArea h={250} w={400} scrollFade>
+    <ScrollArea h={250} w="100%" maw={400} scrollFade>
       <Content />
     </ScrollArea>
   );

@@ -15,7 +15,7 @@ function Demo() {
       orientation="vertical"
       yAxisProps={{ width: 80 }}
       barProps={{ radius: 10 }}
-      series={[{ name: 'Smartphones', color: 'blue.6' }]}
+      series={[{ name: 'Smartphones', color: 'blue.7' }]}
     />
   );
 }
@@ -30,7 +30,7 @@ function Demo() {
       orientation="vertical"
       yAxisProps={{ width: 80 }}
       barProps={{ radius: 10 }}
-      series={[{ name: 'Smartphones', color: 'blue.6' }]}
+      series={[{ name: 'Smartphones', color: 'blue.7' }]}
     />
   );
 }

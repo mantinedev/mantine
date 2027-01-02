@@ -1,25 +1,24 @@
-import {
-  __InputStylesNames,
-  BoxProps,
-  factory,
-  Factory,
-  InputVariant,
-  MantineComponentStaticProperties,
-  StylesApiProps,
-  useProps,
-  useResolvedStylesApi,
-} from '@mantine/core';
-import { useDatesInput } from '../../hooks';
+import { __InputStylesNames, BoxProps, Factory, InputVariant, StylesApiProps } from '@mantine/core';
 import { DatePickerType } from '../../types';
-import { getDefaultClampedDate } from '../../utils';
-import { DateInputSharedProps, PickerInputBase } from '../PickerInputBase';
+import {
+  DateInputSharedProps,
+  PickerInputBase,
+  PickerInputController,
+  PickerInputControllerOptions,
+} from '../PickerInputBase';
+import { createPickerInput } from '../PickerInputBase/create-picker-input/create-picker-input';
 import { QuarterPicker, QuarterPickerBaseProps, QuarterPickerStylesNames } from '../QuarterPicker';
 import { pickQuarterPickerProps } from './pick-quarter-picker-props/pick-quarter-picker-props';
+import { useQuarterPickerInput } from './use-quarter-picker-input/use-quarter-picker-input';
 
 export type QuarterPickerInputStylesNames =
   | __InputStylesNames
   | 'placeholder'
-  | QuarterPickerStylesNames;
+  | QuarterPickerStylesNames
+  | 'submitButton'
+  | 'pill'
+  | 'pillsList'
+  | 'inputField';
 
 export interface QuarterPickerInputProps<Type extends DatePickerType = 'default'>
   extends
@@ -27,8 +26,11 @@ export interface QuarterPickerInputProps<Type extends DatePickerType = 'default'
     DateInputSharedProps,
     QuarterPickerBaseProps<Type>,
     StylesApiProps<QuarterPickerInputFactory> {
-  /** `dayjs` format for input value @default "[Q]Q YYYY" */
+  /** `dayjs` format for input value @default "[Q]Q YYYY" @category appearance */
   valueFormat?: string;
+
+  /** Controller returned by the `useQuarterPickerInput` hook. When provided, the dropdown opened state and the displayed date and level are owned by the controller and `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel`, `onLevelChange`, `popoverProps.opened` and `popoverProps.onChange` props are ignored @category state */
+  controller?: PickerInputController;
 }
 
 export type QuarterPickerInputFactory = Factory<{
@@ -36,6 +38,9 @@ export type QuarterPickerInputFactory = Factory<{
   ref: HTMLButtonElement;
   stylesNames: QuarterPickerInputStylesNames;
   variant: InputVariant;
+  signature: <Type extends DatePickerType = 'default'>(
+    props: QuarterPickerInputProps<Type> & { ref?: React.Ref<HTMLButtonElement> }
+  ) => React.JSX.Element;
 }>;
 
 const defaultProps = {
@@ -44,126 +49,26 @@ const defaultProps = {
   valueFormat: '[Q]Q YYYY',
   closeOnChange: true,
   sortDates: true,
-  dropdownType: 'popover',
+  dropdownType: { base: 'drawer', sm: 'popover' },
 } satisfies Partial<QuarterPickerInputProps>;
 
-type QuarterPickerInputComponent = (<Type extends DatePickerType = 'default'>(
-  props: QuarterPickerInputProps<Type> & { ref?: React.Ref<HTMLButtonElement> }
-) => React.JSX.Element) & {
-  displayName?: string;
-} & MantineComponentStaticProperties<QuarterPickerInputFactory>;
-
-export const QuarterPickerInput: QuarterPickerInputComponent = factory<QuarterPickerInputFactory>(
-  (_props) => {
-    const props = useProps(['Input', 'InputWrapper', 'QuarterPickerInput'], defaultProps, _props);
-    const {
-      type,
-      value,
-      defaultValue,
-      onChange,
-      valueFormat,
-      labelSeparator,
-      locale,
-      classNames,
-      styles,
-      unstyled,
-      closeOnChange,
-      size,
-      variant,
-      dropdownType,
-      sortDates,
-      minDate,
-      maxDate,
-      vars,
-      valueFormatter,
-      presets,
-      attributes,
-      ...rest
-    } = props;
-
-    const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<QuarterPickerInputFactory>({
-      classNames,
-      styles,
-      props,
-    });
-
-    const { pickerProps, others } = pickQuarterPickerProps(rest);
-
-    const {
-      _value,
-      setValue,
-      formattedValue,
-      dropdownHandlers,
-      dropdownOpened,
-      onClear,
-      shouldClear,
-    } = useDatesInput({
-      type: type as any,
-      value,
-      defaultValue,
-      onChange: onChange as any,
-      locale,
-      format: valueFormat,
-      labelSeparator,
-      closeOnChange,
-      sortDates,
-      valueFormatter,
-    });
-
-    return (
-      <PickerInputBase
-        formattedValue={formattedValue}
-        withPresets={!!presets}
-        dropdownOpened={dropdownOpened}
-        dropdownHandlers={dropdownHandlers}
-        classNames={resolvedClassNames}
-        styles={resolvedStyles}
-        unstyled={unstyled}
-        onClear={onClear}
-        shouldClear={shouldClear}
-        value={_value}
-        size={size}
-        variant={variant}
-        dropdownType={dropdownType}
-        {...others}
-        attributes={attributes}
-        type={type as any}
-        __staticSelector="QuarterPickerInput"
-      >
-        <QuarterPicker
-          {...pickerProps}
-          size={size}
-          variant={variant}
-          type={type}
-          value={_value}
-          defaultDate={
-            pickerProps.defaultDate ||
-            (Array.isArray(_value)
-              ? _value[0] || getDefaultClampedDate({ maxDate, minDate })
-              : _value || getDefaultClampedDate({ maxDate, minDate }))
-          }
-          onChange={setValue}
-          locale={locale}
-          classNames={resolvedClassNames}
-          styles={resolvedStyles}
-          unstyled={unstyled}
-          __staticSelector="QuarterPickerInput"
-          __stopPropagation={dropdownType === 'popover'}
-          minDate={minDate}
-          maxDate={maxDate}
-          presets={presets}
-          attributes={attributes}
-        />
-      </PickerInputBase>
-    );
-  }
-) as any;
-
-QuarterPickerInput.classes = { ...PickerInputBase.classes, ...QuarterPicker.classes };
-QuarterPickerInput.displayName = '@mantine/dates/QuarterPickerInput';
+export const QuarterPickerInput = createPickerInput<QuarterPickerInputFactory>({
+  name: 'QuarterPickerInput',
+  Picker: QuarterPicker,
+  useControllerHook: useQuarterPickerInput,
+  defaultProps,
+  classes: { ...PickerInputBase.classes, ...QuarterPicker.classes },
+  minLevel: 'year',
+  pickPickerProps: (props) => {
+    const { pickerProps, others } = pickQuarterPickerProps(props);
+    return { calendarProps: pickerProps as any, others };
+  },
+});
 
 export namespace QuarterPickerInput {
   export type Props<Type extends DatePickerType = 'default'> = QuarterPickerInputProps<Type>;
   export type StylesNames = QuarterPickerInputStylesNames;
   export type Factory = QuarterPickerInputFactory;
+  export type Controller = PickerInputController;
+  export type ControllerOptions = PickerInputControllerOptions;
 }

@@ -22,8 +22,8 @@ const countries = [
 ];
 
 function Demo() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [value, setValue] = useState<string | null>(null);
@@ -36,21 +36,20 @@ function Demo() {
 
   return (
     <Combobox
-      store={combobox}
+      store={store}
       floatingHeight="viewport"
       onOptionSubmit={(val) => {
         setValue(val);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
           pointer
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => combobox.toggleDropdown()}
         >
           {value || <Input.Placeholder>Pick a country</Input.Placeholder>}
         </InputBase>
@@ -174,8 +173,8 @@ const countries = [
 ];
 
 function Demo() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [value, setValue] = useState<string | null>(null);
@@ -188,21 +187,20 @@ function Demo() {
 
   return (
     <Combobox
-      store={combobox}
+      store={store}
       floatingHeight="viewport"
       onOptionSubmit={(val) => {
         setValue(val);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
           pointer
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => combobox.toggleDropdown()}
         >
           {value || <Input.Placeholder>Pick a country</Input.Placeholder>}
         </InputBase>
@@ -224,6 +222,5 @@ export const floatingHeight: MantineDemo = {
   component: Demo,
   maxWidth: 340,
   centered: true,
-  defaultExpanded: false,
   code,
 };

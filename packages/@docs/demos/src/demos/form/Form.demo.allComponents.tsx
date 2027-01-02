@@ -1,22 +1,31 @@
 /* oxlint-disable no-console */
 import {
+  AlphaSlider,
   AngleSlider,
   Autocomplete,
   Button,
+  Cascader,
   Checkbox,
   Chip,
   ColorInput,
   ColorPicker,
+  ColorWheel,
+  ComboboxPopover,
+  Editable,
   Fieldset,
+  FileButton,
   FileInput,
   Group,
+  HueSlider,
   Input,
   JsonInput,
   MaskInput,
+  Mentions,
   MultiSelect,
   NativeSelect,
   NumberInput,
   PasswordInput,
+  PhoneInput,
   PinInput,
   Radio,
   RangeSlider,
@@ -29,9 +38,12 @@ import {
   Text,
   Textarea,
   TextInput,
+  TreeSelect,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { MantineDemo } from '@mantinex/demo';
+import { data as cascaderData, dataCode as cascaderDataCode } from '../core/Cascader/data';
+import { data as treeData, dataCode as treeDataCode } from '../core/TreeSelect/data';
 
 const codeTextInput = `
 import { TextInput, Button, Group } from '@mantine/core';
@@ -39,7 +51,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       email: '',
     },
@@ -55,7 +66,6 @@ function Demo() {
         withAsterisk
         label="Email"
         placeholder="your@email.com"
-        key={form.key('email')}
         {...form.getInputProps('email')}
       />
 
@@ -69,7 +79,6 @@ function Demo() {
 
 function DemoTextInput() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       email: '',
     },
@@ -85,7 +94,6 @@ function DemoTextInput() {
         withAsterisk
         label="Email"
         placeholder="your@email.com"
-        key={form.key('email')}
         {...form.getInputProps('email')}
       />
 
@@ -108,7 +116,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       angle: 0,
     },
@@ -118,7 +125,6 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <AngleSlider
         aria-label="Angle"
-        key={form.key('angle')}
         {...form.getInputProps('angle')}
       />
 
@@ -132,7 +138,6 @@ function Demo() {
 
 function DemoAngleSlider() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       angle: 0,
     },
@@ -140,7 +145,7 @@ function DemoAngleSlider() {
 
   return (
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
-      <AngleSlider aria-label="Angle" key={form.key('angle')} {...form.getInputProps('angle')} />
+      <AngleSlider aria-label="Angle" {...form.getInputProps('angle')} />
 
       <Group mt="md">
         <Button type="submit">Submit</Button>
@@ -161,7 +166,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       termsParams: false,
     },
@@ -175,7 +179,6 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Checkbox
         label="I agree to sell my privacy"
-        key={form.key('termsParams')}
         {...form.getInputProps('termsParams', { type: 'checkbox' })}
       />
 
@@ -189,7 +192,6 @@ function Demo() {
 
 function DemoCheckbox() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       termsParams: false,
     },
@@ -203,7 +205,6 @@ function DemoCheckbox() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Checkbox
         label="I agree to sell my privacy"
-        key={form.key('termsParams')}
         {...form.getInputProps('termsParams', { type: 'checkbox' })}
       />
 
@@ -226,7 +227,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       favFrameworks: [],
     },
@@ -237,10 +237,9 @@ function Demo() {
       <Checkbox.Group
         label="Select your favorite frameworks/libraries"
         withAsterisk
-        key={form.key('favFrameworks')}
         {...form.getInputProps('favFrameworks')}
       >
-        <Group mt="xs">
+        <Group>
           <Checkbox value="react" label="React" />
           <Checkbox value="mantine" label="Mantine" />
           <Checkbox value="ng" label="Angular" />
@@ -258,7 +257,6 @@ function Demo() {
 
 function DemoCheckboxGroup() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       favFrameworks: [],
     },
@@ -269,10 +267,9 @@ function DemoCheckboxGroup() {
       <Checkbox.Group
         label="Select your favorite frameworks/libraries"
         withAsterisk
-        key={form.key('favFrameworks')}
         {...form.getInputProps('favFrameworks')}
       >
-        <Group mt="xs">
+        <Group>
           <Checkbox value="react" label="React" />
           <Checkbox value="mantine" label="Mantine" />
           <Checkbox value="ng" label="Angular" />
@@ -299,7 +296,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       awesome: false,
     },
@@ -308,7 +304,6 @@ function Demo() {
   return (
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Chip
-        key={form.key('awesome')}
         {...form.getInputProps('awesome', { type: 'checkbox' })}
       >
         Mantine is awesome
@@ -324,7 +319,6 @@ function Demo() {
 
 function DemoChip() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       awesome: false,
     },
@@ -332,9 +326,7 @@ function DemoChip() {
 
   return (
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
-      <Chip key={form.key('awesome')} {...form.getInputProps('awesome', { type: 'checkbox' })}>
-        Mantine is awesome
-      </Chip>
+      <Chip {...form.getInputProps('awesome', { type: 'checkbox' })}>Mantine is awesome</Chip>
 
       <Group mt="md">
         <Button type="submit">Submit</Button>
@@ -355,7 +347,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       color: '',
     },
@@ -366,7 +357,6 @@ function Demo() {
       <ColorInput
         label="Your favorite color"
         placeholder="Pick color"
-        key={form.key('color')}
         {...form.getInputProps('color')}
       />
 
@@ -380,7 +370,6 @@ function Demo() {
 
 function DemoColorInput() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       color: '',
     },
@@ -391,7 +380,6 @@ function DemoColorInput() {
       <ColorInput
         label="Your favorite color"
         placeholder="Pick color"
-        key={form.key('color')}
         {...form.getInputProps('color')}
       />
 
@@ -414,7 +402,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       color: '#000000',
     },
@@ -425,7 +412,6 @@ function Demo() {
       <Text size="sm" fw={500} mb={3}>Pick color</Text>
       <ColorPicker
         format="hex"
-        key={form.key('color')}
         {...form.getInputProps('color')}
       />
 
@@ -439,7 +425,6 @@ function Demo() {
 
 function DemoColorPicker() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       color: '#000000',
     },
@@ -450,7 +435,7 @@ function DemoColorPicker() {
       <Text size="sm" fw={500} mb={3}>
         Pick color
       </Text>
-      <ColorPicker format="hex" key={form.key('color')} {...form.getInputProps('color')} />
+      <ColorPicker format="hex" {...form.getInputProps('color')} />
 
       <Group mt="md">
         <Button type="submit">Submit</Button>
@@ -471,7 +456,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       name: '',
       email: '',
@@ -484,14 +468,12 @@ function Demo() {
         <TextInput
           label="Name"
           placeholder="Your name"
-          key={form.key('name')}
           {...form.getInputProps('name')}
         />
         <TextInput
           label="Email"
           placeholder="Your email"
           mt="md"
-          key={form.key('email')}
           {...form.getInputProps('email')}
         />
       </Fieldset>
@@ -506,7 +488,6 @@ function Demo() {
 
 function DemoFieldset() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       name: '',
       email: '',
@@ -516,17 +497,11 @@ function DemoFieldset() {
   return (
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Fieldset legend="Personal information">
-        <TextInput
-          label="Name"
-          placeholder="Your name"
-          key={form.key('name')}
-          {...form.getInputProps('name')}
-        />
+        <TextInput label="Name" placeholder="Your name" {...form.getInputProps('name')} />
         <TextInput
           label="Email"
           placeholder="Your email"
           mt="md"
-          key={form.key('email')}
           {...form.getInputProps('email')}
         />
       </Fieldset>
@@ -550,7 +525,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       avatar: null,
     },
@@ -561,7 +535,6 @@ function Demo() {
       <FileInput
         label="Avatar"
         placeholder="Upload avatar"
-        key={form.key('avatar')}
         {...form.getInputProps('avatar')}
       />
 
@@ -575,7 +548,6 @@ function Demo() {
 
 function DemoFileInput() {
   const form = useForm<{ avatar: File | null }>({
-    mode: 'uncontrolled',
     initialValues: {
       avatar: null,
     },
@@ -583,12 +555,7 @@ function DemoFileInput() {
 
   return (
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
-      <FileInput
-        label="Avatar"
-        placeholder="Upload avatar"
-        key={form.key('avatar')}
-        {...form.getInputProps('avatar')}
-      />
+      <FileInput label="Avatar" placeholder="Upload avatar" {...form.getInputProps('avatar')} />
 
       <Group mt="md">
         <Button type="submit">Submit</Button>
@@ -609,7 +576,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       phone: '',
     },
@@ -621,7 +587,6 @@ function Demo() {
         <Input
           component="input"
           placeholder="Your phone"
-          key={form.key('phone')}
           {...form.getInputProps('phone')}
         />
       </Input.Wrapper>
@@ -636,7 +601,6 @@ function Demo() {
 
 function DemoInput() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       phone: '',
     },
@@ -645,12 +609,7 @@ function DemoInput() {
   return (
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Input.Wrapper label="Phone" withAsterisk>
-        <Input
-          component="input"
-          placeholder="Your phone"
-          key={form.key('phone')}
-          {...form.getInputProps('phone')}
-        />
+        <Input component="input" placeholder="Your phone" {...form.getInputProps('phone')} />
       </Input.Wrapper>
 
       <Group mt="md">
@@ -672,7 +631,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       packageJson: '{"name": "mantine"}',
     },
@@ -686,7 +644,6 @@ function Demo() {
         formatOnBlur
         autosize
         minRows={4}
-        key={form.key('packageJson')}
         {...form.getInputProps('packageJson')}
       />
 
@@ -700,7 +657,6 @@ function Demo() {
 
 function DemoJsonInput() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       packageJson: '{"name": "mantine"}',
     },
@@ -714,7 +670,6 @@ function DemoJsonInput() {
         formatOnBlur
         autosize
         minRows={4}
-        key={form.key('packageJson')}
         {...form.getInputProps('packageJson')}
       />
 
@@ -737,9 +692,8 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
-      framewrok: 'react',
+      framework: 'React',
     },
   });
 
@@ -748,8 +702,7 @@ function Demo() {
       <NativeSelect
         label="Select framework"
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        key={form.key('framewrok')}
-        {...form.getInputProps('framewrok')}
+        {...form.getInputProps('framework')}
       />
 
       <Group mt="md">
@@ -762,9 +715,8 @@ function Demo() {
 
 function DemoNativeSelect() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
-      framewrok: 'react',
+      framework: 'React',
     },
   });
 
@@ -773,8 +725,7 @@ function DemoNativeSelect() {
       <NativeSelect
         label="Select framework"
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        key={form.key('framewrok')}
-        {...form.getInputProps('framewrok')}
+        {...form.getInputProps('framework')}
       />
 
       <Group mt="md">
@@ -796,7 +747,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       age: 18,
     },
@@ -809,7 +759,6 @@ function Demo() {
         placeholder="Your age"
         min={0}
         max={120}
-        key={form.key('age')}
         {...form.getInputProps('age')}
       />
 
@@ -823,7 +772,6 @@ function Demo() {
 
 function DemoNumberInput() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       age: 18,
     },
@@ -836,7 +784,6 @@ function DemoNumberInput() {
         placeholder="Your age"
         min={0}
         max={120}
-        key={form.key('age')}
         {...form.getInputProps('age')}
       />
 
@@ -859,7 +806,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       password: '',
     },
@@ -870,7 +816,6 @@ function Demo() {
       <PasswordInput
         label="Password"
         placeholder="Your password"
-        key={form.key('password')}
         {...form.getInputProps('password')}
       />
 
@@ -884,7 +829,6 @@ function Demo() {
 
 function DemoPasswordInput() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       password: '',
     },
@@ -895,7 +839,6 @@ function DemoPasswordInput() {
       <PasswordInput
         label="Password"
         placeholder="Your password"
-        key={form.key('password')}
         {...form.getInputProps('password')}
       />
 
@@ -918,7 +861,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       pin: '',
     },
@@ -928,7 +870,6 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Text size="sm" fw={500} mb={3}>Enter PIN</Text>
       <PinInput
-        key={form.key('pin')}
         {...form.getInputProps('pin')}
       />
 
@@ -942,7 +883,6 @@ function Demo() {
 
 function DemoPinInput() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       pin: '',
     },
@@ -953,7 +893,7 @@ function DemoPinInput() {
       <Text size="sm" fw={500} mb={3}>
         Enter PIN
       </Text>
-      <PinInput key={form.key('pin')} {...form.getInputProps('pin')} />
+      <PinInput {...form.getInputProps('pin')} />
 
       <Group mt="md">
         <Button type="submit">Submit</Button>
@@ -974,7 +914,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       framework: 'react',
     },
@@ -984,10 +923,9 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Radio.Group
         label="Select your favorite framework/library"
-        key={form.key('framework')}
         {...form.getInputProps('framework')}
       >
-        <Group mt="xs">
+        <Group>
           <Radio value="react" label="React" />
           <Radio value="mantine" label="Mantine" />
           <Radio value="ng" label="Angular" />
@@ -1005,7 +943,6 @@ function Demo() {
 
 function DemoRadioGroup() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       framework: 'react',
     },
@@ -1015,10 +952,9 @@ function DemoRadioGroup() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Radio.Group
         label="Select your favorite framework/library"
-        key={form.key('framework')}
         {...form.getInputProps('framework')}
       >
-        <Group mt="xs">
+        <Group>
           <Radio value="react" label="React" />
           <Radio value="mantine" label="Mantine" />
           <Radio value="ng" label="Angular" />
@@ -1045,7 +981,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       range: [20, 80] as [number, number],
     },
@@ -1055,7 +990,6 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Text size="sm" fw={500} mb={3}>Price range</Text>
       <RangeSlider
-        key={form.key('range')}
         {...form.getInputProps('range')}
       />
 
@@ -1069,7 +1003,6 @@ function Demo() {
 
 function DemoRangeSlider() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       range: [20, 80] as [number, number],
     },
@@ -1080,7 +1013,7 @@ function DemoRangeSlider() {
       <Text size="sm" fw={500} mb={3}>
         Price range
       </Text>
-      <RangeSlider key={form.key('range')} {...form.getInputProps('range')} />
+      <RangeSlider {...form.getInputProps('range')} />
 
       <Group mt="md">
         <Button type="submit">Submit</Button>
@@ -1101,7 +1034,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       rating: 0,
     },
@@ -1111,7 +1043,6 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Text size="sm" fw={500} mb={3}>Rating</Text>
       <Rating
-        key={form.key('rating')}
         {...form.getInputProps('rating')}
       />
 
@@ -1125,7 +1056,6 @@ function Demo() {
 
 function DemoRating() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       rating: 0,
     },
@@ -1136,7 +1066,7 @@ function DemoRating() {
       <Text size="sm" fw={500} mb={3}>
         Rating
       </Text>
-      <Rating key={form.key('rating')} {...form.getInputProps('rating')} />
+      <Rating {...form.getInputProps('rating')} />
 
       <Group mt="md">
         <Button type="submit">Submit</Button>
@@ -1157,9 +1087,8 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
-      framewrok: 'react',
+      framework: 'React',
     },
   });
 
@@ -1168,8 +1097,7 @@ function Demo() {
       <Text size="sm" fw={500} mb={3}>Select framework</Text>
       <SegmentedControl
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        key={form.key('framewrok')}
-        {...form.getInputProps('framewrok')}
+        {...form.getInputProps('framework')}
       />
 
       <Group mt="md">
@@ -1182,9 +1110,8 @@ function Demo() {
 
 function DemoSegmentedControl() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
-      framewrok: 'react',
+      framework: 'React',
     },
   });
 
@@ -1195,8 +1122,7 @@ function DemoSegmentedControl() {
       </Text>
       <SegmentedControl
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        key={form.key('framewrok')}
-        {...form.getInputProps('framewrok')}
+        {...form.getInputProps('framework')}
       />
 
       <Group mt="md">
@@ -1218,7 +1144,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       value: 40,
     },
@@ -1228,7 +1153,6 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Text size="sm" fw={500} mb={3}>Volume</Text>
       <Slider
-        key={form.key('value')}
         {...form.getInputProps('value')}
       />
 
@@ -1242,7 +1166,6 @@ function Demo() {
 
 function DemoSlider() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       value: 40,
     },
@@ -1253,7 +1176,7 @@ function DemoSlider() {
       <Text size="sm" fw={500} mb={3}>
         Volume
       </Text>
-      <Slider key={form.key('value')} {...form.getInputProps('value')} />
+      <Slider {...form.getInputProps('value')} />
 
       <Group mt="md">
         <Button type="submit">Submit</Button>
@@ -1274,7 +1197,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       notifications: false,
     },
@@ -1284,7 +1206,6 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Switch
         label="Enable notifications"
-        key={form.key('notifications')}
         {...form.getInputProps('notifications', { type: 'checkbox' })}
       />
 
@@ -1298,7 +1219,6 @@ function Demo() {
 
 function DemoSwitch() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       notifications: false,
     },
@@ -1308,7 +1228,6 @@ function DemoSwitch() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Switch
         label="Enable notifications"
-        key={form.key('notifications')}
         {...form.getInputProps('notifications', { type: 'checkbox' })}
       />
 
@@ -1331,7 +1250,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       favFrameworks: [],
     },
@@ -1341,10 +1259,9 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Switch.Group
         label="Select your favorite frameworks/libraries"
-        key={form.key('favFrameworks')}
         {...form.getInputProps('favFrameworks')}
       >
-        <Group mt="xs">
+        <Group>
           <Switch value="react" label="React" />
           <Switch value="mantine" label="Mantine" />
           <Switch value="ng" label="Angular" />
@@ -1362,7 +1279,6 @@ function Demo() {
 
 function DemoSwitchGroup() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       favFrameworks: [],
     },
@@ -1372,10 +1288,9 @@ function DemoSwitchGroup() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Switch.Group
         label="Select your favorite frameworks/libraries"
-        key={form.key('favFrameworks')}
         {...form.getInputProps('favFrameworks')}
       >
-        <Group mt="xs">
+        <Group>
           <Switch value="react" label="React" />
           <Switch value="mantine" label="Mantine" />
           <Switch value="ng" label="Angular" />
@@ -1402,7 +1317,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       message: '',
     },
@@ -1413,7 +1327,6 @@ function Demo() {
       <Textarea
         label="Your message"
         placeholder="Your message"
-        key={form.key('message')}
         {...form.getInputProps('message')}
       />
 
@@ -1427,7 +1340,6 @@ function Demo() {
 
 function DemoTextarea() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       message: '',
     },
@@ -1438,7 +1350,6 @@ function DemoTextarea() {
       <Textarea
         label="Your message"
         placeholder="Your message"
-        key={form.key('message')}
         {...form.getInputProps('message')}
       />
 
@@ -1461,7 +1372,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       framework: '',
     },
@@ -1473,7 +1383,6 @@ function Demo() {
         label="Pick framework"
         placeholder="Pick framework"
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        key={form.key('framework')}
         {...form.getInputProps('framework')}
       />
 
@@ -1487,7 +1396,6 @@ function Demo() {
 
 function DemoAutocomplete() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       framework: '',
     },
@@ -1499,7 +1407,6 @@ function DemoAutocomplete() {
         label="Pick framework"
         placeholder="Pick framework"
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        key={form.key('framework')}
         {...form.getInputProps('framework')}
       />
 
@@ -1522,7 +1429,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       frameworks: [],
     },
@@ -1534,7 +1440,6 @@ function Demo() {
         label="Pick frameworks"
         placeholder="Pick frameworks"
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        key={form.key('frameworks')}
         {...form.getInputProps('frameworks')}
       />
 
@@ -1548,7 +1453,6 @@ function Demo() {
 
 function DemoMultiSelect() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       frameworks: [],
     },
@@ -1560,7 +1464,6 @@ function DemoMultiSelect() {
         label="Pick frameworks"
         placeholder="Pick frameworks"
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        key={form.key('frameworks')}
         {...form.getInputProps('frameworks')}
       />
 
@@ -1583,7 +1486,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       framework: '',
     },
@@ -1595,7 +1497,6 @@ function Demo() {
         label="Pick framework"
         placeholder="Pick framework"
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        key={form.key('framework')}
         {...form.getInputProps('framework')}
       />
 
@@ -1609,7 +1510,6 @@ function Demo() {
 
 function DemoSelect() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       framework: '',
     },
@@ -1621,7 +1521,6 @@ function DemoSelect() {
         label="Pick framework"
         placeholder="Pick framework"
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        key={form.key('framework')}
         {...form.getInputProps('framework')}
       />
 
@@ -1644,7 +1543,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       frameworks: [],
     },
@@ -1655,7 +1553,6 @@ function Demo() {
       <TagsInput
         label="Press Enter to submit a tag"
         placeholder="Enter tag"
-        key={form.key('frameworks')}
         {...form.getInputProps('frameworks')}
       />
 
@@ -1669,7 +1566,6 @@ function Demo() {
 
 function DemoTagsInput() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       frameworks: [],
     },
@@ -1680,7 +1576,6 @@ function DemoTagsInput() {
       <TagsInput
         label="Press Enter to submit a tag"
         placeholder="Enter tag"
-        key={form.key('frameworks')}
         {...form.getInputProps('frameworks')}
       />
 
@@ -1703,7 +1598,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       phone: '',
     },
@@ -1715,9 +1609,7 @@ function Demo() {
         mask="(999) 999-9999"
         placeholder="(___) ___-____"
         label="Phone"
-        key={form.key('phone')}
-        defaultValue={form.getValues().phone}
-        onChangeRaw={(raw) => form.setFieldValue('phone', raw, { forceUpdate: false })}
+        {...form.getInputProps('phone')}
       />
 
       <Group mt="md">
@@ -1730,7 +1622,6 @@ function Demo() {
 
 function DemoMaskInput() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       phone: '',
     },
@@ -1742,9 +1633,7 @@ function DemoMaskInput() {
         mask="(999) 999-9999"
         placeholder="(___) ___-____"
         label="Phone"
-        key={form.key('phone')}
-        defaultValue={form.getValues().phone}
-        onChangeRaw={(raw) => form.setFieldValue('phone', raw, { forceUpdate: false })}
+        {...form.getInputProps('phone')}
       />
 
       <Group mt="md">
@@ -1758,4 +1647,589 @@ export const maskInput: MantineDemo = {
   type: 'code',
   component: DemoMaskInput,
   code: codeMaskInput,
+};
+
+const codeAlphaSlider = `
+import { AlphaSlider, Button, Group } from '@mantine/core';
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: { opacity: 0.5 },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <AlphaSlider
+        aria-label="Opacity"
+        color="#228be6"
+        value={form.values.opacity}
+        onChange={(value) => form.setFieldValue('opacity', value)}
+      />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+`;
+
+function DemoAlphaSlider() {
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: { opacity: 0.5 },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <AlphaSlider
+        aria-label="Opacity"
+        color="#228be6"
+        value={form.values.opacity}
+        onChange={(value) => form.setFieldValue('opacity', value)}
+      />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+
+export const alphaSlider: MantineDemo = {
+  type: 'code',
+  component: DemoAlphaSlider,
+  code: codeAlphaSlider,
+};
+
+const codeCascader = `
+import { Button, Cascader, Group } from '@mantine/core';
+import { useForm } from '@mantine/form';
+import { data } from './data';
+
+function Demo() {
+  const form = useForm({
+    initialValues: { location: null as string[] | null },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <Cascader
+        label="Location"
+        placeholder="Pick location"
+        data={data}
+        withColumns={false}
+        {...form.getInputProps('location')}
+      />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+`;
+
+function DemoCascader() {
+  const form = useForm({
+    initialValues: { location: null as string[] | null },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <Cascader
+        label="Location"
+        placeholder="Pick location"
+        data={cascaderData}
+        withColumns={false}
+        {...form.getInputProps('location')}
+      />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+
+export const cascader: MantineDemo = {
+  type: 'code',
+  component: DemoCascader,
+  code: [
+    { fileName: 'Demo.tsx', language: 'tsx', code: codeCascader },
+    { fileName: 'data.ts', language: 'tsx', code: cascaderDataCode },
+  ],
+};
+
+const codeChipGroup = `
+import { Button, Chip, Group } from '@mantine/core';
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({
+    initialValues: { frameworks: [] as string[] },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <Chip.Group multiple {...form.getInputProps('frameworks')}>
+        <Group>
+          <Chip value="react">React</Chip>
+          <Chip value="vue">Vue</Chip>
+          <Chip value="svelte">Svelte</Chip>
+        </Group>
+      </Chip.Group>
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+`;
+
+function DemoChipGroup() {
+  const form = useForm({
+    initialValues: { frameworks: [] as string[] },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <Chip.Group multiple {...form.getInputProps('frameworks')}>
+        <Group>
+          <Chip value="react">React</Chip>
+          <Chip value="vue">Vue</Chip>
+          <Chip value="svelte">Svelte</Chip>
+        </Group>
+      </Chip.Group>
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+
+export const chipGroup: MantineDemo = {
+  type: 'code',
+  component: DemoChipGroup,
+  code: codeChipGroup,
+};
+
+const codeColorWheel = `
+import { Button, ColorWheel, Group } from '@mantine/core';
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({
+    initialValues: { hue: 210 },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <ColorWheel aria-label="Hue" {...form.getInputProps('hue')} />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+`;
+
+function DemoColorWheel() {
+  const form = useForm({
+    initialValues: { hue: 210 },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <ColorWheel aria-label="Hue" {...form.getInputProps('hue')} />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+
+export const colorWheel: MantineDemo = {
+  type: 'code',
+  component: DemoColorWheel,
+  code: codeColorWheel,
+};
+
+const codeComboboxPopover = `
+import { Button, ComboboxPopover, Group } from '@mantine/core';
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: { framework: null as string | null },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <ComboboxPopover
+        data={['React', 'Angular', 'Vue', 'Svelte']}
+        {...form.getInputProps('framework')}
+      >
+        <ComboboxPopover.Target>
+          <Button variant="default">{form.values.framework || 'Select framework'}</Button>
+        </ComboboxPopover.Target>
+      </ComboboxPopover>
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+`;
+
+function DemoComboboxPopover() {
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: { framework: null as string | null },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <ComboboxPopover
+        data={['React', 'Angular', 'Vue', 'Svelte']}
+        {...form.getInputProps('framework')}
+      >
+        <ComboboxPopover.Target>
+          <Button variant="default">{form.values.framework || 'Select framework'}</Button>
+        </ComboboxPopover.Target>
+      </ComboboxPopover>
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+
+export const comboboxPopover: MantineDemo = {
+  type: 'code',
+  component: DemoComboboxPopover,
+  code: codeComboboxPopover,
+};
+
+const codeEditable = `
+import { Button, Editable, Group } from '@mantine/core';
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({
+    initialValues: { title: 'Untitled project' },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <Editable aria-label="Project title" {...form.getInputProps('title')} />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+`;
+
+function DemoEditable() {
+  const form = useForm({
+    initialValues: { title: 'Untitled project' },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <Editable aria-label="Project title" {...form.getInputProps('title')} />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+
+export const editable: MantineDemo = {
+  type: 'code',
+  component: DemoEditable,
+  code: codeEditable,
+};
+
+const codeFileButton = `
+import { Button, FileButton, Group } from '@mantine/core';
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: { file: null as File | null },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <FileButton onChange={(file) => form.setFieldValue('file', file)}>
+        {(props) => <Button {...props}>{form.values.file?.name || 'Choose file'}</Button>}
+      </FileButton>
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+`;
+
+function DemoFileButton() {
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: { file: null as File | null },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <FileButton onChange={(file) => form.setFieldValue('file', file)}>
+        {(props) => <Button {...props}>{form.values.file?.name || 'Choose file'}</Button>}
+      </FileButton>
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+
+export const fileButton: MantineDemo = {
+  type: 'code',
+  component: DemoFileButton,
+  code: codeFileButton,
+};
+
+const codeHueSlider = `
+import { Button, Group, HueSlider } from '@mantine/core';
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: { hue: 210 },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <HueSlider
+        aria-label="Hue"
+        value={form.values.hue}
+        onChange={(value) => form.setFieldValue('hue', value)}
+      />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+`;
+
+function DemoHueSlider() {
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: { hue: 210 },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <HueSlider
+        aria-label="Hue"
+        value={form.values.hue}
+        onChange={(value) => form.setFieldValue('hue', value)}
+      />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+
+export const hueSlider: MantineDemo = {
+  type: 'code',
+  component: DemoHueSlider,
+  code: codeHueSlider,
+};
+
+const codeMentions = `
+import { Button, Group, Mentions } from '@mantine/core';
+import { useForm } from '@mantine/form';
+
+const users = [
+  { id: 'walter', display: 'Walter White' },
+  { id: 'jesse', display: 'Jesse Pinkman' },
+];
+
+function Demo() {
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: { comment: '' },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <Mentions
+        label="Comment"
+        placeholder="Type @ to mention someone"
+        value={form.values.comment}
+        onChange={(payload) => form.setFieldValue('comment', payload.value)}
+      >
+        <Mentions.Mention trigger="@" data={users} />
+      </Mentions>
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+`;
+
+const users = [
+  { id: 'walter', display: 'Walter White' },
+  { id: 'jesse', display: 'Jesse Pinkman' },
+];
+
+function DemoMentions() {
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: { comment: '' },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <Mentions
+        label="Comment"
+        placeholder="Type @ to mention someone"
+        value={form.values.comment}
+        onChange={(payload) => form.setFieldValue('comment', payload.value)}
+      >
+        <Mentions.Mention trigger="@" data={users} />
+      </Mentions>
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+
+export const mentions: MantineDemo = {
+  type: 'code',
+  component: DemoMentions,
+  code: codeMentions,
+};
+
+const codePhoneInput = `
+import { Button, Group, PhoneInput } from '@mantine/core';
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({
+    initialValues: { phone: '' },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <PhoneInput label="Phone number" defaultCountry="us" {...form.getInputProps('phone')} />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+`;
+
+function DemoPhoneInput() {
+  const form = useForm({
+    initialValues: { phone: '' },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <PhoneInput label="Phone number" defaultCountry="us" {...form.getInputProps('phone')} />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+
+export const phoneInput: MantineDemo = {
+  type: 'code',
+  component: DemoPhoneInput,
+  code: codePhoneInput,
+};
+
+const codeTreeSelect = `
+import { Button, Group, TreeSelect } from '@mantine/core';
+import { useForm } from '@mantine/form';
+import { data } from './data';
+
+function Demo() {
+  const form = useForm({
+    initialValues: { product: null as string | null },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <TreeSelect
+        label="Product"
+        placeholder="Pick a product"
+        data={data}
+        {...form.getInputProps('product')}
+      />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+`;
+
+function DemoTreeSelect() {
+  const form = useForm({
+    initialValues: { product: null as string | null },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+      <TreeSelect
+        label="Product"
+        placeholder="Pick a product"
+        data={treeData}
+        {...form.getInputProps('product')}
+      />
+
+      <Group mt="md">
+        <Button type="submit">Submit</Button>
+      </Group>
+    </form>
+  );
+}
+
+export const treeSelect: MantineDemo = {
+  type: 'code',
+  component: DemoTreeSelect,
+  code: [
+    { fileName: 'Demo.tsx', language: 'tsx', code: codeTreeSelect },
+    { fileName: 'data.ts', language: 'tsx', code: treeDataCode },
+  ],
 };

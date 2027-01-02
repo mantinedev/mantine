@@ -1,0 +1,59 @@
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 36px;
+  align-items: start;
+  gap: var(--mantine-spacing-xs);
+}
+
+.valueCell,
+.labelCell {
+  min-width: 0;
+}
+
+.mobileCaption {
+  display: none;
+}
+
+.handle {
+  cursor: grab;
+}
+
+.handle:active,
+.handle[data-dragging] {
+  cursor: grabbing;
+}
+
+.heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-xs);
+  margin-inline: calc(36px + var(--mantine-spacing-xs));
+}
+
+@media (max-width: 480px) {
+  .row {
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+  }
+
+  .labelCell {
+    grid-column: 2;
+  }
+
+  .row > :last-child {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .row > button {
+    margin-top: 22px;
+  }
+
+  .heading {
+    display: none;
+  }
+
+  .mobileCaption {
+    display: block;
+  }
+}

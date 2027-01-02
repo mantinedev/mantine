@@ -1,5 +1,5 @@
-import { Children, useCallback, useEffect, useState } from 'react';
-import type { EmblaCarouselType, EmblaOptionsType, EmblaPluginType } from 'embla-carousel';
+import { Children, useCallback, useEffect, useRef, useState } from 'react';
+import { EmblaCarouselType, EmblaOptionsType, EmblaPluginType } from 'embla-carousel';
 import useEmblaCarousel from 'embla-carousel-react';
 import {
   AccordionChevron,
@@ -22,9 +22,10 @@ import {
   useStyles,
   VisuallyHidden,
 } from '@mantine/core';
-import { clamp, useId } from '@mantine/hooks';
-import { CarouselProvider, type CarouselContextValue } from './Carousel.context';
+import { useId, useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
+import { CarouselProvider, CarouselContextValue } from './Carousel.context';
 import { CarouselSlide } from './CarouselSlide/CarouselSlide';
+import { CarouselSlides } from './CarouselSlides';
 import {
   CarouselContainerVariables,
   CarouselVariables,
@@ -51,16 +52,16 @@ export interface CarouselProps
   /** Options passed down to embla carousel */
   emblaOptions?: EmblaOptionsType;
 
-  /** `Carousel.Slide` components */
+  /** `Carousel.Slide` components @category appearance */
   children?: React.ReactNode;
 
-  /** Called when next slide is shown */
+  /** Called when next slide is shown @category behavior */
   onNextSlide?: () => void;
 
-  /** Called when previous slider is shown */
+  /** Called when previous slider is shown @category behavior */
   onPreviousSlide?: () => void;
 
-  /** Called with slide index when slide changes */
+  /** Called with slide index when slide changes @category behavior */
   onSlideChange?: (index: number) => void;
 
   /** Get embla API as ref */
@@ -72,49 +73,49 @@ export interface CarouselProps
   /** Props passed down to previous control */
   previousControlProps?: React.ComponentProps<'button'>;
 
-  /** Controls size of the next and previous controls @default 26 */
+  /** Controls size of the next and previous controls @default 26 @category appearance */
   controlSize?: React.CSSProperties['width'];
 
-  /** Controls position of the next and previous controls, key of `theme.spacing` or any valid CSS value @default 'sm' */
+  /** Controls position of the next and previous controls, key of `theme.spacing` or any valid CSS value @default 'sm' @category appearance */
   controlsOffset?: MantineSpacing;
 
-  /** Controls slide width based on viewport width @default '100%' */
+  /** Controls slide width based on viewport width @default '100%' @category appearance */
   slideSize?: StyleProp<string | number>;
 
-  /** Key of theme.spacing or number to set gap between slides */
+  /** Key of theme.spacing or number to set gap between slides @category appearance */
   slideGap?: StyleProp<MantineSpacing>;
 
-  /** Carousel orientation @default 'horizontal' */
+  /** Carousel orientation @default 'horizontal' @category appearance */
   orientation?: 'horizontal' | 'vertical';
 
-  /** Determines type of queries used for responsive styles @default 'media' */
+  /** Determines type of queries used for responsive styles @default 'media' @category appearance */
   type?: 'media' | 'container';
 
-  /** Slides container `height`, required for vertical orientation */
+  /** Slides container `height`, required for vertical orientation @category appearance */
   height?: React.CSSProperties['height'];
 
-  /** Determines whether gap between slides should be treated as part of the slide size @default true */
+  /** Determines whether gap between slides should be treated as part of the slide size @default true @category appearance */
   includeGapInSize?: boolean;
 
-  /** Index of initial slide */
+  /** Index of initial slide @category state */
   initialSlide?: number;
 
-  /** Determines whether next/previous controls should be displayed @default true */
+  /** Determines whether next/previous controls should be displayed @default true @category appearance */
   withControls?: boolean;
 
-  /** Determines whether indicators should be displayed @default false */
+  /** Determines whether indicators should be displayed @default false @category appearance */
   withIndicators?: boolean;
 
   /** A list of embla plugins */
   plugins?: EmblaPluginType[];
 
-  /** Icon of the next control */
+  /** Icon of the next control @category appearance */
   nextControlIcon?: React.ReactNode;
 
-  /** Icon of the previous control */
+  /** Icon of the previous control @category appearance */
   previousControlIcon?: React.ReactNode;
 
-  /** Determines whether arrow key should switch slides @default true */
+  /** Determines whether arrow key should switch slides @default true @category behavior */
   withKeyboardEvents?: boolean;
 
   /** Function to get props for indicator button */
@@ -188,7 +189,6 @@ export const Carousel = factory<CarouselFactory>((_props) => {
     orientation,
     height,
     includeGapInSize,
-    draggable,
     initialSlide,
     withControls,
     withIndicators,
@@ -220,6 +220,7 @@ export const Carousel = factory<CarouselFactory>((_props) => {
   });
 
   const _id = useId(id);
+  const slidesId = `${_id}-slides`;
 
   const responsiveClassName = useRandomClassName();
   const { dir } = useDirection();
@@ -237,6 +238,9 @@ export const Carousel = factory<CarouselFactory>((_props) => {
 
   const [selected, setSelected] = useState(0);
   const [slidesCount, setSlidesCount] = useState(0);
+  const indicatorsRef = useRef<HTMLDivElement>(null);
+  const mergedIndicatorsRef = useMergedRef(indicatorsRef, attributes?.indicators?.ref);
+  const removedIndicator = useRef<Element | null>(null);
 
   const handleScroll = useCallback((index: number) => embla && embla.scrollTo(index), [embla]);
 
@@ -252,15 +256,24 @@ export const Carousel = factory<CarouselFactory>((_props) => {
   const handlePrevious = useCallback(() => {
     embla?.scrollPrev();
     onPreviousSlide?.();
-  }, [embla]);
+  }, [embla, onPreviousSlide]);
 
   const handleNext = useCallback(() => {
     embla?.scrollNext();
     onNextSlide?.();
-  }, [embla]);
+  }, [embla, onNextSlide]);
 
   const handleKeydown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const target = event.target as HTMLElement;
+      if (
+        target.isContentEditable ||
+        target.matches('input, textarea, select') ||
+        indicatorsRef.current?.contains(target)
+      ) {
+        return;
+      }
+
       if (withKeyboardEvents) {
         if (event.key === 'ArrowRight') {
           event.preventDefault();
@@ -283,7 +296,7 @@ export const Carousel = factory<CarouselFactory>((_props) => {
         }
       }
     },
-    [embla, handleNext, handlePrevious]
+    [embla, handleNext, handlePrevious, withKeyboardEvents]
   );
 
   useEffect(() => {
@@ -304,12 +317,36 @@ export const Carousel = factory<CarouselFactory>((_props) => {
   useEffect(() => {
     if (embla) {
       embla.reInit();
-      setSlidesCount(embla.scrollSnapList().length);
-      setSelected((currentSelected) =>
-        clamp(currentSelected, 0, Children.toArray(children).length - 1)
-      );
+      const count = embla.scrollSnapList().length;
+      const group = indicatorsRef.current;
+      const active = (group?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
+      if (
+        group &&
+        active?.parentElement === group &&
+        Array.from(group.children).indexOf(active) >= count
+      ) {
+        removedIndicator.current = active;
+      }
+
+      setSlidesCount(count);
+      setSelected(embla.selectedScrollSnap());
     }
   }, [Children.toArray(children).length, emblaOptions?.slidesToScroll]);
+
+  useIsomorphicEffect(() => {
+    const group = indicatorsRef.current;
+    const previous = removedIndicator.current;
+    removedIndicator.current = null;
+    if (group && previous && !previous.isConnected) {
+      const active = (group.getRootNode() as Document | ShadowRoot).activeElement;
+      if (!active || active === group.ownerDocument.body) {
+        const buttons = group.querySelectorAll<HTMLButtonElement>(
+          ':scope > button:enabled:not([aria-disabled="true"])'
+        );
+        buttons[buttons.length - 1]?.focus();
+      }
+    }
+  }, [slidesCount]);
 
   const canScrollPrev = embla?.canScrollPrev() || false;
   const canScrollNext = embla?.canScrollNext() || false;
@@ -361,10 +398,8 @@ export const Carousel = factory<CarouselFactory>((_props) => {
       <UnstyledButton
         {...getStyles('indicator')}
         key={index}
-        role="tab"
         aria-label={`Go to slide ${index + 1}`}
-        aria-selected={index === selected}
-        tabIndex={index === selected ? 0 : -1}
+        aria-current={index === selected || undefined}
         data-active={index === selected || undefined}
         onClick={() => handleScroll(index)}
         onKeyDown={(event) => handleIndicatorKeyDown(event, index)}
@@ -398,7 +433,7 @@ export const Carousel = factory<CarouselFactory>((_props) => {
         {withControls && (
           <div {...getStyles('controls')} data-orientation={orientation}>
             <UnstyledButton
-              aria-controls={_id}
+              aria-controls={slidesId}
               aria-label="Previous slide"
               aria-disabled={!canScrollPrev}
               data-inactive={!canScrollPrev || undefined}
@@ -430,7 +465,7 @@ export const Carousel = factory<CarouselFactory>((_props) => {
             </UnstyledButton>
 
             <UnstyledButton
-              aria-controls={_id}
+              aria-controls={slidesId}
               aria-label="Next slide"
               aria-disabled={!canScrollNext}
               data-inactive={!canScrollNext || undefined}
@@ -463,19 +498,26 @@ export const Carousel = factory<CarouselFactory>((_props) => {
           </div>
         )}
 
-        <div {...getStyles('viewport')} ref={emblaRefElement} data-type={type}>
-          <div
+        <div
+          {...getStyles('viewport')}
+          ref={emblaRefElement}
+          data-type={type}
+          data-orientation={orientation}
+        >
+          <CarouselSlides
             {...getStyles('container', { className: responsiveClassName })}
+            id={slidesId}
             data-orientation={orientation}
           >
             {children}
-          </div>
+          </CarouselSlides>
         </div>
 
         {withIndicators && (
           <div
             {...getStyles('indicators')}
-            role="tablist"
+            ref={mergedIndicatorsRef}
+            role="group"
             aria-label="Slides"
             data-orientation={orientation}
           >

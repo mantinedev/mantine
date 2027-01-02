@@ -15,14 +15,20 @@ function Demo() {
         <Text fz="xs" mb="sm" ta="center">
           Data only for hovered segment
         </Text>
-        <FunnelChart data={data} tooltipDataSource="segment" mx="auto" />
+        <FunnelChart
+          data={data}
+          tooltipDataSource="segment"
+          mx="auto"
+          withLabels
+          labelsPosition="inside"
+        />
       </div>
 
       <div>
         <Text fz="xs" mb="sm" ta="center">
-          Data only for all segments
+          Data for all segments
         </Text>
-        <FunnelChart data={data} mx="auto" />
+        <FunnelChart data={data} mx="auto" withLabels labelsPosition="inside" />
       </div>
     </Group>
   );
@@ -36,14 +42,20 @@ function Demo() {
         <Text fz="xs" mb="sm" ta="center">
           Data only for hovered segment
         </Text>
-        <FunnelChart data={data} tooltipDataSource="segment" mx="auto" />
+        <FunnelChart
+          data={data}
+          tooltipDataSource="segment"
+          mx="auto"
+          withLabels
+          labelsPosition="inside"
+        />
       </div>
 
       <div>
         <Text fz="xs" mb="sm" ta="center">
-          Data only for all segments
+          Data for all segments
         </Text>
-        <FunnelChart data={data} mx="auto" />
+        <FunnelChart data={data} mx="auto" withLabels labelsPosition="inside" />
       </div>
     </Group>
   );

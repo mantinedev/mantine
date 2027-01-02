@@ -4,6 +4,7 @@ import { MantineDemo } from '@mantinex/demo';
 import { multiData, multiDataCode } from './_data';
 
 const code = `
+import { Paper, Text } from '@mantine/core';
 import { RadarChart } from '@mantine/charts';
 import { data } from './data';
 

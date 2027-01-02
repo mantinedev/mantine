@@ -238,6 +238,11 @@ export const Demo_preventEventOverlap = {
   render: renderDemo(demos.preventEventOverlap),
 };
 
+export const Demo_getTimeSlotProps = {
+  name: '⭐ Demo: getTimeSlotProps',
+  render: renderDemo(demos.getTimeSlotProps),
+};
+
 export const Demo_businessHoursMinute = {
   name: '⭐ Demo: businessHoursMinute',
   render: renderDemo(demos.businessHoursMinute),

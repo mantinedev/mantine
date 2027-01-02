@@ -1,0 +1,37 @@
+.root {
+  width: 100%;
+  max-width: 320px;
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    max-width: none;
+  }
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.value {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.totalLabel {
+  font-weight: var(--mantine-font-weight-medium);
+  align-self: end;
+}
+
+.total {
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--mantine-h3-font-size);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--mantine-color-bright);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

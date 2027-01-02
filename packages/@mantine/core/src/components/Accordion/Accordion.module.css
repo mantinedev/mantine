@@ -34,7 +34,7 @@
   }
 
   &:where(:disabled, [data-disabled]) {
-    opacity: 0.4;
+    opacity: var(--mantine-disabled-opacity);
     cursor: not-allowed;
   }
 }
@@ -43,13 +43,7 @@
 .control--contained {
   &:where(:not(:disabled, [data-disabled])) {
     @mixin hover {
-      @mixin where-light {
-        background-color: var(--mantine-color-gray-0);
-      }
-
-      @mixin where-dark {
-        background-color: var(--mantine-color-dark-6);
-      }
+      background-color: var(--mantine-color-hover);
     }
   }
 }
@@ -69,8 +63,8 @@
   align-items: center;
   justify-content: flex-start;
   transition: transform var(--accordion-transition-duration, 200ms) ease;
-  width: var(--accordion-chevron-size, rem(15px));
-  min-width: var(--accordion-chevron-size, rem(15px));
+  width: var(--accordion-chevron-size);
+  min-width: var(--accordion-chevron-size);
   transform: rotate(0deg);
 
   &:where([data-rotate]) {
@@ -96,15 +90,9 @@
 }
 
 .item {
-  @mixin where-light {
-    --item-border-color: var(--mantine-color-gray-3);
-    --item-filled-color: var(--mantine-color-gray-0);
-  }
+  --item-border-color: var(--mantine-color-border);
 
-  @mixin where-dark {
-    --item-border-color: var(--mantine-color-dark-4);
-    --item-filled-color: var(--mantine-color-dark-6);
-  }
+  --item-filled-color: var(--mantine-color-surface-muted);
 }
 
 .item--default {
@@ -162,14 +150,7 @@
 
   &[data-active] {
     border-color: var(--item-border-color);
-
-    @mixin where-light {
-      background-color: var(--mantine-color-white);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-7);
-    }
+    background-color: var(--mantine-color-neutral-0);
   }
 
   & + & {

@@ -1,6 +1,7 @@
 import {
   DEFAULT_THEME,
   em,
+  getThemeColor,
   MantineTheme,
   MantineThemeOverride,
   mergeMantineTheme,
@@ -8,6 +9,7 @@ import {
 import {
   Colors,
   FontSizes,
+  FontWeights,
   Heading,
   Headings,
   LineHeights,
@@ -32,7 +34,7 @@ export function themeToVars(theme: MantineThemeOverride): MantineVars {
   const mergedTheme = mergeMantineTheme(DEFAULT_THEME, theme);
 
   const fontSizes = getSizesVariables<FontSizes>(mergedTheme, 'fontSizes', 'font-size');
-
+  const fontWeights = getSizesVariables<FontWeights>(mergedTheme, 'fontWeights', 'font-weight');
   const lineHeights = getSizesVariables<LineHeights>(mergedTheme, 'lineHeights', 'line-height');
 
   const shadows = getSizesVariables<Shadows>(mergedTheme, 'shadows', 'shadow');
@@ -54,16 +56,16 @@ export function themeToVars(theme: MantineThemeOverride): MantineVars {
   const colors = Object.keys(mergedTheme.colors).reduce(
     (acc: any, color) => {
       acc[color] = {
-        0: `var(--mantine-color-${color}-0)`,
-        1: `var(--mantine-color-${color}-1)`,
-        2: `var(--mantine-color-${color}-2)`,
-        3: `var(--mantine-color-${color}-3)`,
-        4: `var(--mantine-color-${color}-4)`,
-        5: `var(--mantine-color-${color}-5)`,
-        6: `var(--mantine-color-${color}-6)`,
-        7: `var(--mantine-color-${color}-7)`,
-        8: `var(--mantine-color-${color}-8)`,
-        9: `var(--mantine-color-${color}-9)`,
+        0: getThemeColor(`${color}.0`, mergedTheme),
+        1: getThemeColor(`${color}.1`, mergedTheme),
+        2: getThemeColor(`${color}.2`, mergedTheme),
+        3: getThemeColor(`${color}.3`, mergedTheme),
+        4: getThemeColor(`${color}.4`, mergedTheme),
+        5: getThemeColor(`${color}.5`, mergedTheme),
+        6: getThemeColor(`${color}.6`, mergedTheme),
+        7: getThemeColor(`${color}.7`, mergedTheme),
+        8: getThemeColor(`${color}.8`, mergedTheme),
+        9: getThemeColor(`${color}.9`, mergedTheme),
         filled: `var(--mantine-color-${color}-filled)`,
         filledHover: `var(--mantine-color-${color}-filled-hover)`,
         light: `var(--mantine-color-${color}-light)`,
@@ -99,7 +101,9 @@ export function themeToVars(theme: MantineThemeOverride): MantineVars {
       white: 'var(--mantine-color-white)',
       black: 'var(--mantine-color-black)',
       text: 'var(--mantine-color-text)',
+      bright: 'var(--mantine-color-bright)',
       body: 'var(--mantine-color-body)',
+      hover: 'var(--mantine-color-hover)',
       error: 'var(--mantine-color-error)',
       placeholder: 'var(--mantine-color-placeholder)',
       anchor: 'var(--mantine-color-anchor)',
@@ -108,9 +112,6 @@ export function themeToVars(theme: MantineThemeOverride): MantineVars {
       defaultColor: 'var(--mantine-color-default-color)',
       defaultBorder: 'var(--mantine-color-default-border)',
       dimmed: 'var(--mantine-color-dimmed)',
-      disabledBody: 'var(--mantine-color-disabled)',
-      disabledText: 'var(--mantine-color-disabled-color)',
-      disabledBorder: 'var(--mantine-color-disabled-border)',
     }
   ) as Colors;
 
@@ -127,6 +128,7 @@ export function themeToVars(theme: MantineThemeOverride): MantineVars {
     radiusDefault: 'var(--mantine-radius-default)',
     breakpoints: mergedTheme.breakpoints,
     fontSizes,
+    fontWeights,
     lineHeights,
     shadows,
     radius,

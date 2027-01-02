@@ -82,28 +82,3 @@ yarn install --immutable
 npm run setup
 npm run build
 ```
-
-## Development scripts
-
-- `npm run storybook` – Start Storybook. To load a single component, run `COMPONENT=Tooltip npm run storybook`.
-- `npm run docs` – Start the docs development server.
-
-## Testing scripts
-
-- `npm run syncpack` – Check dependency versions with [Syncpack](https://www.npmjs.com/package/syncpack).
-- `npm run typecheck` – Check TypeScript types across packages and docs.
-- `npm run lint` – Run Oxlint and Stylelint.
-- `npm run jest` – Run Jest tests.
-- `npm test` – Check formatting, dependencies, types, lint rules and documentation links, then run Jest.
-
-## Docs scripts
-
-- `npm run docs:docgen` – Generate component type information with the [docgen script](https://github.com/mantinedev/mantine/blob/master/scripts/docgen/index.ts).
-- `npm run docs:build` – Build the docs for production.
-- `npm run docs:deploy` – Build the docs and push the output to the `gh-pages` branch.
-- `npm run docs:deploy:alpha` – Deploy the alpha docs to the `alpha-mantine-dev` Cloudflare Pages project.
-- `npm run docs:deploy:v7` – Deploy the v7 docs to the `v7-mantine-docs` Cloudflare Pages project.
-- `npm run docs:deploy:v8` – Deploy the v8 docs to the `v8-mantine-docs` Cloudflare Pages project.
-- `npm run docs:deploy:v9` – Deploy the v9 docs to the `v9-mantine-dev` Cloudflare Pages project.
-
-To publish `master` to mantine.dev, maintainers run the [Deploy docs workflow](https://github.com/mantinedev/mantine/actions/workflows/docs.yml).

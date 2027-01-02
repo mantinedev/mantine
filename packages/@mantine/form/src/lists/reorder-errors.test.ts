@@ -1,4 +1,9 @@
-import { reorderErrors } from './reorder-errors';
+import type { ReorderPayload } from '../types';
+import { getListPathMapper, remapListState, reorderListIndices } from './remap-list-state';
+
+function reorderErrors(path: string, payload: ReorderPayload, state: Record<string, unknown>) {
+  return remapListState(state, getListPathMapper(path, reorderListIndices(payload)));
+}
 
 describe('@mantine/form/reorder-errors', () => {
   it('reorders errors at given path', () => {

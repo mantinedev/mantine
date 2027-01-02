@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { isValidElement, useEffect, useRef } from 'react';
 import {
   Box,
   BoxProps,
   ElementProps,
   factory,
   Factory,
+  GetStylesApi,
   ScrollArea,
   StylesApiProps,
   UnstyledButton,
@@ -12,7 +13,7 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
-import { useUncontrolled } from '@mantine/hooks';
+import { useId, useUncontrolled } from '@mantine/hooks';
 import {
   CodeHighlight,
   CodeHighlightSettings,
@@ -46,19 +47,19 @@ export interface CodeHighlightTabsProps
     BoxProps,
     StylesApiProps<CodeHighlightTabsFactory>,
     ElementProps<'div'> {
-  /** Code to highlight with meta data (file name and icon) */
+  /** Code to highlight with meta data (file name and icon) @category appearance */
   code: CodeHighlightTabsCode[];
 
-  /** Function that returns icon based on file name */
+  /** Function that returns icon based on file name @category appearance */
   getFileIcon?: (fileName: string) => React.ReactNode;
 
-  /** Default active tab index */
+  /** Default active tab index @default 0 @category state */
   defaultActiveTab?: number;
 
-  /** Index of controlled active tab state */
+  /** Index of controlled active tab state @category state */
   activeTab?: number;
 
-  /** Called when tab changes */
+  /** Called when tab changes @category state */
   onTabChange?: (tab: number) => void;
 }
 
@@ -67,6 +68,68 @@ export type CodeHighlightTabsFactory = Factory<{
   ref: HTMLDivElement;
   stylesNames: CodeHighlightTabsStylesNames;
 }>;
+
+function hasLabel(
+  attributes:
+    | Pick<React.HTMLAttributes<HTMLElement>, 'aria-label' | 'aria-labelledby' | 'title'>
+    | undefined
+) {
+  return attributes?.['aria-label'] || attributes?.['aria-labelledby'] || attributes?.title;
+}
+
+function hasIconContent(icon: React.ReactNode): boolean {
+  if (icon == null || typeof icon === 'boolean') {
+    return false;
+  }
+
+  if (typeof icon === 'string') {
+    return icon.trim().length > 0;
+  }
+
+  if (isValidElement<React.HTMLAttributes<HTMLElement>>(icon)) {
+    const { hidden, 'aria-hidden': ariaHidden, children } = icon.props;
+    if (hidden || ariaHidden === true || ariaHidden === 'true') {
+      return false;
+    }
+
+    if (icon.type === 'span' || icon.type === 'svg') {
+      return (
+        !!hasLabel(icon.props) || !!icon.props.dangerouslySetInnerHTML || hasIconContent(children)
+      );
+    }
+  }
+
+  return true;
+}
+
+interface FileTabProps
+  extends UnstyledButton.Props, ElementProps<'button', keyof UnstyledButton.Props> {
+  file: CodeHighlightTabsCode;
+  getStyles: GetStylesApi<CodeHighlightTabsFactory>;
+  getFileIcon?: CodeHighlightTabsProps['getFileIcon'];
+  fallbackLabel?: string;
+}
+
+function FileTab({ file, getStyles, getFileIcon, fallbackLabel, ...others }: FileTabProps) {
+  const icon = file.icon || (file.fileName && getFileIcon?.(file.fileName));
+  const needsLabel = fallbackLabel && !file.fileName?.trim() && !hasIconContent(icon);
+
+  return (
+    <UnstyledButton
+      {...getStyles('file')}
+      {...(needsLabel && { 'aria-label': fallbackLabel })}
+      {...others}
+    >
+      <FileIcon
+        fileIcon={file.icon}
+        getFileIcon={getFileIcon && (() => icon)}
+        fileName={file.fileName}
+        {...getStyles('fileIcon')}
+      />
+      <span>{file.fileName}</span>
+    </UnstyledButton>
+  );
+}
 
 export const CodeHighlightTabs = factory<CodeHighlightTabsFactory>((_props) => {
   const props = useProps('CodeHighlightTabs', null, _props);
@@ -136,8 +199,20 @@ export const CodeHighlightTabs = factory<CodeHighlightTabsFactory>((_props) => {
     props,
   });
 
+  const uid = useId();
+  const filesRef = useRef<HTMLDivElement>(null);
+  const buttonDefaults = useProps<UnstyledButton.Props & ElementProps<'button'>>(
+    'UnstyledButton',
+    {},
+    {}
+  );
+  const hasFileLabel =
+    hasLabel(attributes?.file) ||
+    hasLabel(buttonDefaults) ||
+    hasLabel(buttonDefaults.attributes?.root);
+
   useEffect(() => {
-    if (value >= code.length) {
+    if (code.length > 0 && value >= code.length) {
       setValue(code.length - 1);
     }
   }, [value, code]);
@@ -147,30 +222,59 @@ export const CodeHighlightTabs = factory<CodeHighlightTabsFactory>((_props) => {
   }
 
   const currentCode = code[value] || { code: '', language: 'tsx', fileName: '' };
+  const getTabId = (index: number) => `${uid}-tab-${index}`;
+  const panelId = `${uid}-panel`;
 
-  const files = code.map((node, index) => (
-    <UnstyledButton
-      {...getStyles('file')}
-      key={node.fileName}
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const lastIndex = code.length - 1;
+    const indexByKey: Partial<Record<string, number>> = {
+      ArrowRight: index === lastIndex ? 0 : index + 1,
+      ArrowLeft: index === 0 ? lastIndex : index - 1,
+      Home: 0,
+      End: lastIndex,
+    };
+    const nextIndex = indexByKey[event.key];
+
+    if (nextIndex === undefined) {
+      return;
+    }
+
+    event.preventDefault();
+    setValue(nextIndex);
+    filesRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
+  };
+
+  const files = code.map((file, index) => (
+    <FileTab
+      key={index}
+      file={file}
+      getStyles={getStyles}
+      getFileIcon={getFileIcon}
+      fallbackLabel={hasFileLabel ? undefined : `File ${index + 1}`}
+      id={getTabId(index)}
+      role="tab"
+      aria-selected={index === value}
+      aria-controls={panelId}
+      tabIndex={index === value ? 0 : -1}
       mod={{ active: index === value }}
       onClick={() => setValue(index)}
+      onKeyDown={(event) => handleTabKeyDown(event, index)}
       data-color-scheme={codeColorScheme}
-    >
-      <FileIcon
-        fileIcon={node.icon}
-        getFileIcon={getFileIcon}
-        fileName={node.fileName}
-        key="file-icon"
-        {...getStyles('fileIcon')}
-      />
-      <span key="file-name">{node.fileName}</span>
-    </UnstyledButton>
+    />
   ));
 
   return (
     <Box {...getStyles('root')} {...others}>
       <ScrollArea type="never" dir="ltr" offsetScrollbars={false} {...getStyles('filesScrollarea')}>
-        <div {...getStyles('files')}>{files}</div>
+        <div
+          {...getStyles('files')}
+          {...(!hasLabel(attributes?.files) && { 'aria-label': 'Files' })}
+          ref={filesRef}
+          role="tablist"
+          aria-orientation="horizontal"
+        >
+          {files}
+        </div>
       </ScrollArea>
 
       <CodeHighlight
@@ -192,8 +296,12 @@ export const CodeHighlightTabs = factory<CodeHighlightTabsFactory>((_props) => {
         codeColorScheme={codeColorScheme}
         withLineNumbers={withLineNumbers}
         withFirstLineIndentation={withFirstLineIndentation}
+        id={panelId}
+        role="tabpanel"
+        aria-labelledby={getTabId(value)}
         __withOffset
         __staticSelector="CodeHighlightTabs"
+        __themeProps={{ CodeHighlightTabs: props }}
         classNames={resolvedClassNames}
         styles={resolvedStyles}
         attributes={attributes}

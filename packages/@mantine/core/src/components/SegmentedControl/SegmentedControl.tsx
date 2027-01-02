@@ -58,52 +58,52 @@ export interface SegmentedControlProps<Value extends Primitive = string>
     BoxProps,
     StylesApiProps<SegmentedControlFactory>,
     ElementProps<'div', 'onChange' | 'value' | 'defaultValue'> {
-  /** Data based on which controls are rendered */
+  /** Data based on which controls are rendered @category appearance */
   data: SegmentedControlData<Value>;
 
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: Value;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: Value;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: Value) => void;
 
-  /** Determines whether the component is disabled */
+  /** Determines whether the component is disabled @category behavior */
   disabled?: boolean;
 
   /** Name attribute for the radio group. A random name is auto-generated if not provided */
   name?: string;
 
-  /** Determines whether the component should take 100% width of its parent @default false */
+  /** Determines whether the component should take 100% width of its parent @default false @category appearance */
   fullWidth?: boolean;
 
-  /** Key of `theme.colors` or any valid CSS color, changes indicator background color. By default, uses white in light mode and dark.5 in dark mode */
+  /** Key of `theme.colors` or any valid CSS color, changes indicator background color. By default, uses white in light mode and dark.5 in dark mode @category appearance */
   color?: MantineColor;
 
-  /** Controls `font-size`, `padding` and `height` properties @default 'sm' */
+  /** Controls `font-size`, `padding` and `height` properties @default 'sm' @category appearance */
   size?: MantineSize | (string & {});
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem @default theme.defaultRadius */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
-  /** Indicator `transition-duration` in ms, set `0` to turn off transitions @default 200 */
+  /** Indicator `transition-duration` in ms, set `0` to turn off transitions @default 200 @category appearance */
   transitionDuration?: number;
 
-  /** Indicator `transition-timing-function` property @default ease */
+  /** Indicator `transition-timing-function` property @default ease @category appearance */
   transitionTimingFunction?: string;
 
-  /** Component orientation @default 'horizontal' */
+  /** Component orientation @default 'horizontal' @category appearance */
   orientation?: 'vertical' | 'horizontal';
 
-  /** If set, value cannot be changed */
+  /** If set, prevents changing the value @default false @category behavior */
   readOnly?: boolean;
 
-  /** If set, automatically adjusts label text color for optimal contrast against the indicator background color */
+  /** If set, automatically adjusts label text color for optimal contrast against the indicator background color @default theme.autoContrast @category appearance */
   autoContrast?: boolean;
 
-  /** Determines whether there should be borders between items @default true */
+  /** Determines whether there should be borders between items @default true @category appearance */
   withItemsBorders?: boolean;
 }
 
@@ -135,6 +135,22 @@ const varsResolver = createVarsResolver<SegmentedControlFactory>(
     },
   })
 );
+
+function hasCustomContent(slot?: Record<string, unknown>) {
+  return (
+    slot != null &&
+    (slot.component != null ||
+      slot.renderRoot != null ||
+      slot.contentEditable != null ||
+      slot.dangerouslySetInnerHTML != null)
+  );
+}
+
+function hasCustomInteraction(slot?: Record<string, unknown>) {
+  return (
+    hasCustomContent(slot) || slot?.tabIndex != null || slot?.role != null || slot?.children != null
+  );
+}
 
 export const SegmentedControl = genericFactory<SegmentedControlFactory>((_props) => {
   const props = useProps('SegmentedControl', defaultProps, _props);
@@ -195,8 +211,7 @@ export const SegmentedControl = genericFactory<SegmentedControlFactory>((_props)
       return;
     }
 
-    refs[val] = element;
-    setRefs({ ...refs });
+    setRefs((current) => (current[val] === element ? current : { ...current, [val]: element }));
   };
 
   const [_value, handleValueChange] = useUncontrolled({
@@ -235,7 +250,7 @@ export const SegmentedControl = genericFactory<SegmentedControlFactory>((_props)
         component="label"
         {...getStyles('label')}
         mod={{
-          active: _value === item.value && !(disabled || item.disabled),
+          active: _value === item.value,
           disabled: disabled || item.disabled,
           'read-only': readOnly,
         }}
@@ -275,8 +290,27 @@ export const SegmentedControl = genericFactory<SegmentedControlFactory>((_props)
     return null;
   }
 
+  const indicatorDefaults = theme.components.FloatingIndicator?.defaultProps;
+  const groupDisabled =
+    disabled &&
+    _data.every(({ label }) => typeof label === 'string' || typeof label === 'number') &&
+    !hasCustomContent(attributes?.root) &&
+    !hasCustomContent(others) &&
+    typeof indicatorDefaults !== 'function' &&
+    ![
+      attributes?.control,
+      attributes?.label,
+      attributes?.innerLabel,
+      attributes?.indicator,
+      attributes?.indicator?.attributes?.root,
+      indicatorDefaults,
+      indicatorDefaults?.attributes?.root,
+    ].some(hasCustomInteraction);
+
   return (
     <Box
+      aria-disabled={groupDisabled || undefined}
+      aria-readonly={readOnly || undefined}
       {...getStyles('root')}
       variant={variant}
       size={size}
@@ -292,7 +326,7 @@ export const SegmentedControl = genericFactory<SegmentedControlFactory>((_props)
       ]}
       {...others}
       role="radiogroup"
-      data-disabled={disabled}
+      data-disabled={disabled || undefined}
     >
       {typeof _value !== 'undefined' && (
         <FloatingIndicator

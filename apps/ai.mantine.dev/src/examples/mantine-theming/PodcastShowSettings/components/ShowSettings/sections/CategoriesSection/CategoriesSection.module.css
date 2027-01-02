@@ -1,0 +1,55 @@
+.list {
+  container-type: inline-size;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  column-gap: var(--mantine-spacing-sm);
+  row-gap: var(--mantine-spacing-sm);
+  align-items: start;
+}
+
+.caption {
+  margin-bottom: calc(var(--mantine-spacing-xs) / -2);
+}
+
+.row {
+  display: contents;
+}
+
+.rowLabel {
+  display: none;
+}
+
+.actions {
+  /* Inputs are 36px high; the actions sit on the input line even when an error grows the row */
+  min-height: 36px;
+}
+
+@container (max-width: 520px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--mantine-spacing-xs);
+  }
+
+  .caption {
+    display: none;
+  }
+
+  .row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-xs);
+    padding-bottom: var(--mantine-spacing-sm);
+  }
+
+  .row + .row {
+    padding-top: var(--mantine-spacing-sm);
+    border-top: 1px solid var(--mantine-color-border);
+  }
+
+  .rowLabel {
+    display: inline-block;
+  }
+}

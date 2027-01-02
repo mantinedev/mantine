@@ -3,13 +3,17 @@ import { act, createEvent, fireEvent, waitFor } from '@testing-library/react';
 import {
   inputDefaultProps,
   inputStylesApiSelectors,
+  render,
   renderWithAct,
   screen,
   tests,
+  userEvent,
 } from '@mantine-tests/core';
+import { useCombobox } from '../Combobox';
 import { Modal } from '../Modal';
 import { Mention } from './Mention';
 import { Mentions, MentionsProps, MentionsStylesNames } from './Mentions';
+import classes from './Mentions.module.css';
 
 const users = [
   { id: 'walter', display: 'Walter White' },
@@ -35,6 +39,9 @@ function createClipboard(initial: Record<string, string> = {}) {
   const store: Record<string, string> = { ...initial };
   return {
     store,
+    get types() {
+      return Object.keys(store);
+    },
     getData: (type: string) => store[type] ?? '',
     setData: (type: string, value: string) => {
       store[type] = value;
@@ -204,8 +211,13 @@ describe('@mantine/core/Mentions', () => {
         />
       );
       const textarea = getTextarea(container);
+      const error = screen.getByText('test-error');
+      const description = screen.getByText('test-description');
       expect(textarea).toHaveAttribute('data-testid', 'mentions-control');
-      expect(textarea).toHaveAttribute('aria-describedby', 'custom-description');
+      expect(textarea).toHaveAttribute(
+        'aria-describedby',
+        `${error.id} ${description.id} custom-description`
+      );
       expect(textarea).toHaveAttribute('tabindex', '0');
     });
 
@@ -349,6 +361,21 @@ describe('@mantine/core/Mentions', () => {
       expect(screen.queryByText('Jesse Pinkman')).not.toBeInTheDocument();
     });
 
+    it('inserts a virtualized suggestion that is not mounted', async () => {
+      const { container } = await renderWithAct(
+        <Mentions virtualizer={({ renderRow }) => renderRow(0)}>
+          <Mention trigger="@" data={users} />
+        </Mentions>
+      );
+      const textarea = getTextarea(container);
+      typeInto(textarea, '@');
+      await waitFor(() => expect(textarea).toHaveAttribute('aria-activedescendant'));
+      fireEvent.keyDown(textarea, { key: 'ArrowDown' });
+      expect(screen.queryByRole('option', { name: 'Jesse Pinkman' })).not.toBeInTheDocument();
+      fireEvent.keyDown(textarea, { key: 'Enter' });
+      expect(textarea.value.trim()).toBe('Jesse Pinkman');
+    });
+
     it('keeps the highlighted option when the parent re-renders', async () => {
       function Wrapper() {
         const [count, setCount] = useState(0);
@@ -437,6 +464,33 @@ describe('@mantine/core/Mentions', () => {
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
 
+    it('updates the active descendant when filtering replaces the first suggestion', async () => {
+      const { container } = await renderWithAct(
+        <Mentions>
+          <Mention
+            data={[
+              { id: 'user 1', display: 'Ada' },
+              { id: 'user%201', display: 'Alan' },
+            ]}
+          />
+        </Mentions>
+      );
+      const textarea = getTextarea(container);
+      await userEvent.type(textarea, '@a');
+      const ada = screen.getByRole('option', { name: 'Ada' });
+      const alan = screen.getByRole('option', { name: 'Alan' });
+      const alanId = alan.id;
+      expect(ada.id).not.toMatch(/\s/);
+      expect(alanId).not.toBe(ada.id);
+      expect(textarea).toHaveAttribute('aria-activedescendant', ada.id);
+
+      await userEvent.keyboard('l');
+      expect(textarea).toHaveAttribute('aria-activedescendant', alanId);
+      expect(document.getElementById(alanId)).toHaveAccessibleName('Alan');
+      await userEvent.keyboard('{Enter}');
+      expect(textarea).toHaveValue('Alan');
+    });
+
     it('resets the highlight when the trigger is swapped between sources with the same ids', async () => {
       const people = [
         { id: '1', display: 'Alpha' },
@@ -503,24 +557,86 @@ describe('@mantine/core/Mentions', () => {
       expect(textarea.selectionStart).toBe(13);
     });
 
-    it('supports loadingMessage and errorMessage', async () => {
-      let reject: (error: unknown) => void = () => {};
-      const data = jest.fn(
-        () =>
-          new Promise<any[]>((_resolve, r) => {
-            reject = r;
-          })
-      );
-      const { container } = await renderWithAct(
-        <Mentions defaultValue="" loadingMessage="Searching" errorMessage="Oops">
-          <Mention trigger="@" data={data} />
+    it.each([true, false])('keeps lookup feedback live (keepMounted: %s)', async (keepMounted) => {
+      const failure = new Error('fail');
+      const renderError = jest.fn((query: string) => (query === 'x' ? 'Oops' : null));
+      await renderWithAct(
+        <Mentions
+          label="Directory"
+          description="Type @"
+          singleLine
+          comboboxProps={{ keepMounted }}
+          loadingMessage="Searching"
+          errorMessage="Lookup failed"
+          nothingFoundMessage="No matches"
+        >
+          <Mention
+            trigger="@"
+            renderError={renderError}
+            data={(query, { signal }) => {
+              if (query === 'x' || query === 'y') {
+                return Promise.reject(failure);
+              }
+              if (query === 'z') {
+                return [];
+              }
+              return new Promise<typeof users>((resolve) => {
+                signal.addEventListener('abort', () => resolve(users), { once: true });
+              });
+            }}
+          />
         </Mentions>
       );
-      typeInto(getTextarea(container), '@w');
-      expect(await screen.findByText('Searching')).toBeInTheDocument();
-      await waitFor(() => expect(data).toHaveBeenCalled());
-      await act(async () => reject(new Error('fail')));
-      expect(await screen.findByText('Oops')).toBeInTheDocument();
+      const input = screen.getByRole('combobox', { name: 'Directory' });
+      const status = screen.getByRole('status');
+      expect(status).toBeEmptyDOMElement();
+      expect(input).toHaveAccessibleDescription('Type @');
+      await userEvent.click(input);
+      await userEvent.keyboard('@');
+      await waitFor(() => expect(status).toHaveTextContent('Searching'));
+      expect(screen.getByRole('status')).toBe(status);
+      const dropdown = document.querySelector('.mantine-Mentions-dropdown');
+      expect(dropdown).toHaveTextContent('Searching');
+      expect(dropdown).not.toContainElement(status);
+      expect(input).toHaveAccessibleDescription('Type @ Searching');
+      expect(input).toHaveAttribute('aria-busy', 'true');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+      await userEvent.keyboard('x');
+      await waitFor(() => expect(status).toHaveTextContent('Oops'));
+      expect(renderError).toHaveBeenCalledTimes(1);
+      expect(renderError).toHaveBeenCalledWith('x', failure);
+      expect(input).toHaveAccessibleDescription('Type @ Oops');
+      expect(input).not.toHaveAttribute('aria-busy');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+      await userEvent.keyboard('{Backspace}');
+      expect(status).toHaveTextContent('Searching');
+      expect(input).toHaveAttribute('aria-busy', 'true');
+      await userEvent.keyboard('{Escape}');
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue('@');
+      expect(input).not.toHaveAttribute('aria-busy');
+      expect(input).toHaveAccessibleDescription('Type @');
+      expect(status).toBeEmptyDOMElement();
+      expect(dropdown?.isConnected).toBe(keepMounted);
+      expect(screen.queryByRole('option')).not.toBeInTheDocument();
+
+      await userEvent.keyboard('z');
+      await waitFor(() => expect(status).toHaveTextContent('No matches'));
+      expect(screen.getByRole('status')).toBe(status);
+      expect(input).toHaveAccessibleDescription('Type @ No matches');
+      expect(input).not.toHaveAttribute('aria-busy');
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).toHaveFocus();
+
+      await userEvent.keyboard('{Backspace}{Escape}y');
+      await waitFor(() => expect(status).toHaveTextContent('Lookup failed'));
+      expect(input).toHaveAccessibleDescription('Type @ Lookup failed');
+      expect(renderError).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -787,6 +903,73 @@ describe('@mantine/core/Mentions', () => {
       expect(getTextarea(container)).toHaveAttribute('aria-invalid', 'true');
     });
 
+    it.each([
+      { singleLine: true, 'aria-describedby': 'hours' },
+      { singleLine: false, attributes: { field: { 'aria-describedby': 'hours' } } },
+      { singleLine: true, 'aria-describedby': 'feedback time hours' },
+      { singleLine: false, 'aria-describedby': 'feedback time hours' },
+    ])('keeps external guidance with validation and lookup feedback: %j', async (props) => {
+      function Booking() {
+        const [selected, setSelected] = useState(false);
+        return (
+          <>
+            <span id="hours">Office hours</span>
+            <Mentions
+              {...props}
+              label="Booking"
+              description="Local time"
+              descriptionProps={{ id: 'time' }}
+              error={!selected && 'Check booking'}
+              errorProps={{ id: 'feedback' }}
+              success={selected && 'Valid booking'}
+              successProps={{ id: 'feedback' }}
+              nothingFoundMessage="No guests"
+              onChange={(payload) => setSelected(payload.mentions.length === 1)}
+            >
+              <Mention data={users} />
+            </Mentions>
+          </>
+        );
+      }
+
+      await renderWithAct(<Booking />);
+      const role = props.singleLine ? 'combobox' : 'textbox';
+      const editor = screen.getByRole(role, { name: 'Booking' });
+      expect(editor).toHaveAttribute('aria-describedby', 'feedback time hours');
+      expect(editor).toHaveAccessibleDescription('Check booking Local time Office hours');
+      expect(editor).toHaveAttribute('aria-invalid', 'true');
+
+      await userEvent.type(editor, '@wz');
+      expect(editor).toHaveAccessibleDescription('Check booking Local time Office hours No guests');
+      await userEvent.keyboard('{Backspace}');
+      expect(editor).toHaveAttribute('aria-describedby', 'feedback time hours');
+      await userEvent.keyboard('{Enter}');
+      expect(editor).toHaveFocus();
+      expect(editor).toHaveValue('Walter White');
+      expect(editor).not.toHaveAttribute('aria-invalid');
+      expect(editor).toHaveAccessibleDescription('Valid booking Local time Office hours');
+    });
+
+    it('respects explicit field overrides while linking active lookup feedback', async () => {
+      await renderWithAct(
+        <Mentions
+          label="Booking"
+          error="Check booking"
+          errorProps={{ id: 'feedback' }}
+          aria-describedby="feedback"
+          attributes={{ field: { 'aria-describedby': '', 'aria-invalid': false } }}
+          nothingFoundMessage="No guests"
+        >
+          <Mention data={users} />
+        </Mentions>
+      );
+      const editor = screen.getByRole('textbox', { name: 'Booking' });
+      expect(editor).toHaveAttribute('aria-invalid', 'false');
+      expect(editor).not.toHaveAccessibleDescription();
+      await userEvent.type(editor, '@z');
+      expect(editor).toHaveAccessibleDescription('No guests');
+    });
+
     it('hides the highlighter from assistive technologies', async () => {
       const { container } = await renderWithAct(<Mentions {...defaultProps} />);
       expect(getHighlighter(container)).toHaveAttribute('aria-hidden', 'true');
@@ -802,30 +985,334 @@ describe('@mantine/core/Mentions', () => {
       expect(await screen.findByRole('listbox')).toHaveAttribute('aria-label', 'Suggestions');
     });
 
-    it('removes aria-activedescendant when there are no options', async () => {
-      const { container } = await renderWithAct(
-        <Mentions defaultValue="" nothingFoundMessage="No users found">
+    it('only links to the suggestions and status while the dropdown is mounted', async () => {
+      const field = (disabled: boolean) => (
+        <Mentions
+          singleLine
+          label="Recipients"
+          description="Type @"
+          comboboxProps={{ disabled, keepMounted: false }}
+          nothingFoundMessage="No results"
+        >
           <Mention trigger="@" data={users} />
         </Mentions>
       );
+      const { rerender } = await renderWithAct(field(true));
+      const input = screen.getByRole('combobox');
+      await userEvent.type(input, '@w');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.keyboard('x');
+      expect(input.getAttribute('aria-describedby')?.split(' ')).toHaveLength(1);
+      expect(input).toHaveAccessibleDescription('Type @');
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+      rerender(field(false));
+      await waitFor(() => expect(input).toHaveAccessibleDescription('Type @ No results'));
+      await userEvent.keyboard('{Backspace}');
+      const list = await screen.findByRole('listbox');
+      expect(input).toHaveAttribute('aria-controls', list.id);
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      rerender(field(true));
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+    });
+
+    it('does not request a disabled dropdown from the supplied store', async () => {
+      const onDropdownOpen = jest.fn();
+      function Controlled() {
+        const store = useCombobox({ onDropdownOpen });
+        return (
+          <Mentions singleLine comboboxProps={{ store, disabled: true }}>
+            <Mention data={users} />
+          </Mentions>
+        );
+      }
+
+      await renderWithAct(<Controlled />);
+      const input = screen.getByRole('combobox');
+      await userEvent.type(input, '@');
+      expect(onDropdownOpen).not.toHaveBeenCalled();
+      expect(input).not.toHaveAttribute('data-mantine-stop-propagation');
+      expect(fireEvent.keyDown(input, { key: 'Escape' })).toBe(true);
+    });
+
+    it('only exposes options and feedback while the caret is in view', async () => {
+      try {
+        jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(768);
+        jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1024);
+        const { container } = render(
+          <Mentions singleLine nothingFoundMessage="No results">
+            <Mention data={users} />
+          </Mentions>,
+          undefined,
+          { env: 'default' }
+        );
+        const input = screen.getByRole('combobox');
+        const caret = container.querySelector(`.${classes.caretAnchor}`)!;
+        const rect = jest
+          .spyOn(caret, 'getBoundingClientRect')
+          .mockReturnValue(new DOMRect(80, 300, 1, 24));
+        await userEvent.type(input, '@');
+        const list = await screen.findByRole('listbox');
+        expect(input).toHaveAttribute('aria-controls', list.id);
+        expect(input).toHaveAttribute('aria-activedescendant');
+
+        rect.mockReturnValue(new DOMRect(80, 900, 1, 24));
+        await act(async () => {
+          fireEvent.scroll(window);
+        });
+        expect(list).not.toBeVisible();
+        expect(input).not.toHaveAttribute('aria-controls');
+        expect(input).not.toHaveAttribute('aria-activedescendant');
+        expect(input).not.toHaveAttribute('data-mantine-stop-propagation');
+        expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(true);
+        expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(true);
+        await userEvent.keyboard('z');
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+        expect(input).not.toHaveAttribute('aria-describedby');
+
+        rect.mockReturnValue(new DOMRect(80, 300, 1, 24));
+        await act(async () => {
+          fireEvent.scroll(window);
+        });
+        await waitFor(() => expect(input).toHaveAccessibleDescription('No results'));
+        await userEvent.keyboard('{Backspace}{Enter}');
+        expect(input).toHaveValue('Walter White');
+      } finally {
+        jest.restoreAllMocks();
+      }
+    });
+
+    it('only links and navigates suggestions while the supplied store is open', async () => {
+      function Controlled({ opened }: { opened: boolean }) {
+        const store = useCombobox({ opened });
+        return (
+          <Mentions singleLine comboboxProps={{ store }}>
+            <Mention data={users} />
+          </Mentions>
+        );
+      }
+
+      const { rerender } = await renderWithAct(<Controlled opened={false} />);
+      const input = screen.getByRole('combobox');
+      await userEvent.type(input, '@');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(true);
+      expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(true);
+      expect(input).toHaveValue('@');
+
+      rerender(<Controlled opened />);
+      const list = await screen.findByRole('listbox');
+      expect(input).toHaveAttribute('aria-controls', list.id);
+      await userEvent.keyboard('{ArrowDown}');
+      const option = screen.getByRole('option', { name: 'Jesse Pinkman' });
+      expect(input).toHaveAttribute('aria-activedescendant', option.id);
+      rerender(<Controlled opened={false} />);
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(fireEvent.keyDown(input, { key: 'Tab' })).toBe(true);
+      expect(input).toHaveValue('@');
+    });
+
+    it('respects an external close until the query changes', async () => {
+      function Controlled() {
+        const [opened, setOpened] = useState(false);
+        const store = useCombobox({ opened, onOpenedChange: setOpened });
+        return (
+          <Mentions
+            singleLine
+            comboboxProps={{ store }}
+            onKeyDown={(event) => {
+              if (event.key === 'F2') {
+                setOpened(false);
+              }
+            }}
+          >
+            <Mention data={users} />
+          </Mentions>
+        );
+      }
+
+      await renderWithAct(<Controlled />);
+      const input = screen.getByRole('combobox');
+      await userEvent.type(input, '@');
+      await screen.findByRole('listbox');
+      await userEvent.keyboard('{F2}');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      await userEvent.keyboard('j');
+      const option = await screen.findByRole('option', { name: 'Jesse Pinkman' });
+      expect(input).toHaveAttribute('aria-activedescendant', option.id);
+    });
+
+    it('keeps a pending lookup closed when the store dismisses it before resolution', async () => {
+      let resolve: (items: typeof users) => void;
+      const lookup = new Promise<typeof users>((done) => {
+        resolve = done;
+      });
+      function Controlled() {
+        const [opened, setOpened] = useState(false);
+        const store = useCombobox({ opened, onOpenedChange: setOpened });
+        return (
+          <Mentions
+            singleLine
+            comboboxProps={{ store }}
+            onKeyDown={(event) => {
+              if (event.key === 'F2') {
+                store.closeDropdown();
+              }
+            }}
+          >
+            <Mention data={() => lookup} />
+          </Mentions>
+        );
+      }
+
+      await renderWithAct(<Controlled />);
+      const input = screen.getByRole('combobox');
+      await userEvent.type(input, '@');
+      expect(input).toHaveAttribute('aria-busy', 'true');
+      await userEvent.keyboard('{F2}');
+      expect(input).not.toHaveAttribute('aria-busy');
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      await act(async () => resolve(users));
+      expect(input).not.toHaveAttribute('aria-busy');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-controls');
+      await userEvent.keyboard('{Enter}');
+      expect(input).toHaveValue('@');
+      await userEvent.keyboard('w');
+      await screen.findByRole('listbox');
+      await userEvent.keyboard('{Enter}');
+      expect(input).toHaveValue('Walter White');
+    });
+
+    it('announces and renders the option selected by the supplied store before submission', async () => {
+      function Controlled() {
+        const store = useCombobox();
+        return (
+          <Mentions
+            singleLine
+            comboboxProps={{ store }}
+            onKeyDown={(event) => {
+              if (event.key === 'F2') {
+                store.selectNextOption();
+              }
+            }}
+          >
+            <Mention
+              data={users}
+              renderSuggestion={({ item, highlighted }) => (
+                <span data-highlighted={highlighted}>{item.display}</span>
+              )}
+            />
+          </Mentions>
+        );
+      }
+
+      await renderWithAct(<Controlled />);
+      const input = screen.getByRole('combobox');
+      await userEvent.type(input, '@');
+      const option = await screen.findByRole('option', { name: 'Jesse Pinkman' });
+      await userEvent.keyboard('{F2}');
+      expect(option).toHaveAttribute('data-combobox-selected');
+      expect(input).toHaveAttribute('aria-activedescendant', option.id);
+      expect(screen.getByText('Jesse Pinkman')).toHaveAttribute('data-highlighted', 'true');
+      await userEvent.keyboard('{Enter}');
+      expect(input).toHaveValue('Jesse Pinkman');
+    });
+
+    it('only announces a retained message while the controlled popup is open', async () => {
+      const renderEmpty = jest.fn((query: string) => `No results for ${query}`);
+      function Controlled({ opened }: { opened: boolean }) {
+        const store = useCombobox({ opened });
+        return (
+          <Mentions comboboxProps={{ store }} error="Required">
+            <Mention data={users} renderEmpty={renderEmpty} />
+          </Mentions>
+        );
+      }
+
+      const { container, rerender } = await renderWithAct(<Controlled opened={false} />);
       const textarea = getTextarea(container);
+      const status = screen.getByRole('status');
+      typeInto(textarea, '@zz');
+      expect(status).toBeEmptyDOMElement();
+      expect(textarea).toHaveAccessibleDescription('Required');
+
+      rerender(<Controlled opened />);
+      expect(status).toHaveTextContent('No results for zz');
+      expect(textarea).toHaveAccessibleDescription('Required No results for zz');
+      expect(textarea).toHaveAttribute('aria-invalid', 'true');
+      rerender(<Controlled opened={false} />);
+      expect(status).toBeEmptyDOMElement();
+      expect(textarea).toHaveAccessibleDescription('Required');
+      expect(renderEmpty).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports empty results and restores keyboard navigation when suggestions return', async () => {
+      const renderEmpty = jest.fn((query: string) => <span id="empty">No {query}</span>);
+      const { container } = await renderWithAct(
+        <>
+          <span id="hint">Find people</span>
+          <Mentions aria-describedby="hint" nothingFoundMessage="No users found">
+            <Mention trigger="@" data={users} renderEmpty={renderEmpty} />
+          </Mentions>
+        </>
+      );
+      const textarea = getTextarea(container);
+      await userEvent.click(textarea);
       typeInto(textarea, '@w');
       await waitFor(() => expect(textarea).toHaveAttribute('aria-activedescendant'));
       typeInto(textarea, '@wzz');
-      expect(await screen.findByText('No users found')).toBeInTheDocument();
+      expect(renderEmpty).toHaveBeenCalledTimes(1);
+      expect(document.querySelectorAll('#empty')).toHaveLength(1);
+      expect(screen.getByRole('status')).toContainElement(screen.getByText('No wzz'));
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(textarea).toHaveAccessibleDescription('Find people No wzz');
+      expect(textarea).not.toHaveAttribute('aria-controls');
       expect(textarea).not.toHaveAttribute('aria-activedescendant');
+      expect(textarea).toHaveFocus();
+
+      typeInto(textarea, '@');
+      const list = await screen.findByRole('listbox', { name: 'Suggestions' });
+      expect(textarea).toHaveAttribute('aria-controls', list.id);
+      expect(textarea).toHaveAccessibleDescription('Find people');
+      await userEvent.keyboard('{ArrowDown}{Enter}');
+      expect(textarea).toHaveValue('Jesse Pinkman');
+      expect(textarea).toHaveFocus();
     });
 
-    it('does not set aria-activedescendant when an async source resolves to no items', async () => {
+    it('restores the named list and highlight after an empty async lookup', async () => {
       const { container } = await renderWithAct(
-        <Mentions defaultValue="" nothingFoundMessage="No users found">
-          <Mention trigger="@" data={async () => []} />
+        <Mentions nothingFoundMessage="No users found" a11ySuggestionsListLabel="People">
+          <Mention trigger="@" data={async (query) => (query === 'z' ? [] : users)} />
         </Mentions>
       );
       const textarea = getTextarea(container);
-      typeInto(textarea, '@w');
-      expect(await screen.findByText('No users found')).toBeInTheDocument();
+      const status = screen.getByRole('status');
+      await userEvent.click(textarea);
+      await userEvent.keyboard('@z');
+      await waitFor(() => expect(status).toHaveTextContent('No users found'));
+      expect(textarea).toHaveAccessibleDescription('No users found');
+      expect(textarea).not.toHaveAttribute('aria-busy');
       expect(textarea).not.toHaveAttribute('aria-activedescendant');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+      await userEvent.keyboard('{Backspace}');
+      const list = await screen.findByRole('listbox', { name: 'People' });
+      expect(textarea).toHaveAttribute('aria-controls', list.id);
+      expect(textarea).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Walter White' }).id
+      );
+      expect(textarea).not.toHaveAttribute('aria-busy');
+      expect(textarea).not.toHaveAttribute('aria-describedby');
+      expect(status).toBeEmptyDOMElement();
+      expect(textarea).toHaveFocus();
     });
 
     it('exposes autocomplete accessibility attributes', async () => {
@@ -840,17 +1327,94 @@ describe('@mantine/core/Mentions', () => {
       expect(container.querySelector('input')).toHaveAttribute('role', 'combobox');
     });
 
+    it('exposes non-interactive single-line values without a popup', async () => {
+      await renderWithAct(
+        <>
+          <Mentions singleLine disabled label="Discarded" />
+          <Mentions singleLine readOnly label="Owner" defaultValue="@[Walter White](walter)">
+            <Mention data={users} />
+          </Mentions>
+          <Mentions singleLine mode="static" label="Archive" defaultValue="Archived" />
+        </>
+      );
+      const discarded = screen.getByRole('textbox', { name: 'Discarded' });
+      const owner = screen.getByRole('textbox', { name: 'Owner' });
+      const archive = screen.getByRole('textbox', { name: 'Archive' });
+      for (const field of [discarded, owner, archive]) {
+        expect(field).not.toHaveAttribute('aria-expanded');
+        expect(field).not.toHaveAttribute('aria-haspopup');
+        expect(field).not.toHaveAttribute('aria-autocomplete');
+      }
+
+      expect(discarded).toBeDisabled();
+      await userEvent.tab();
+      expect(owner).toHaveFocus();
+      expect(owner).toHaveAttribute('readonly');
+      await userEvent.keyboard('@');
+      expect(owner).toHaveValue('Walter White');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      await userEvent.tab();
+      expect(archive).toHaveFocus();
+      expect(archive).toHaveAttribute('readonly');
+    });
+
+    it('keeps authored semantics on a read-only field', async () => {
+      await renderWithAct(
+        <Mentions
+          singleLine
+          readOnly
+          label="Owner"
+          role="searchbox"
+          aria-haspopup="listbox"
+          attributes={{ field: { 'aria-haspopup': false } }}
+        />
+      );
+      const input = screen.getByRole('searchbox', { name: 'Owner' });
+      expect(input).toHaveAttribute('aria-haspopup', 'false');
+      expect(input).not.toHaveAttribute('aria-expanded');
+    });
+
+    it('clears suggestion semantics when locked even if the store stays open', async () => {
+      function Controlled({ readOnly }: { readOnly?: boolean }) {
+        const store = useCombobox({ opened: true });
+        return (
+          <Mentions singleLine label="Owner" readOnly={readOnly} comboboxProps={{ store }}>
+            <Mention data={users} />
+          </Mentions>
+        );
+      }
+
+      const { rerender } = await renderWithAct(<Controlled />);
+      const input = screen.getByRole('combobox', { name: 'Owner' });
+      await userEvent.type(input, '@');
+      const list = await screen.findByRole('listbox');
+      expect(input).toHaveAttribute('aria-controls', list.id);
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      expect(input).toHaveAttribute('aria-activedescendant');
+
+      rerender(<Controlled readOnly />);
+      expect(screen.getByRole('textbox', { name: 'Owner' })).toBe(input);
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue('@');
+      expect(input).not.toHaveAttribute('aria-expanded');
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+      rerender(<Controlled />);
+      expect(screen.getByRole('combobox', { name: 'Owner' })).toBe(input);
+      await userEvent.keyboard('w');
+      expect(input).toHaveAttribute('aria-controls', (await screen.findByRole('listbox')).id);
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
+
     it('does not advertise a popup when no suggestions can open', async () => {
       const { container, rerender } = await renderWithAct(
         <Mentions {...defaultProps} mode="static" />
       );
       expect(getTextarea(container)).not.toHaveAttribute('aria-haspopup');
       expect(getTextarea(container)).not.toHaveAttribute('aria-autocomplete');
-      rerender(
-        <>
-          <Mentions {...defaultProps} disabled />
-        </>
-      );
+      rerender(<Mentions {...defaultProps} disabled />);
       expect(getTextarea(container)).not.toHaveAttribute('aria-haspopup');
       expect(getTextarea(container)).not.toHaveAttribute('aria-autocomplete');
     });
@@ -921,6 +1485,44 @@ describe('@mantine/core/Mentions', () => {
         </Mentions>
       );
 
+    it.each([false, true])(
+      'exposes the inline offer without changing the draft or opening a list (singleLine: %s)',
+      async (singleLine) => {
+        const onChange = jest.fn();
+        await renderInline({ singleLine, label: 'Draft', description: 'Type @', onChange }, [
+          { id: 'alan', display: 'Alan' },
+          { id: 'alma', display: 'Alma' },
+        ]);
+        const editor = screen.getByRole(singleLine ? 'combobox' : 'textbox', { name: 'Draft' });
+        expect(editor).toHaveAttribute('aria-autocomplete', 'inline');
+        expect(editor).not.toHaveAttribute('aria-haspopup');
+        expect(editor).not.toHaveAttribute('aria-expanded', 'true');
+        await userEvent.click(editor);
+        await userEvent.keyboard('@al');
+        const status = screen.getByRole('status');
+        expect(status).toHaveTextContent(/^Alan$/);
+        expect(editor).toHaveAccessibleDescription('Type @ Alan');
+        expect(editor).toHaveValue('@al');
+        expect(editor).not.toHaveAttribute('aria-controls');
+        expect(editor).not.toHaveAttribute('aria-activedescendant');
+        expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+        await userEvent.keyboard('{Escape}');
+        expect(status).toBeEmptyDOMElement();
+        expect(editor).toHaveAccessibleDescription('Type @');
+        expect(editor).toHaveValue('@al');
+        await userEvent.keyboard('m');
+        expect(status).toHaveTextContent(/^Alma$/);
+        expect(editor).toHaveAccessibleDescription('Type @ Alma');
+        await userEvent.keyboard('{ArrowRight}');
+        expect(editor).toHaveValue('Alma');
+        expect(onChange.mock.calls.at(-1)?.[0].value).toBe('@[Alma](alma)');
+        expect(status).toBeEmptyDOMElement();
+        expect(editor).toHaveAccessibleDescription('Type @');
+        expect(editor).toHaveFocus();
+      }
+    );
+
     it('renders the ghost only when the top suggestion starts with the query', async () => {
       const { container } = await renderInline();
       const textarea = getTextarea(container);
@@ -954,8 +1556,11 @@ describe('@mantine/core/Mentions', () => {
       await waitFor(() => expect(data).toHaveBeenCalledTimes(1));
       await act(async () => resolve([users[0]]));
       expect(getGhost(container)).toBeInTheDocument();
+      expect(textarea).toHaveAccessibleDescription('Walter White');
       typeInto(textarea, '@wa');
       expect(getGhost(container)).not.toBeInTheDocument();
+      expect(textarea).not.toHaveAttribute('aria-describedby');
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
       await waitFor(() => expect(data).toHaveBeenCalledTimes(2));
       await act(async () => resolve([users[0]]));
       expect(getGhost(container)).toBeInTheDocument();
@@ -980,6 +1585,8 @@ describe('@mantine/core/Mentions', () => {
       expect(getGhost(container)).toBeInTheDocument();
       fireEvent.blur(textarea);
       expect(getGhost(container)).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      expect(textarea).not.toHaveAttribute('aria-describedby');
     });
 
     it('renders the ghost only when the caret is at the end of its line', async () => {
@@ -989,6 +1596,8 @@ describe('@mantine/core/Mentions', () => {
       setCaret(textarea, 0);
       typeInto(textarea, '@wa more', 3);
       expect(getGhost(container)).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      expect(textarea).not.toHaveAttribute('aria-describedby');
       expect(fireEvent.keyDown(textarea, { key: 'Enter', code: 'Enter' })).toBe(true);
       expect(fireEvent.keyDown(textarea, { key: 'Tab', code: 'Tab' })).toBe(true);
       expect(onChange.mock.calls.some((call) => call[0].reason.type === 'mention-add')).toBe(false);
@@ -1088,7 +1697,71 @@ describe('@mantine/core/Mentions', () => {
       expect(textarea.selectionStart).toBe(17);
     });
 
-    it('falls back to the default paste without the custom type', async () => {
+    it('preserves mention ids when the clipboard retains only standard formats', async () => {
+      const markup = 'Ask @[Jack & Jill](id-"42")';
+      const onChange = jest.fn();
+      const { container } = await renderWithAct(
+        <>
+          <Mentions defaultValue={markup} readOnly>
+            <Mention trigger="@" />
+          </Mentions>
+          <Mentions onChange={onChange}>
+            <Mention trigger="@" />
+          </Mentions>
+        </>
+      );
+      const [source, target] = container.querySelectorAll('textarea');
+      setCaret(source, 0, source.value.length);
+      const copied = createClipboard();
+      fireEvent(source, createEvent.copy(source, { clipboardData: copied }));
+      fireEvent(window, new Event('blur'));
+      const clipboardData = createClipboard({
+        'text/html': copied.store['text/html'],
+        'text/plain': copied.store['text/plain'],
+      });
+      fireEvent(target, createEvent.paste(target, { clipboardData }));
+      expect(onChange.mock.calls.at(-1)?.[0].value).toBe(markup);
+    });
+
+    it('restores a same-page mention when paste exposes only the copied plain text', async () => {
+      const onChange = jest.fn();
+      const { container } = await renderWithAct(
+        <>
+          <Mentions defaultValue={value} readOnly>
+            <Mention trigger="@" />
+          </Mentions>
+          <Mentions onChange={onChange}>
+            <Mention trigger="@" />
+          </Mentions>
+        </>
+      );
+      const [source, target] = container.querySelectorAll('textarea');
+      setCaret(source, 0, source.value.length);
+      const copy = () => fireEvent.copy(source, { clipboardData: createClipboard() });
+      const paste = (text: string) =>
+        fireEvent.paste(target, { clipboardData: createClipboard({ 'text/plain': text }) });
+
+      copy();
+      expect(paste(source.value)).toBe(false);
+      expect(onChange.mock.calls.at(-1)?.[0].value).toBe(value);
+
+      expect(paste('Someone else')).toBe(true);
+      expect(paste(source.value)).toBe(true);
+
+      copy();
+      fireEvent.copy(document.body);
+      expect(paste(source.value)).toBe(true);
+
+      copy();
+      fireEvent(window, new Event('blur'));
+      expect(paste(source.value)).toBe(true);
+
+      copy();
+      fireEvent.keyDown(target, { key: 'V', metaKey: true, shiftKey: true });
+      expect(paste(source.value)).toBe(true);
+    });
+
+    it('falls back to the default paste for plain text', async () => {
       const { container } = await renderWithAct(
         <Mentions defaultValue="Hey ">
           <Mention trigger="@" data={users} />
@@ -1318,7 +1991,142 @@ describe('@mantine/core/Mentions', () => {
     });
   });
 
+  describe('delayed suggestions', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    async function finishTransition() {
+      await act(async () => {
+        jest.advanceTimersByTime(700);
+      });
+      await act(async () => {
+        fireEvent.resize(window);
+      });
+    }
+
+    it('only links, navigates and accepts retained suggestions after they appear', async () => {
+      const onEnter = jest.fn();
+      render(
+        <Mentions
+          singleLine
+          comboboxProps={{
+            hideDetached: false,
+            transitionProps: { duration: 100, enterDelay: 500, onEnter },
+          }}
+        >
+          <Mention data={users} />
+        </Mentions>,
+        undefined,
+        { env: 'default' }
+      );
+      const input = screen.getByRole('combobox');
+      await act(async () => {
+        fireEvent.change(input, { target: { value: '@', selectionStart: 1, selectionEnd: 1 } });
+      });
+
+      const list = screen.getByRole('listbox', { hidden: true });
+      expect(list).not.toBeVisible();
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      for (const key of ['ArrowDown', 'ArrowUp', 'Enter', 'Tab']) {
+        expect(fireEvent.keyDown(input, { key })).toBe(true);
+      }
+      expect(input).toHaveValue('@');
+
+      await finishTransition();
+      expect(onEnter).toHaveBeenCalledTimes(1);
+      expect(list).toBeVisible();
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      expect(input).toHaveAttribute('aria-controls', list.id);
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Walter White' }).id
+      );
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(input).toHaveValue('Jesse Pinkman');
+    });
+
+    it('cancels delayed feedback with Escape and announces a subsequent visible lookup', async () => {
+      const onEnter = jest.fn();
+      let resolve: (items: typeof users) => void;
+      const lookup = new Promise<typeof users>((done) => {
+        resolve = done;
+      });
+      const { container } = render(
+        <Mentions
+          loadingMessage="Searching"
+          comboboxProps={{
+            hideDetached: false,
+            transitionProps: { duration: 100, enterDelay: 500, onEnter },
+          }}
+        >
+          <Mention data={() => lookup} />
+        </Mentions>,
+        undefined,
+        { env: 'default' }
+      );
+      const textarea = getTextarea(container);
+      const status = screen.getByRole('status');
+      await act(async () => typeInto(textarea, '@'));
+      expect(status).toBeEmptyDOMElement();
+      expect(textarea).not.toHaveAttribute('aria-describedby');
+      expect(textarea).not.toHaveAttribute('aria-busy');
+      expect(fireEvent.keyDown(textarea, { key: 'Escape' })).toBe(false);
+      await finishTransition();
+      expect(onEnter).not.toHaveBeenCalled();
+      expect(textarea).toHaveValue('@');
+      expect(status).toBeEmptyDOMElement();
+
+      await act(async () => typeInto(textarea, '@w'));
+      expect(status).toBeEmptyDOMElement();
+      await finishTransition();
+      expect(onEnter).toHaveBeenCalledTimes(1);
+      expect(status).toHaveTextContent('Searching');
+      expect(textarea).toHaveAccessibleDescription('Searching');
+      expect(textarea).toHaveAttribute('aria-busy', 'true');
+      await act(async () => resolve(users));
+      expect(textarea).not.toHaveAttribute('aria-busy');
+      expect(status).toBeEmptyDOMElement();
+      expect(textarea).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+    });
+  });
+
   describe('Escape inside a modal', () => {
+    it('dismisses a pending dropdown before it mounts without closing the modal', async () => {
+      const onClose = jest.fn();
+      render(
+        <Modal opened onClose={onClose} transitionProps={{ duration: 0 }}>
+          <Mentions
+            comboboxProps={{
+              keepMounted: false,
+              transitionProps: { duration: 100, enterDelay: 500 },
+            }}
+          >
+            <Mention data={users} />
+          </Mentions>
+        </Modal>,
+        undefined,
+        { env: 'default' }
+      );
+
+      const input = await screen.findByRole('textbox');
+      await userEvent.type(input, '@w');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(input).not.toHaveAttribute('aria-controls');
+      await userEvent.keyboard('{Escape}');
+      expect(onClose).not.toHaveBeenCalled();
+      expect(input).toHaveValue('@w');
+      await userEvent.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
     it('closes the dropdown first and the modal on the next Escape', async () => {
       const onClose = jest.fn();
       await renderWithAct(

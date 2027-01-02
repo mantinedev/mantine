@@ -9,16 +9,6 @@ import { Notification } from './Notification';
 
 export default { title: 'Notification' };
 
-export function SingleNotification() {
-  return (
-    <div style={{ padding: 40, maxWidth: 500 }}>
-      <Notification onClose={() => {}} title="Notification title">
-        Notification body
-      </Notification>
-    </div>
-  );
-}
-
 export function Usage() {
   return (
     <div style={{ padding: 60 }}>
@@ -199,16 +189,6 @@ export function Usage() {
           Notification with border
         </Notification>
       </div>
-    </div>
-  );
-}
-
-export function Unstyled() {
-  return (
-    <div style={{ padding: 40 }}>
-      <Notification withBorder color="gray" onClose={() => {}} mt="xl" unstyled>
-        Notification with border
-      </Notification>
     </div>
   );
 }

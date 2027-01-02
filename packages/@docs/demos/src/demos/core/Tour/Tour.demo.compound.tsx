@@ -43,10 +43,10 @@ function Demo() {
   return (
     <>
       <Group>
-        <Button id="compound-1" onClick={() => { setActive(true); setStep(0); }}>
+        <Button id="compound-1" variant="default" onClick={() => { setActive(true); setStep(0); }}>
           Start tour
         </Button>
-        <Button id="compound-2" variant="light">
+        <Button id="compound-2" variant="default">
           Settings
         </Button>
       </Group>
@@ -124,6 +124,7 @@ function Demo() {
       <Group>
         <Button
           id="compound-1"
+          variant="default"
           onClick={() => {
             setActive(true);
             setStep(0);
@@ -131,7 +132,7 @@ function Demo() {
         >
           Start tour
         </Button>
-        <Button id="compound-2" variant="light">
+        <Button id="compound-2" variant="default">
           Settings
         </Button>
       </Group>

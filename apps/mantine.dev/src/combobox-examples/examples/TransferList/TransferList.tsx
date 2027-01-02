@@ -14,7 +14,7 @@ interface RenderListProps {
 }
 
 function RenderList({ options, onTransfer, type }: RenderListProps) {
-  const combobox = useCombobox();
+  const store = useCombobox();
   const [value, setValue] = useState<string[]>([]);
   const [search, setSearch] = useState('');
 
@@ -30,9 +30,9 @@ function RenderList({ options, onTransfer, type }: RenderListProps) {
         value={item}
         key={item}
         active={value.includes(item)}
-        onMouseOver={() => combobox.resetSelectedOption()}
+        onMouseOver={() => store.resetSelectedOption()}
       >
-        <Group gap="sm">
+        <Group gap="sm" wrap="nowrap">
           <Checkbox
             checked={value.includes(item)}
             onChange={() => {}}
@@ -40,49 +40,49 @@ function RenderList({ options, onTransfer, type }: RenderListProps) {
             tabIndex={-1}
             style={{ pointerEvents: 'none' }}
           />
-          <span>{item}</span>
+          <span className={classes.optionLabel}>{item}</span>
         </Group>
       </Combobox.Option>
     ));
 
   return (
     <div className={classes.renderList} data-type={type}>
-      <Combobox store={combobox} onOptionSubmit={handleValueSelect}>
-        <Combobox.EventsTarget>
-          <Group wrap="nowrap" gap={0} className={classes.controls}>
+      <Combobox store={store} onOptionSubmit={handleValueSelect}>
+        <Group wrap="nowrap" gap={0} className={classes.controls}>
+          <Combobox.EventsTarget>
             <TextInput
               placeholder="Search groceries"
               classNames={{ input: classes.input }}
-              aria-label="Search groceries"
+              aria-label={
+                type === 'forward' ? 'Search groceries, left list' : 'Search groceries, right list'
+              }
               value={search}
               onChange={(event) => {
                 setSearch(event.currentTarget.value);
-                combobox.updateSelectedOptionIndex();
+                store.updateSelectedOptionIndex();
               }}
             />
-            <ActionIcon
-              radius={0}
-              variant="default"
-              size={36}
-              className={classes.control}
-              aria-label={
-                type === 'forward'
-                  ? 'Transfer selected items right'
-                  : 'Transfer selected items left'
-              }
-              onClick={() => {
-                onTransfer(value);
-                setValue([]);
-              }}
-            >
-              <CaretRightIcon className={classes.icon} />
-            </ActionIcon>
-          </Group>
-        </Combobox.EventsTarget>
+          </Combobox.EventsTarget>
+          <ActionIcon
+            radius={0}
+            variant="default"
+            size={36}
+            className={classes.control}
+            aria-label={
+              type === 'forward' ? 'Transfer selected items right' : 'Transfer selected items left'
+            }
+            onClick={() => {
+              onTransfer(value);
+              setValue([]);
+            }}
+          >
+            <CaretRightIcon className={classes.icon} />
+          </ActionIcon>
+        </Group>
 
         <div className={classes.list}>
-          <Combobox.Options>
-            {items.length > 0 ? items : <Combobox.Empty>Nothing found....</Combobox.Empty>}
+          <Combobox.Options aria-multiselectable>
+            {items.length > 0 ? items : <Combobox.Empty>Nothing found</Combobox.Empty>}
           </Combobox.Options>
         </div>
       </Combobox>

@@ -1,0 +1,220 @@
+.main {
+  display: grid;
+  grid-template-columns: 410px minmax(0, 1fr);
+  align-items: start;
+
+  @media (max-width: em(900px)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.controls {
+  position: sticky;
+  top: 52px;
+  height: calc(100dvh - 52px);
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--mantine-color-default-border);
+
+  @media (max-width: em(900px)) {
+    position: static;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--mantine-color-default-border);
+  }
+}
+
+.sidebarTabs {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebarTabsList {
+  flex-shrink: 0;
+
+  &::before {
+    border-width: 1px 0 0;
+  }
+}
+
+.sidebarTab {
+  height: 60px;
+  justify-content: center;
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.sidebarTabSection {
+  margin-inline-end: var(--mantine-spacing-sm);
+}
+
+.sidebarTabLabel {
+  flex: 0 0 auto;
+}
+
+.sidebarPanel {
+  flex: 1;
+  min-height: 0;
+}
+
+.controlsInner {
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-md) 120px;
+
+  @media (max-width: em(900px)) {
+    padding-bottom: var(--mantine-spacing-xl);
+  }
+}
+
+.controlsSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  min-height: 24px;
+}
+
+.sectionTitle {
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}
+
+.sectionLabel {
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.controlLabel {
+  margin-bottom: 6px;
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.switchLabel {
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.codeIntro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md);
+}
+
+.sidebarCode {
+  margin-bottom: 120px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.content {
+  min-width: 0;
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-md) 120px;
+}
+
+.previewColumn {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.previewTab {
+  --tabs-color: light-dark(var(--mantine-color-black), var(--mantine-color-white));
+  --tabs-text-color: light-dark(var(--mantine-color-white), var(--mantine-color-black));
+  --tab-hover-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+
+  font-weight: 600;
+}
+
+.previewPanel {
+  padding-top: var(--mantine-spacing-md);
+}
+
+.preview {
+  font-family: var(--mantine-font-family);
+  font-size: var(--mantine-font-size-md);
+  line-height: var(--mantine-line-height-md);
+  font-weight: var(--mantine-font-weight-regular);
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+
+  &[data-smoothing] {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  &[data-framed] {
+    border: 1px solid var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-md);
+    overflow: hidden;
+  }
+
+  & :where(b, strong) {
+    font-weight: var(--mantine-font-weight-bold);
+  }
+}
+
+.specimen {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  container-type: inline-size;
+}
+
+.specimenTitle {
+  margin: 0;
+  padding-bottom: var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.specimenRow {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg);
+  padding-top: var(--mantine-spacing-lg);
+
+  @container (max-width: 480px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mantine-spacing-xs);
+  }
+}
+
+.specimenMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.specimenKey {
+  font-family: var(--mantine-font-family-monospace);
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.specimenValue {
+  font-variant-numeric: tabular-nums;
+}
+
+.specimenSample {
+  min-width: 0;
+}
+
+.presetHeadingsFont {
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.presetBodyFont {
+  font-size: 13px;
+  line-height: 1.35;
+}

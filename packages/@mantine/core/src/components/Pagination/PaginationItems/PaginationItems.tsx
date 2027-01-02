@@ -16,16 +16,18 @@ export function PaginationItems({ dotsIcon }: PaginationItemsProps) {
       return <PaginationDots icon={dotsIcon} key={index} />;
     }
 
+    const itemProps = ctx.getItemProps?.(page);
+
     return (
       <PaginationControl
-        key={index}
+        key={`page-${page}`}
         active={page === ctx.active}
         aria-current={page === ctx.active ? 'page' : undefined}
         onClick={() => ctx.onChange(page)}
         disabled={ctx.disabled}
-        {...ctx.getItemProps?.(page)}
+        {...itemProps}
       >
-        {ctx.getItemProps?.(page)?.children ?? page}
+        {itemProps?.children ?? page}
       </PaginationControl>
     );
   });

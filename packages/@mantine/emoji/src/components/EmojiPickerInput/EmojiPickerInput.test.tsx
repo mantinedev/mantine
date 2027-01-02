@@ -125,6 +125,118 @@ describe('@mantine/emoji/EmojiPickerInput', () => {
     expect(container).toHaveTextContent('Required');
   });
 
+  it('describes the toned emoji and its name alongside success and help text', async () => {
+    const { container } = render(
+      <EmojiPickerInput
+        data={testData}
+        label="Reaction"
+        description="Visible to everyone"
+        success="Saved"
+        popoverProps={popoverProps}
+        pickerProps={{ defaultSkinTone: 2 }}
+      />
+    );
+    const trigger = screen.getByRole('button', { name: 'Reaction' });
+    await userEvent.click(trigger);
+    await userEvent.click(container.querySelector('[aria-label="Waving Hand"]')!);
+
+    expect(trigger).toHaveAccessibleName('Reaction');
+    expect(trigger).toHaveAccessibleDescription(/👋2\s*Waving Hand/);
+    expect(trigger).toHaveAccessibleDescription(/Saved/);
+    expect(trigger).toHaveAccessibleDescription(/Visible to everyone/);
+  });
+
+  it('describes the emoji and placeholder alongside a warning with the default value id', () => {
+    const props = {
+      data: testData,
+      id: 'reaction',
+      label: 'Reaction',
+      placeholder: 'Choose an emoji',
+      warning: 'Check before saving',
+      warningProps: { id: 'reaction-value' },
+    };
+    const { rerender } = render(<EmojiPickerInput {...props} value="wave" />);
+    const trigger = screen.getByRole('button', { name: 'Reaction' });
+    expect(screen.getByText('Check before saving')).toHaveAttribute('id', 'reaction-value');
+    expect(trigger).toHaveAccessibleDescription(/👋\s*Waving Hand Check before saving/);
+
+    rerender(<EmojiPickerInput {...props} value={null} />);
+    expect(trigger).toHaveAccessibleDescription('Choose an emoji Check before saving');
+  });
+
+  it('respects a warning id configured on Input.Wrapper in the theme', () => {
+    render(
+      <EmojiPickerInput
+        data={testData}
+        id="reaction"
+        label="Reaction"
+        value="wave"
+        warning="Check before saving"
+      />,
+      { components: { InputWrapper: { defaultProps: { warningProps: { id: 'reaction-value' } } } } }
+    );
+    expect(screen.getByText('Check before saving')).toHaveAttribute('id', 'reaction-value');
+    expect(screen.getByRole('button', { name: 'Reaction' })).toHaveAccessibleDescription(
+      /👋\s*Waving Hand Check before saving/
+    );
+  });
+
+  it('keeps external help separate from the fallback emoji id', () => {
+    render(
+      <>
+        <EmojiPickerInput
+          data={testData}
+          id="reaction"
+          label="Reaction"
+          value="wave"
+          warningProps={{ id: 'reaction-value' }}
+          attributes={{ input: { 'aria-describedby': 'reaction-value-value' } }}
+        />
+        <span id="reaction-value-value">Visible to everyone</span>
+      </>
+    );
+    expect(screen.getByRole('button', { name: 'Reaction' })).toHaveAccessibleDescription(
+      /👋\s*Waving Hand Visible to everyone/
+    );
+  });
+
+  it('describes the selection on a custom trigger', () => {
+    render(
+      <EmojiPickerInput
+        data={testData}
+        value="wave"
+        label="Reaction"
+        renderRoot={(props) => <button type="button" {...props} />}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Reaction' })).toHaveAccessibleDescription(
+      /👋\s*Waving Hand/
+    );
+  });
+
+  it('updates the trigger description when the controlled value changes or resets', () => {
+    const props = {
+      data: testData,
+      label: 'Badge',
+      description: 'Shown on your profile',
+      attributes: { inputValue: { id: 'badge-value' } },
+    };
+    const { rerender } = render(<EmojiPickerInput {...props} value="grinning" />);
+    const trigger = screen.getByRole('button', { name: 'Badge' });
+    expect(trigger.getAttribute('aria-describedby')?.split(' ')).toContain('badge-value');
+    expect(trigger).toHaveAccessibleDescription(/😀\s*Grinning Face/);
+
+    rerender(<EmojiPickerInput {...props} value="wave" error="Already taken" />);
+    expect(trigger).toHaveAccessibleName('Badge');
+    expect(trigger).toHaveAccessibleDescription(/👋\s*Waving Hand/);
+    expect(trigger).not.toHaveAccessibleDescription(/😀|Grinning Face/);
+    expect(trigger).toHaveAccessibleDescription(/Already taken/);
+    expect(trigger).toHaveAccessibleDescription(/Shown on your profile/);
+
+    rerender(<EmojiPickerInput {...props} value={null} />);
+    expect(trigger).toHaveAccessibleDescription('Shown on your profile');
+  });
+
   it('displays the emoji of the current value after an external value change', async () => {
     const { container } = render(<ExternalValue initialValue={null} />);
     await userEvent.click(getTrigger(container));
@@ -218,14 +330,17 @@ describe('@mantine/emoji/EmojiPickerInput', () => {
     expect(container.querySelector('label')!.getAttribute('for')).toBe(labelledBy);
   });
 
-  it('opens on click in uncontrolled mode and closes on Escape', async () => {
+  it('opens once on mouse press in uncontrolled mode and closes on Escape', async () => {
+    const user = userEvent.setup();
     const spy = jest.fn();
     const { container, queryByRole } = render(
       <EmojiPickerInput data={testData} popoverProps={popoverProps} onOpenedChange={spy} />
     );
-    await userEvent.click(getTrigger(container));
+    await user.pointer({ target: getTrigger(container), keys: '[MouseLeft>]' });
     expect(queryByRole('grid')).toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
+    await user.pointer('[/MouseLeft]');
+    expect(spy).toHaveBeenCalledTimes(1);
+    await user.keyboard('{Escape}');
     expect(queryByRole('grid')).not.toBeInTheDocument();
     expect(spy).toHaveBeenLastCalledWith(false);
   });
@@ -297,6 +412,29 @@ describe('@mantine/emoji/EmojiPickerInput', () => {
       expect(screen.queryByRole('button', { name: 'Clear emoji' })).not.toBeInTheDocument();
     }
   );
+
+  it('keeps the read-only trigger tabbable and inactive on Enter and Space', async () => {
+    const onOpenedChange = jest.fn();
+    render(
+      <EmojiPickerInput
+        data={testData}
+        label="Signature"
+        value="grinning"
+        readOnly
+        popoverProps={popoverProps}
+        onOpenedChange={onOpenedChange}
+      />
+    );
+    const trigger = screen.getByRole('button', { name: 'Signature' });
+    await userEvent.tab();
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+
+    await userEvent.keyboard('{Enter}[Space]');
+    expect(onOpenedChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
 
   it('honours controlled opened prop', async () => {
     const onOpenedChange = jest.fn();

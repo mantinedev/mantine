@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { act, fireEvent } from '@testing-library/react';
-import { hydrateRoot, type Root } from 'react-dom/client';
+import { hydrateRoot, Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { render, screen } from '@mantine-tests/core';
 import { DirectionProvider, MantineProvider, rem } from '../../../core';
-import { AppShell } from '../AppShell';
-import type {
+import { AppShell, AppShellProps } from '../AppShell';
+import {
   AppShellResizeController,
   AppShellResizeSection,
   AppShellResizeSizes,
@@ -38,6 +38,27 @@ function MinimalShell() {
   return (
     <AppShell resize={resize} navbar={{ width: 300, breakpoint: 'sm' }}>
       <AppShell.Navbar>navbar</AppShell.Navbar>
+    </AppShell>
+  );
+}
+
+function PanelShell({
+  mode = 'static',
+  attributes,
+  min = 100,
+  max = 360,
+  onResize,
+  onResizeEnd,
+}: Pick<AppShellProps, 'attributes' | 'mode'> & ResizeShellProps) {
+  const controller = useAppShellResize({ navbar: { min, max }, onResize, onResizeEnd });
+  return (
+    <AppShell
+      mode={mode}
+      resize={controller}
+      attributes={attributes}
+      navbar={{ width: 'var(--panel-width)', breakpoint: 'sm' }}
+    >
+      <AppShell.Navbar />
     </AppShell>
   );
 }
@@ -171,6 +192,38 @@ function mockSectionSize(width: number, height: number) {
     .mockReturnValue({ width, height, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0 } as any);
 }
 
+function mockSectionObserver() {
+  const OriginalObserver = window.ResizeObserver;
+  let deliver: ((width: number, height: number) => void) | undefined;
+  window.ResizeObserver = class extends OriginalObserver {
+    constructor(private callback: ResizeObserverCallback) {
+      super(callback);
+    }
+
+    observe(target: Element, options?: ResizeObserverOptions) {
+      if (options?.box === 'border-box') {
+        deliver = (width, height) => {
+          const entry = {
+            target,
+            borderBoxSize: [{ inlineSize: width, blockSize: height }],
+            contentBoxSize: [],
+            devicePixelContentBoxSize: [],
+            contentRect: new DOMRect(0, 0, width, height),
+          };
+          this.callback([entry], this);
+        };
+      }
+    }
+  };
+
+  return {
+    resize: (width: number, height: number) => deliver?.(width, height),
+    restore: () => {
+      window.ResizeObserver = OriginalObserver;
+    },
+  };
+}
+
 function drag(handle: HTMLElement, deltaX: number, deltaY = 0) {
   fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
   fireEvent.pointerMove(document, { clientX: deltaX, clientY: deltaY });
@@ -212,6 +265,215 @@ describe('@mantine/core/AppShellResizeHandle', () => {
 
     expect(handle).toHaveAttribute('aria-valuemin', '0');
     expect(handle).toHaveAttribute('aria-valuenow', '300');
+  });
+
+  it.each([
+    { section: 'header', Component: HeaderShell, inset: 0, key: 'ArrowDown' },
+    { section: 'footer', Component: FooterShell, inset: 12, key: 'ArrowUp' },
+  ])(
+    'reports the current $section height before the first key and keeps a committed size',
+    ({ Component, inset, key, section }) => {
+      const observer = mockSectionObserver();
+      const onResizeEnd = jest.fn();
+      try {
+        const measure = mockSectionSize(800, 96);
+        render(
+          <MantineProvider theme={{ scale: 2 }}>
+            <Component min={20} max={90} onResizeEnd={onResizeEnd} />
+          </MantineProvider>
+        );
+        const handle = screen.getByRole('separator');
+        expect(handle).toHaveAttribute('aria-valuenow', '48');
+        handle.parentElement!.style.setProperty('--app-shell-footer-safe-area', `${inset}px`);
+        act(() => observer.resize(800, 96));
+        measure.mockReturnValue(new DOMRect(0, 0, 800, 120 + inset));
+        act(() => observer.resize(800, 120 + inset));
+        expect(handle).toHaveAttribute('aria-valuenow', '60');
+        expect(onResizeEnd).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(handle, { key });
+        expect(onResizeEnd).toHaveBeenCalledWith({ [section]: 70 });
+        measure.mockReturnValue(new DOMRect(0, 0, 800, 160 + inset));
+        act(() => observer.resize(800, 160 + inset));
+        expect(handle).toHaveAttribute('aria-valuenow', '70');
+        fireEvent.doubleClick(handle);
+        expect(handle).toHaveAttribute('aria-valuenow', '80');
+        measure.mockReturnValue(new DOMRect(0, 0, 800, 200 + inset));
+        act(() => observer.resize(800, 200 + inset));
+        expect(handle).toHaveAttribute('aria-valuenow', '90');
+      } finally {
+        observer.restore();
+      }
+    }
+  );
+
+  it('preserves the preview when header bounds change during a drag', () => {
+    mockSectionSize(800, 200);
+    const { rerender } = render(<HeaderShell max={300} />);
+    const handle = screen.getByRole('separator');
+    fireEvent.pointerDown(handle, { button: 0, clientY: 100 });
+    fireEvent.pointerMove(document, { clientY: 0 });
+    expect(handle).toHaveAttribute('aria-valuenow', '100');
+    rerender(<HeaderShell max={150} />);
+    expect(handle).toHaveAttribute('aria-valuenow', '100');
+    fireEvent.pointerCancel(document);
+    expect(handle).toHaveAttribute('aria-valuenow', '150');
+    rerender(<HeaderShell max={300} />);
+    expect(handle).toHaveAttribute('aria-valuenow', '200');
+  });
+
+  describe('static panel value ownership', () => {
+    it.each(['navbar', 'aside'] as const)(
+      'updates a stable %s child before its parent focuses it',
+      (section) => {
+        const child = section === 'navbar' ? <AppShell.Navbar /> : <AppShell.Aside />;
+        const readings: (string | null)[] = [];
+
+        function Disclosure({ controller }: { controller: AppShellResizeController }) {
+          const [closed, setClosed] = useState(true);
+          const config = { width: 184, breakpoint: 'sm', collapsed: { desktop: closed } };
+          useLayoutEffect(() => {
+            if (!closed) {
+              const grip = screen.getByRole('separator');
+              readings.push(grip.getAttribute('aria-valuenow'));
+              grip.focus();
+            }
+          }, [closed]);
+
+          return (
+            <>
+              <button type="button" onClick={() => setClosed(false)}>
+                Open
+              </button>
+              <AppShell
+                mode="static"
+                resize={controller}
+                navbar={section === 'navbar' ? config : undefined}
+                aside={section === 'aside' ? config : undefined}
+              >
+                {child}
+              </AppShell>
+            </>
+          );
+        }
+
+        function ShellWithStableController() {
+          const controller = useAppShellResize({ [section]: { min: 100, max: 360 } });
+          return <Disclosure controller={controller} />;
+        }
+
+        render(<ShellWithStableController />);
+        const handle = screen.getByRole('separator', { hidden: true });
+        jest
+          .spyOn(handle.parentElement!, 'getBoundingClientRect')
+          .mockReturnValue(new DOMRect(0, 0, 184, 600));
+        handle.addEventListener('focus', () => readings.push(handle.getAttribute('aria-valuenow')));
+        fireEvent.click(screen.getByRole('button'));
+        expect(readings).toEqual(['184', '184']);
+        expect(handle).toHaveFocus();
+      }
+    );
+
+    it('retains a new raw width behind an unchanged cap and hands off directly on reset', () => {
+      const observer = mockSectionObserver();
+
+      try {
+        const { rerender } = render(<PanelShell max={160} />);
+        const handle = screen.getByRole('separator');
+        const measure = jest.spyOn(handle.parentElement!, 'getBoundingClientRect');
+        measure.mockReturnValue(new DOMRect(0, 0, 184, 600));
+        act(() => {
+          observer.resize(184, 600);
+          expect(handle).toHaveAttribute('aria-valuenow', '160');
+        });
+        measure.mockReturnValue(new DOMRect(0, 0, 220, 600));
+        act(() => observer.resize(220, 600));
+        expect(handle).toHaveAttribute('aria-valuenow', '160');
+        measure.mockClear();
+        rerender(<PanelShell />);
+        expect(measure).not.toHaveBeenCalled();
+        expect(handle).toHaveAttribute('aria-valuenow', '220');
+
+        fireEvent.keyDown(handle, { key: 'ArrowRight' });
+        expect(handle).toHaveAttribute('aria-valuenow', '230');
+        const changes = new MutationObserver(jest.fn());
+        changes.observe(handle, { attributeFilter: ['aria-valuenow'], attributeOldValue: true });
+        try {
+          measure.mockReturnValue(new DOMRect(0, 0, 244, 600));
+          fireEvent.doubleClick(handle);
+          expect(changes.takeRecords().map((record) => record.oldValue)).toEqual(['230']);
+          expect(handle).toHaveAttribute('aria-valuenow', '244');
+        } finally {
+          changes.disconnect();
+        }
+      } finally {
+        observer.restore();
+      }
+    });
+
+    it('handles explicit omission, withdrawal before movement and changed preview bounds', () => {
+      mockSectionSize(184, 600);
+      const onResize = jest.fn();
+      const { rerender } = render(<PanelShell onResize={onResize} />);
+      const handle = screen.getByRole('separator');
+      expect(handle).toHaveAttribute('aria-valuenow', '184');
+      const attributes = { resizeHandle: { 'aria-valuenow': undefined } };
+      rerender(<PanelShell attributes={attributes} onResize={onResize} />);
+      expect(handle).not.toHaveAttribute('aria-valuenow');
+      fireEvent.pointerDown(handle, { button: 0, clientX: 0 });
+      rerender(<PanelShell onResize={onResize} />);
+      expect(handle).toHaveAttribute('aria-valuenow', '184');
+      fireEvent.pointerMove(document, { clientX: 80 });
+      expect(handle).toHaveAttribute('aria-valuenow', '264');
+      rerender(<PanelShell max={190} onResize={onResize} />);
+      expect(handle).toHaveAttribute('aria-valuenow', '190');
+      fireEvent.pointerMove(document, { clientX: 90 });
+      expect(handle).toHaveAttribute('aria-valuenow', '190');
+      expect(onResize).toHaveBeenLastCalledWith({ navbar: 274 });
+      fireEvent.pointerCancel(document);
+      expect(handle).toHaveAttribute('aria-valuenow', '184');
+    });
+
+    it.each([
+      { delta: 90, min: 100, max: 190, value: 190 },
+      { delta: -60, min: 150, max: 360, value: 150 },
+    ])(
+      'keeps the reported value within $min–$max when a drag commits',
+      ({ delta, min, max, value }) => {
+        mockSectionSize(184, 600);
+        const onResizeEnd = jest.fn();
+        const { rerender } = render(<PanelShell onResizeEnd={onResizeEnd} />);
+        const handle = screen.getByRole('separator');
+        fireEvent.pointerDown(handle, { button: 0, clientX: 100 });
+        fireEvent.pointerMove(document, { clientX: 100 + delta });
+        rerender(<PanelShell min={min} max={max} onResizeEnd={onResizeEnd} />);
+        expect(handle).toHaveAttribute('aria-valuenow', String(value));
+        fireEvent.pointerUp(document);
+        expect(onResizeEnd).toHaveBeenCalledTimes(1);
+        expect(onResizeEnd).toHaveBeenCalledWith({ navbar: 184 + delta });
+        expect(handle).toHaveAttribute('aria-valuenow', String(value));
+        rerender(<PanelShell />);
+        expect(handle).toHaveAttribute('aria-valuenow', String(184 + delta));
+      }
+    );
+
+    it('restores a string override on entering static mode and releases the preview on exit', () => {
+      const measure = mockSectionSize(184, 600);
+      const attributes = { resizeHandle: { 'aria-valuenow': '147' } };
+      const { rerender } = render(<PanelShell mode="fixed" attributes={attributes} />);
+      const handle = screen.getByRole('separator');
+      fireEvent.pointerDown(handle, { button: 0, clientX: 0 });
+      fireEvent.pointerMove(document, { clientX: 20 });
+      rerender(<PanelShell attributes={attributes} />);
+      expect(handle).toHaveAttribute('aria-valuenow', '147');
+      rerender(<PanelShell />);
+      expect(handle).toHaveAttribute('aria-valuenow', '204');
+      rerender(<PanelShell mode="fixed" />);
+      measure.mockReturnValue(new DOMRect(0, 0, 224, 600));
+      fireEvent.pointerCancel(document);
+      expect(handle).toHaveAttribute('aria-valuenow', '224');
+      expect(screen.getByRole('separator')).toBe(handle);
+    });
   });
 
   it('exposes aria-valuemax as the viewport bound when it is smaller than the configured max', () => {
@@ -274,11 +536,7 @@ describe('@mantine/core/AppShellResizeHandle', () => {
 
     expect(handle).toHaveAttribute('aria-valuemax', '400');
 
-    rerender(
-      <>
-        <CallbackShell max={800} />
-      </>
-    );
+    rerender(<CallbackShell max={800} />);
 
     expect(handle).toHaveAttribute('aria-valuemax', '800');
   });
@@ -427,11 +685,7 @@ describe('@mantine/core/AppShellResizeHandle', () => {
 
     expect(controllerRef.current?.activeSection).toBe('navbar');
 
-    rerender(
-      <>
-        <ToggleNavbarShell showNavbar={false} controllerRef={controllerRef} />
-      </>
-    );
+    rerender(<ToggleNavbarShell showNavbar={false} controllerRef={controllerRef} />);
 
     expect(controllerRef.current?.activeSection).toBeNull();
   });
@@ -450,11 +704,7 @@ describe('@mantine/core/AppShellResizeHandle', () => {
 
     expect(controllerRef.current?.activeSection).toBe('aside');
 
-    rerender(
-      <>
-        <DualSectionShell showNavbar={false} controllerRef={controllerRef} />
-      </>
-    );
+    rerender(<DualSectionShell showNavbar={false} controllerRef={controllerRef} />);
 
     expect(controllerRef.current?.activeSection).toBe('aside');
   });

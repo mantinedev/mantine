@@ -1,5 +1,6 @@
 import { createRef } from 'react';
 import { createEvent, fireEvent } from '@testing-library/react';
+import { DirectionProvider } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { ScheduleEventData } from '../../types';
@@ -68,10 +69,30 @@ describe('@mantine/schedule/ResourcesWeekView days layout', () => {
     expect(getCells(container)).toHaveLength(14);
     expect(screen.getByText('Mon 26')).toBeInTheDocument();
     expect(screen.getByText('Sun 1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Room A November 1, 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('gridcell', { name: 'Room A November 1, 2026' })).toBeInTheDocument();
     expect(
       container.querySelector('.mantine-ResourcesWeekView-resourcesWeekViewTimeLabelsRow')
     ).toBeNull();
+  });
+
+  it('customizes visible days across months and ignores day callbacks in the time layout', () => {
+    const getDayProps = jest.fn((date: string) => ({ title: date }));
+    const renderDay: ResourcesWeekViewProps['renderDay'] = (date, resource) =>
+      date === '2026-11-01' && resource.id === 0 ? 'Off' : null;
+    const props = { ...defaultProps, getDayProps, renderDay };
+    const { rerender } = render(<ResourcesWeekView {...props} />);
+    expect(screen.getByRole('columnheader', { name: 'Sun 1' })).toHaveAttribute(
+      'data-date',
+      '2026-11-01'
+    );
+    const cell = screen.getByRole('gridcell', { name: 'Room B November 1, 2026' });
+    expect(cell).toHaveAttribute('title', '2026-11-01');
+    expect(cell).toContainElement(screen.getByText('Off'));
+    expect(getDayProps).toHaveBeenCalledWith('2026-11-01', resources[1]);
+    getDayProps.mockClear();
+    rerender(<ResourcesWeekView {...props} layout="time" />);
+    expect(getDayProps).not.toHaveBeenCalled();
+    expect(screen.queryByText('Off')).not.toBeInTheDocument();
   });
 
   it('uses provider week and weekend settings across a year boundary', () => {
@@ -159,9 +180,182 @@ describe('@mantine/schedule/ResourcesWeekView days layout', () => {
     const wrapper = screen
       .getByText('Booking')
       .closest('.mantine-ResourcesWeekView-resourcesWeekViewEventWrapper') as HTMLElement;
-    expect(parseFloat(wrapper.style.width.match(/([\d.]+)%/)![1])).toBeCloseTo((3 / 7) * 100);
+    expect(wrapper.style.width).toBe('calc(300% - 2px)');
     expect(container.querySelector('[data-edge="start"]')).toBeNull();
     expect(container.querySelector('[data-edge="end"]')).toBeInTheDocument();
+  });
+
+  it('describes a clipped bar across a hidden weekend in a grouped RTL week', async () => {
+    const booking = {
+      ...event,
+      resourceId: 0,
+      start: '2023-12-28 09:00:00',
+      end: '2024-01-05 10:00:00',
+    };
+    render(
+      <DirectionProvider initialDirection="rtl">
+        <ResourcesWeekView
+          {...defaultProps}
+          withHeader={false}
+          date="2024-01-01"
+          firstDayOfWeek={5}
+          withWeekendDays={false}
+          groups={[{ label: 'Floor', resourceIds: [0, 'a'] }]}
+          events={[booking]}
+          renderDay={(date) => (date === '2024-01-01' ? <strong>Front desk</strong> : null)}
+        />
+      </DirectionProvider>
+    );
+    const friday = screen.getByRole('gridcell', { name: 'Room B December 29, 2023' });
+    const monday = screen.getByRole('gridcell', { name: 'Room B January 1, 2024' });
+    const lastDay = screen.getByRole('gridcell', { name: 'Room B January 4, 2024' });
+    const button = screen.getByRole('button', { name: 'Booking' });
+    const wrapper = button.closest('.mantine-ResourcesWeekView-resourcesWeekViewEventWrapper');
+    await userEvent.tab();
+    expect(friday).toHaveFocus();
+    expect(friday).not.toHaveAccessibleDescription();
+    expect(document.getElementById(friday.getAttribute('aria-owns')!)).toContainElement(button);
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(monday).toHaveFocus();
+    expect(monday).toHaveAccessibleDescription('Front desk Booking');
+    expect(monday).not.toHaveAttribute('aria-owns');
+    const [contentId, eventId] = monday.getAttribute('aria-describedby')!.split(/\s+/);
+    expect(document.getElementById(contentId)).toContainElement(monday.querySelector('strong'));
+    expect(document.getElementById(eventId)).toBe(wrapper);
+    expect(lastDay).toHaveAccessibleDescription('Booking');
+    expect(document.getElementById(lastDay.getAttribute('aria-describedby')!)).toBe(wrapper);
+    await userEvent.keyboard('{ArrowRight}');
+    expect(friday).toHaveFocus();
+  });
+
+  it('describes only the rendered occurrences after exclusions and rescheduling', () => {
+    const events = [
+      {
+        ...event,
+        start: '2026-10-26 09:00:00',
+        end: '2026-10-27 10:00:00',
+        recurrence: { rrule: 'FREQ=DAILY;INTERVAL=2;COUNT=3', exdate: ['2026-10-28 09:00:00'] },
+      },
+      {
+        ...event,
+        id: 'rescheduled',
+        recurringEventId: event.id,
+        recurrenceId: event.start,
+        title: 'Review',
+        start: '2026-10-31 09:00:00',
+        end: '2026-11-01 10:00:00',
+      },
+    ];
+    render(<ResourcesWeekView {...defaultProps} events={events} />);
+    const getDay = (date: string) => screen.getByRole('gridcell', { name: `Room A ${date}, 2026` });
+    expect(getDay('October 27')).toHaveAccessibleDescription('Booking');
+    expect(getDay('October 29')).not.toHaveAttribute('aria-describedby');
+    expect(getDay('October 31')).not.toHaveAttribute('aria-describedby');
+    expect(getDay('November 1')).toHaveAccessibleDescription('Review');
+  });
+
+  it('updates the focused description at the midnight boundary independently in each grid', () => {
+    const booking = { ...event, id: 'shared shift', end: '2026-10-31 00:00:01' };
+    const grids = (events: ScheduleEventData[]) => (
+      <>
+        <ResourcesWeekView {...defaultProps} events={events} />
+        <ResourcesWeekView {...defaultProps} events={[{ ...booking, title: 'Seminar' }]} />
+      </>
+    );
+    const { rerender } = render(grids([{ ...booking, end: '2026-10-31 00:00:00' }]));
+    const [day, peer] = screen.getAllByRole('gridcell', { name: 'Room A October 31, 2026' });
+    day.focus();
+    expect(day).not.toHaveAttribute('aria-describedby');
+    rerender(grids([booking]));
+    expect(day).toHaveAccessibleDescription('Booking');
+    expect(peer).toHaveAccessibleDescription('Seminar');
+    rerender(grids([{ ...booking, title: 'Training' }]));
+    expect(day).toHaveFocus();
+    expect(day).toHaveAccessibleDescription('Training');
+    rerender(grids([]));
+    expect(day).toHaveFocus();
+    expect(day).not.toHaveAttribute('aria-describedby');
+    expect(peer).toHaveAccessibleDescription('Seminar');
+  });
+
+  it.each([
+    { before: 'Available', after: 'Booked' },
+    { before: 1, after: 0 },
+  ])(
+    'refreshes the focused day description when $before changes to $after',
+    ({ before, after }) => {
+      const view = (value: string | number) => (
+        <ResourcesWeekView
+          {...defaultProps}
+          onDayClick={jest.fn()}
+          renderDay={(date, resource) =>
+            date === '2026-10-28' && resource.id === 'a' ? value : null
+          }
+        />
+      );
+      const { rerender } = render(view(before));
+      const day = screen.getByRole('button', { name: 'Room A October 28, 2026' });
+      day.focus();
+      const description = screen.getByText(String(before));
+      expect(day).toHaveAccessibleDescription(String(before));
+      rerender(view(before));
+      expect(day).toContainElement(description);
+      rerender(view(after));
+      expect(day).toHaveFocus();
+      expect(day).toHaveAccessibleDescription(String(after));
+      expect(description).not.toBeInTheDocument();
+      expect(day).toHaveAttribute('aria-describedby', description.id);
+      expect(document.getElementById(description.id)).toBe(screen.getByText(String(after)));
+    }
+  );
+
+  it('preserves custom day content and caller-provided descriptions on updates', () => {
+    const view = (status: string) => (
+      <>
+        <span id="policy">Check in first</span>
+        <ResourcesWeekView
+          {...defaultProps}
+          onDayClick={jest.fn()}
+          getDayProps={(_, resource) =>
+            resource.id === 'a' ? { 'aria-describedby': 'policy' } : {}
+          }
+          renderDay={(_, resource) => (resource.id === 'a' ? status : <strong>{status}</strong>)}
+        />
+      </>
+    );
+    const { rerender } = render(view('Available'));
+    const first = screen.getByRole('button', { name: 'Room A October 28, 2026' });
+    const second = screen.getByRole('button', { name: 'Room B October 28, 2026' });
+    const content = first.querySelector<HTMLSpanElement>('[data-day-content]');
+    const child = second.querySelector('strong');
+    rerender(view('Booked'));
+    expect(first).toHaveAccessibleDescription('Check in first');
+    expect(second).toHaveAccessibleDescription('Booked');
+    expect(first).toContainElement(content);
+    expect(second).toContainElement(child);
+    expect(content).toHaveTextContent('Booked');
+    expect(child).toHaveTextContent('Booked');
+  });
+
+  it('respects week cell help and caller-owned bar ids', () => {
+    const props = { ...defaultProps, events: [{ ...event, end: '2026-10-31 10:00:00' }] };
+    const { rerender } = render(
+      <ResourcesWeekView
+        {...props}
+        attributes={{ resourcesWeekViewCell: { title: 'Check in first' } }}
+      />
+    );
+    const day = screen.getByRole('gridcell', { name: 'Room A October 31, 2026' });
+    expect(day).toHaveAccessibleDescription('Check in first');
+    rerender(
+      <ResourcesWeekView
+        {...props}
+        attributes={{ resourcesWeekViewEventWrapper: { id: 'custom-bar' } }}
+      />
+    );
+    expect(document.getElementById('custom-bar')).toContainElement(screen.getByText('Booking'));
+    expect(day).not.toHaveAttribute('aria-describedby');
+    expect(day).not.toHaveAccessibleDescription();
   });
 
   it('stacks short non-overlapping events and opens overflow', async () => {
@@ -272,7 +466,8 @@ describe('@mantine/schedule/ResourcesWeekView days layout', () => {
     );
     expect(container.querySelector('[data-edge]')).toBeNull();
     expect(container.querySelector('[draggable="true"]')).toBeNull();
-    expect(getCells(container)[0]).toHaveAttribute('tabindex', '-1');
+    expect(getCells(container)[0]).toHaveRole('cell');
+    expect(getCells(container)[0]).not.toHaveAttribute('tabindex');
     fireEvent.click(getCells(container)[0]);
     expect(onDayClick).not.toHaveBeenCalled();
   });

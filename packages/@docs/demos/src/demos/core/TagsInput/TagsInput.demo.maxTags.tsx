@@ -11,6 +11,7 @@ function Demo() {
       description="Add up to 3 tags"
       placeholder="Enter tag"
       maxTags={3}
+      data={['first', 'second', 'third', 'fourth']}
       defaultValue={['first', 'second']}
     />
   );
@@ -24,6 +25,7 @@ function Demo() {
       description="Add up to 3 tags"
       placeholder="Enter tag"
       maxTags={3}
+      data={['first', 'second', 'third', 'fourth']}
       defaultValue={['first', 'second']}
     />
   );

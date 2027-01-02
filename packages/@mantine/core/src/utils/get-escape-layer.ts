@@ -1,4 +1,4 @@
-export function getEscapeLayer(event: KeyboardEvent) {
+export function getEscapeLayer(event: Event) {
   return event
     .composedPath()
     .find((target): target is Element =>

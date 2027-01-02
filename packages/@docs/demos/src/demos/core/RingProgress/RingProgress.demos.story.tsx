@@ -47,3 +47,8 @@ export const Demo_startAngle = {
   name: '⭐ Demo: startAngle',
   render: renderDemo(demos.startAngle),
 };
+
+export const Demo_segments = {
+  name: '⭐ Demo: segments',
+  render: renderDemo(demos.segments),
+};

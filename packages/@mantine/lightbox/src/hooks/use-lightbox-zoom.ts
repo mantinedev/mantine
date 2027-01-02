@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLatestRef } from '@mantine/hooks';
 
 interface UseLightboxZoomInput {
   enabled: boolean;
@@ -8,6 +9,7 @@ interface UseLightboxZoomInput {
 
 interface ZoomState {
   scale: number;
+  fromKeyboard?: boolean;
   translateX: number;
   translateY: number;
   isZoomed: boolean;
@@ -39,7 +41,6 @@ export function useLightboxZoom({ enabled, maxScale, currentIndex }: UseLightbox
   const [zoomState, setZoomState] = useState<ZoomState>(INITIAL_ZOOM_STATE);
   const [isDragging, setIsDragging] = useState(false);
   const imageRef = useRef<HTMLImageElement>(null);
-  const isZoomedRef = useRef(false);
   const didDrag = useRef(false);
   const dragStart = useRef({ x: 0, y: 0 });
   const translateStart = useRef({ x: 0, y: 0 });
@@ -49,9 +50,7 @@ export function useLightboxZoom({ enabled, maxScale, currentIndex }: UseLightbox
   const [isAdjusting, setIsAdjusting] = useState(false);
   const adjustTimeout = useRef<number>(-1);
 
-  useEffect(() => {
-    isZoomedRef.current = zoomState.isZoomed;
-  }, [zoomState.isZoomed]);
+  const isZoomedRef = useLatestRef(zoomState.isZoomed);
 
   const beginAdjust = useCallback(() => {
     setIsAdjusting(true);
@@ -59,11 +58,7 @@ export function useLightboxZoom({ enabled, maxScale, currentIndex }: UseLightbox
     adjustTimeout.current = window.setTimeout(() => setIsAdjusting(false), 120);
   }, []);
 
-  const beginAdjustRef = useRef(beginAdjust);
-
-  useEffect(() => {
-    beginAdjustRef.current = beginAdjust;
-  }, [beginAdjust]);
+  const beginAdjustRef = useLatestRef(beginAdjust);
 
   useEffect(() => () => window.clearTimeout(adjustTimeout.current), []);
 
@@ -75,12 +70,6 @@ export function useLightboxZoom({ enabled, maxScale, currentIndex }: UseLightbox
   const [prevIndex, setPrevIndex] = useState(currentIndex);
   const [prevEnabled, setPrevEnabled] = useState(enabled);
 
-  // Reset during render rather than from an effect: the new slide is then painted at scale
-  // 1 in the same commit instead of flashing the previous slide's zoom for one frame.
-  //
-  // Turning zoom off has to clear the state as well – the image loses its handlers, but a
-  // lingering `isZoomed` keeps the carousel's `watchDrag` guard rejecting drags, so the
-  // lightbox would silently stop being swipeable.
   if (currentIndex !== prevIndex || enabled !== prevEnabled) {
     setPrevIndex(currentIndex);
     setPrevEnabled(enabled);
@@ -98,23 +87,31 @@ export function useLightboxZoom({ enabled, maxScale, currentIndex }: UseLightbox
     }
   }, [enabled]);
 
-  const toggleZoom = useCallback(() => {
-    if (!enabled) {
-      return;
-    }
-    setZoomState((prev) =>
-      prev.isZoomed
-        ? INITIAL_ZOOM_STATE
-        : { scale: Math.min(2, maxScale), translateX: 0, translateY: 0, isZoomed: true }
-    );
-  }, [enabled, maxScale]);
+  const toggle = useCallback(
+    (fromKeyboard: boolean) => {
+      if (!enabled) {
+        return;
+      }
+      setZoomState((prev) => {
+        const next = prev.isZoomed
+          ? INITIAL_ZOOM_STATE
+          : { scale: Math.min(2, maxScale), translateX: 0, translateY: 0, isZoomed: true };
+        return fromKeyboard ? { ...next, fromKeyboard } : next;
+      });
+    },
+    [enabled, maxScale]
+  );
+
+  const toggleZoom = useCallback(() => toggle(false), [toggle]);
+  const toggleZoomFromKeyboard = useCallback(() => toggle(true), [toggle]);
 
   const zoomAtPoint = useCallback(
     (deltaScale: number, clientX?: number, clientY?: number) => {
       setZoomState((prev) => {
         const nextScale = Math.max(1, Math.min(maxScale, prev.scale + deltaScale));
+        const fromKeyboard = nextScale === prev.scale && prev.fromKeyboard;
         if (nextScale === 1) {
-          return INITIAL_ZOOM_STATE;
+          return fromKeyboard ? prev : INITIAL_ZOOM_STATE;
         }
 
         const image = imageRef.current;
@@ -130,7 +127,10 @@ export function useLightboxZoom({ enabled, maxScale, currentIndex }: UseLightbox
           translateY = offsetY * (1 - scaleRatio) + prev.translateY * scaleRatio;
         }
 
-        return clampTranslate({ scale: nextScale, translateX, translateY, isZoomed: true }, image);
+        return clampTranslate(
+          { scale: nextScale, translateX, translateY, isZoomed: true, fromKeyboard },
+          image
+        );
       });
     },
     [maxScale]
@@ -149,15 +149,9 @@ export function useLightboxZoom({ enabled, maxScale, currentIndex }: UseLightbox
     return true;
   }, []);
 
-  const zoomAtPointRef = useRef(zoomAtPoint);
-
-  useEffect(() => {
-    zoomAtPointRef.current = zoomAtPoint;
-  }, [zoomAtPoint]);
+  const zoomAtPointRef = useLatestRef(zoomAtPoint);
 
   const handleNativeWheel = useRef((event: WheelEvent) => {
-    // Horizontal trackpad gestures report deltaY === 0 – zooming on those would both
-    // hijack the gesture and pick a direction at random.
     if (event.deltaY === 0) {
       return;
     }
@@ -264,11 +258,6 @@ export function useLightboxZoom({ enabled, maxScale, currentIndex }: UseLightbox
         return;
       }
 
-      // Touch taps are handled by the carousel (swipe) and by double-tap to zoom –
-      // reacting to the synthetic click as well would fight with both. This checks the
-      // input that produced the click rather than whether the device supports touch, so
-      // a mouse still zooms on a touchscreen laptop. The recorded type is consumed here
-      // so a later click without a preceding pointerdown is not treated as a touch.
       const pointerType = lastPointerType.current;
       lastPointerType.current = 'mouse';
       lastClickPointerType.current = pointerType;
@@ -326,22 +315,17 @@ export function useLightboxZoom({ enabled, maxScale, currentIndex }: UseLightbox
     ]
   );
 
-  // Both objects are memoized: the lightbox context is built from them, and returning fresh
-  // objects on every render would make that context change identity on every root render,
-  // re-rendering every slide, thumbnail and custom render function along with it.
-  const publicZoomState = useMemo(
-    () => ({ scale: zoomState.scale, isZoomed: zoomState.isZoomed }),
-    [zoomState.scale, zoomState.isZoomed]
-  );
-
   return useMemo(
     () => ({
-      zoomState: publicZoomState,
+      zoomed: zoomState.isZoomed,
+      scale: zoomState.scale,
+      fromKeyboard: !!zoomState.fromKeyboard,
       toggleZoom,
+      toggleZoomFromKeyboard,
       resetZoom,
       panZoom,
       getImageProps,
     }),
-    [publicZoomState, toggleZoom, resetZoom, panZoom, getImageProps]
+    [zoomState, toggleZoom, toggleZoomFromKeyboard, resetZoom, panZoom, getImageProps]
   );
 }

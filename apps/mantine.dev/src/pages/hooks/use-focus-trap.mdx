@@ -69,7 +69,7 @@ import {
 } from '@mantine/hooks';
 
 function Demo() {
-  const myRef = useRef();
+  const myRef = useRef<HTMLDivElement>(null);
   const useClickOutsideRef = useClickOutside(() => {});
   const focusTrapRef = useFocusTrap();
   const mergedRef = useMergedRef(

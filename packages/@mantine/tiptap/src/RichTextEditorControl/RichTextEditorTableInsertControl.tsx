@@ -15,6 +15,7 @@ import { useDisclosure } from '@mantine/hooks';
 import { IconTablePlus } from '../icons/Icons';
 import { useRichTextEditorContext } from '../RichTextEditor.context';
 import { RichTextEditorControlBase, RichTextEditorControlBaseProps } from './RichTextEditorControl';
+import { useControlPress } from './use-control-press';
 import classes from '../RichTextEditor.module.css';
 
 export type RichTextEditorTableInsertControlStylesNames =
@@ -102,6 +103,12 @@ export const RichTextEditorTableInsertControl = factory<RichTextEditorTableInser
       setSelected({ columns: 0, rows: 0 });
     };
 
+    const { onClick: handleClick, ...pressProps } = useControlPress({
+      handlers: others,
+      onPress: opened ? handleClose : open,
+      popoverProps,
+    });
+
     const insertTable = (columns: number, rows: number) => {
       handleClose();
       if (!editor || editor.isDestroyed) {
@@ -137,7 +144,7 @@ export const RichTextEditorTableInsertControl = factory<RichTextEditorTableInser
         opened={opened}
         onChange={(value) => !value && handleClose()}
       >
-        <Popover.Target>
+        <Popover.Target toggleOnPress={false}>
           <RichTextEditorControlBase
             icon={icon || TableIcon}
             {...others}
@@ -145,18 +152,10 @@ export const RichTextEditorTableInsertControl = factory<RichTextEditorTableInser
             title={ctx.labels.tableInsertControlLabel}
             active={opened}
             disabled={disabled}
+            {...(!onClick && pressProps)}
             onClick={(event) => {
               onClick?.(event);
-
-              if (event.defaultPrevented) {
-                return;
-              }
-
-              if (opened) {
-                handleClose();
-              } else {
-                open();
-              }
+              handleClick(event);
             }}
             classNames={resolvedClassNames}
             styles={resolvedStyles}

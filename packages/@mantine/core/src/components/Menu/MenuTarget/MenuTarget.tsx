@@ -1,6 +1,6 @@
 import { cloneElement } from 'react';
 import { createEventHandler, getSingleElementChild, useProps } from '../../../core';
-import { Popover } from '../../Popover';
+import { Popover, useDropdownPress, usePopoverContext } from '../../Popover';
 import { useMenuContext } from '../Menu.context';
 
 export interface MenuTargetProps {
@@ -9,14 +9,22 @@ export interface MenuTargetProps {
 
   /** Key of the prop used to get element ref, useful for forwarding refs to custom components @default 'ref' */
   refProp?: string;
+
+  /** Activate on primary mouse press instead of click for `click` and `click-hover` triggers @default true */
+  toggleOnPress?: boolean;
 }
 
 const defaultProps = {
   refProp: 'ref',
+  toggleOnPress: true,
 } satisfies Partial<MenuTargetProps>;
 
 export function MenuTarget(props: MenuTargetProps) {
-  const { children, refProp, ...others } = useProps('MenuTarget', defaultProps, props);
+  const { children, refProp, toggleOnPress, ...others } = useProps(
+    'MenuTarget',
+    defaultProps,
+    props
+  );
 
   const child = getSingleElementChild(children);
   if (!child) {
@@ -26,17 +34,22 @@ export function MenuTarget(props: MenuTargetProps) {
   }
 
   const ctx = useMenuContext();
+  const popover = usePopoverContext();
   const _childProps = child.props as any;
 
-  const onClick = createEventHandler(_childProps.onClick, () => {
-    if (ctx.trigger === 'click') {
-      ctx.toggleDropdown();
-    } else if (ctx.trigger === 'click-hover') {
-      ctx.setOpenedViaClick(true);
-      if (!ctx.opened) {
-        ctx.openDropdown();
+  const pressProps = useDropdownPress({
+    targetType: 'button',
+    disabled: popover.disabled,
+    withOverlay: popover.withOverlay,
+    handlers: _childProps,
+    onPress: () => {
+      if (ctx.trigger === 'click-hover') {
+        ctx.setOpenedViaClick(true);
       }
-    }
+      if (ctx.trigger === 'click' || !ctx.opened) {
+        ctx.toggleDropdown();
+      }
+    },
   });
 
   const onMouseEnter = createEventHandler(
@@ -53,9 +66,16 @@ export function MenuTarget(props: MenuTargetProps) {
   });
 
   return (
-    <Popover.Target refProp={refProp} popupType="menu" ref={ctx.targetRef} {...others}>
+    <Popover.Target
+      refProp={refProp}
+      popupType="menu"
+      ref={ctx.targetRef}
+      toggleOnPress={false}
+      {...others}
+    >
       {cloneElement(child, {
-        onClick,
+        ...(ctx.trigger !== 'hover' &&
+          (toggleOnPress ? pressProps : { onClick: pressProps.onClick })),
         onMouseEnter,
         onMouseLeave,
         'data-expanded': ctx.opened ? true : undefined,

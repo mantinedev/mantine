@@ -251,9 +251,9 @@ async function runSmokeTest() {
         `Expected get_api useForm to resolve form-use-form, got ${useFormApi.rawText}`
       );
     }
-    if (useFormApi.payload.suggestedSection !== 'api-overview') {
+    if (useFormApi.payload.suggestedSection !== 'form-object') {
       throw new Error(
-        `Expected get_api useForm suggestedSection "api-overview", got ${useFormApi.payload.suggestedSection}`
+        `Expected get_api useForm suggestedSection "form-object", got ${useFormApi.payload.suggestedSection}`
       );
     }
 

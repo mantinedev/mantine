@@ -15,10 +15,10 @@ function Demo() {
       maxBarWidth={30}
       series={[
         { name: 'Tomatoes', color: 'rgba(18, 120, 255, 0.2)', type: 'bar' },
-        { name: 'Apples', color: 'red.8', type: 'line' },
+        { name: 'Apples', color: 'red.7', type: 'line' },
       ]}
       referenceDots={[
-        { x: 'Mar 25', y: 2764, color: 'red.8', label: 'Peak' },
+        { x: 'Mar 25', y: 2764, color: 'red.7', label: 'Peak' },
       ]}
     />
   );
@@ -34,9 +34,9 @@ function Demo() {
       maxBarWidth={30}
       series={[
         { name: 'Tomatoes', color: 'rgba(18, 120, 255, 0.2)', type: 'bar' },
-        { name: 'Apples', color: 'red.8', type: 'line' },
+        { name: 'Apples', color: 'red.7', type: 'line' },
       ]}
-      referenceDots={[{ x: 'Mar 25', y: 2764, color: 'red.8', label: 'Peak' }]}
+      referenceDots={[{ x: 'Mar 25', y: 2764, color: 'red.7', label: 'Peak' }]}
     />
   );
 }

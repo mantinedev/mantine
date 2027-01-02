@@ -93,6 +93,11 @@ function Demo() {
 }
 ```
 
+## Iframes
+
+Clicks inside an iframe do not reach the page document. Instead, the handler is called with
+a `FocusEvent` when the user clicks inside an iframe outside of the target.
+
 ## Set ref type
 
 ```tsx
@@ -107,7 +112,7 @@ const ref = useClickOutside<HTMLDivElement>(() =>
 
 ```tsx
 function useClickOutside<T extends HTMLElement = any>(
-  handler: (event: MouseEvent | TouchEvent) => void,
+  handler: (event: MouseEvent | TouchEvent | FocusEvent) => void,
   events?: string[] | null,
   nodes?: (HTMLElement | null)[],
   enabled?: boolean,

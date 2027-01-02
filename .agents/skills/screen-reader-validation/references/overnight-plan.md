@@ -1,14 +1,14 @@
 # Mantine overnight screen reader audit plan
 
-Audit [103 interactive targets in 29 groups](batches.md#audit-queue). Start with shared focus and selection behavior so fixes benefit later audits. Test each component separately, even when it shares an implementation with another target.
+Audit [107 interactive targets in 30 groups](batches.md#audit-queue). Start with shared focus and selection behavior so fixes benefit later audits. Test each component separately, even when it shares an implementation with another target.
 
-**Budget:** aim for 3–5 groups per 10-hour night, or roughly 6–10 nights. Recalculate after the first night using completed groups, time spent on fixes and the number of VoiceOver retries. Split large targets such as Schedule by interaction mode when needed.
+**Budget:** aim for 3–5 groups per 10-hour night, or roughly 6–10 nights. Recalculate after the first night using completed groups, time spent on fixes and the number of VoiceOver retries. Split large targets such as DataGrid or Schedule by interaction mode when needed.
 
 ## First night
 
 | Order | Targets | What to confirm |
 | --- | --- | --- |
-| 1 | Select | Check clearing, async reordering, popup state, status messages and external labels. |
+| 1 | Select | Finish the pending VoiceOver replay using the retained `SelectVoiceOver.story.tsx`. Check clearing, async reordering, popup state, status messages and external labels. |
 | 2 | FocusTrap, Modal, Drawer, ModalsProvider | Initial focus, containment, nested dismissal and return to the trigger. Test the provider's default focus trap explicitly because Storybook overrides it. |
 | 3 | Popover, HoverCard, Tooltip | Keyboard access, trigger relationships, portaled content and Escape. |
 | 4 | Menu, Menubar | Submenus, typeahead, checked items and focus after dismissal. |

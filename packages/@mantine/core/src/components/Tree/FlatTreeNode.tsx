@@ -1,8 +1,19 @@
-import { memo, useRef } from 'react';
-import { findElementAncestor, useDirection } from '../../core';
-import type { FlatTreeLineState } from './flatten-tree-data/flatten-tree-data';
-import type { RenderNode, TreeNodeData } from './Tree';
-import type { TreeController } from './use-tree';
+import { memo, useEffect, useRef } from 'react';
+import { FlatTreeLineState, FlattenedTreeNodeData } from './flatten-tree-data/flatten-tree-data';
+import { RenderNode, TreeNodeData } from './Tree';
+import {
+  activateTreeItem,
+  focusPendingTreeItem,
+  getFlatTreeItemPosition,
+  getFlatTreeItems,
+  getTreeItemCheckedState,
+  getTreeRoot,
+  handleTreeItemBlur,
+  handleTreeItemFocus,
+  handleTreeItemKeyDown,
+  scheduleTreeTabStopSync,
+} from './tree-item';
+import { TreeStore } from './use-tree';
 import classes from './Tree.module.css';
 
 export interface FlatTreeNodeProps {
@@ -21,8 +32,8 @@ export interface FlatTreeNodeProps {
   /** Whether the node is expanded */
   expanded: boolean;
 
-  /** Tree controller instance, return value of `useTree` hook */
-  tree: TreeController;
+  /** Tree store instance, return value of `useTree` hook */
+  store: TreeStore;
 
   /** If set, tree node with children is expanded on click @default true */
   expandOnClick?: boolean;
@@ -42,8 +53,14 @@ export interface FlatTreeNodeProps {
   /** Style to apply to the root element, used for virtualizer positioning */
   style?: React.CSSProperties;
 
-  /** Tab index for the node */
+  /** Initial tab index of the node. After mount, a single node in the tree is kept tabbable: the last focused node, the first rendered selected node or the first rendered node. */
   tabIndex?: number;
+
+  /** Full `flattenTreeData` result the node belongs to. When set, `aria-setsize` and `aria-posinset` are added and keyboard navigation (`Home`, `End`, arrows) can reach rows that are not rendered. */
+  flatData?: FlattenedTreeNodeData[];
+
+  /** Called with the index in `flatData` of a row that keyboard navigation targets but that is not rendered. Scroll the virtualizer to that index (for example, `virtualizer.scrollToIndex(index)`), the row is focused once it is rendered. */
+  onScrollToIndex?: (index: number) => void;
 
   /** Line state per ancestor + own level, computed by `flattenTreeData`.
    * When provided and the tree root has `data-with-lines`, connector lines are rendered. */
@@ -53,10 +70,9 @@ export interface FlatTreeNodeProps {
 export const FlatTreeNode = memo(function FlatTreeNode({
   node,
   level,
-  parent,
   hasChildren,
   expanded,
-  tree,
+  store,
   expandOnClick = true,
   selectOnClick,
   expandOnSpace = true,
@@ -65,111 +81,48 @@ export const FlatTreeNode = memo(function FlatTreeNode({
   style,
   tabIndex = -1,
   linesPath,
+  flatData,
+  onScrollToIndex,
 }: FlatTreeNodeProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const isLoading = tree.isNodeLoading(node.value);
-  const loadError = tree.getNodeLoadError(node.value);
-  const selected = tree.selectedState.includes(node.value);
+  const rootRef = useRef<Element | null>(null);
+  const isLoading = store.isNodeLoading(node.value);
+  const loadError = store.getNodeLoadError(node.value);
+  const selected = store.selectedState.includes(node.value);
+
+  const position = flatData ? getFlatTreeItemPosition(flatData, node.value) : undefined;
+  const behaviorOptions = {
+    value: node.value,
+    hasChildren,
+    expanded,
+    store,
+    expandOnClick,
+    selectOnClick,
+  };
+
+  useEffect(() => {
+    rootRef.current = getTreeRoot(ref.current);
+    scheduleTreeTabStopSync(rootRef.current);
+    focusPendingTreeItem(rootRef.current, ref.current);
+  });
+
+  useEffect(() => () => scheduleTreeTabStopSync(rootRef.current), []);
 
   const handleClick = (event: React.MouseEvent) => {
     event.stopPropagation();
-
-    if (expandOnClick && hasChildren) {
-      tree.toggleExpanded(node.value);
-    }
-
-    if (selectOnClick) {
-      tree.select(node.value);
-    }
-
+    activateTreeItem(behaviorOptions);
     ref.current?.focus();
   };
 
-  const { dir } = useDirection();
-  const expandKey = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-  const collapseKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
-
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.nativeEvent.code === expandKey) {
-      event.stopPropagation();
-      event.preventDefault();
-
-      if (expanded && hasChildren) {
-        const root = findElementAncestor(event.currentTarget as HTMLElement, '[data-tree-root]');
-        const nodes = root
-          ? Array.from(root.querySelectorAll<HTMLElement>('[role=treeitem]')).filter(
-              (treeNode) => treeNode.style.display !== 'none'
-            )
-          : [];
-        const index = nodes.indexOf(event.currentTarget as HTMLElement);
-        if (index !== -1) {
-          const nextNode = nodes[index + 1];
-          nextNode?.setAttribute('data-focus-ring', 'true');
-          nextNode?.focus();
-        }
-      } else if (hasChildren) {
-        tree.expand(node.value);
-      }
-    }
-
-    if (event.nativeEvent.code === collapseKey) {
-      event.stopPropagation();
-      event.preventDefault();
-
-      if (expanded && hasChildren) {
-        tree.collapse(node.value);
-      } else if (parent) {
-        const root = findElementAncestor(event.currentTarget as HTMLElement, '[data-tree-root]');
-        const parentElement = root?.querySelector<HTMLElement>(
-          `[role=treeitem][data-value="${CSS.escape(parent)}"]`
-        );
-        parentElement?.setAttribute('data-focus-ring', 'true');
-        parentElement?.focus();
-      }
-    }
-
-    if (event.nativeEvent.code === 'ArrowDown' || event.nativeEvent.code === 'ArrowUp') {
-      const root = findElementAncestor(event.currentTarget as HTMLElement, '[data-tree-root]');
-
-      if (!root) {
-        return;
-      }
-
-      event.stopPropagation();
-      event.preventDefault();
-      const nodes = Array.from(root.querySelectorAll<HTMLElement>('[role=treeitem]')).filter(
-        (treeNode) => treeNode.style.display !== 'none'
-      );
-      const index = nodes.indexOf(event.currentTarget as HTMLElement);
-
-      if (index === -1) {
-        return;
-      }
-
-      const nextIndex = event.nativeEvent.code === 'ArrowDown' ? index + 1 : index - 1;
-      const nextNode = nodes[nextIndex];
-      nextNode?.setAttribute('data-focus-ring', 'true');
-      nextNode?.focus();
-    }
-
-    if (event.nativeEvent.code === 'Space') {
-      if (expandOnSpace) {
-        event.stopPropagation();
-        event.preventDefault();
-        tree.toggleExpanded(node.value);
-      }
-
-      if (checkOnSpace) {
-        event.stopPropagation();
-        event.preventDefault();
-        if (tree.isNodeChecked(node.value)) {
-          tree.uncheckNode(node.value);
-        } else {
-          tree.checkNode(node.value);
-        }
-      }
-    }
-  };
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) =>
+    handleTreeItemKeyDown(event, {
+      ...behaviorOptions,
+      expandOnSpace,
+      checkOnSpace,
+      allowRangeSelection: false,
+      getItems: flatData ? () => getFlatTreeItems(flatData) : undefined,
+      onScrollToIndex,
+    });
 
   const elementProps = {
     className: classes.label,
@@ -192,16 +145,18 @@ export const FlatTreeNode = memo(function FlatTreeNode({
       role="treeitem"
       aria-selected={selected}
       aria-expanded={hasChildren ? expanded : undefined}
+      aria-busy={isLoading || undefined}
+      aria-checked={checkOnSpace ? getTreeItemCheckedState(store, node.value) : undefined}
+      aria-level={level}
+      aria-setsize={position?.setSize}
+      aria-posinset={position?.posInSet}
       data-value={node.value}
       data-selected={selected || undefined}
       data-level={level}
       tabIndex={tabIndex}
       onKeyDown={handleKeyDown}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as HTMLElement)) {
-          event.currentTarget.removeAttribute('data-focus-ring');
-        }
-      }}
+      onFocus={(event) => handleTreeItemFocus(event, node.value)}
+      onBlur={handleTreeItemBlur}
     >
       {linesPath?.map((state, idx) => {
         if (state === 'none') {
@@ -223,7 +178,7 @@ export const FlatTreeNode = memo(function FlatTreeNode({
           level,
           selected,
           isRoot: level === 1,
-          tree,
+          store,
           expanded,
           hasChildren,
           isLoading,

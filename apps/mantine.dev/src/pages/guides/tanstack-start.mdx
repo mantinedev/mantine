@@ -1,3 +1,4 @@
+import AgentsSetupContent from '@/components/AgentsSetup/AgentsSetupContent.mdx';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -5,15 +6,19 @@ export default Layout(MDX_DATA.TanStackStart);
 
 # Usage with TanStack Start
 
+## Get started with agents
+
+<AgentsSetupContent framework="tanstack-start" />
+
 <GetTemplates type="tanstack-start" />
 
 ## Generate new application
 
 Follow the [TanStack Start quick start guide](https://tanstack.com/start/latest/docs/framework/react/quick-start)
-to create a new TanStack Start application:
+to create a new TanStack Start application. Use `--blank` to skip the starter UI and its theme switcher:
 
 ```bash
-npx @tanstack/cli@latest create
+npx @tanstack/cli@latest create --blank
 ```
 
 ## Installation
@@ -50,10 +55,9 @@ export default {
 
 ## Setup
 
-Add styles imports, [MantineProvider](/theming/mantine-provider/) and [ColorSchemeScript](/theming/color-schemes)
+Add styles imports, [MantineProvider](/theming/mantine-provider/) and `ColorSchemeScript`
 to `src/routes/__root.tsx`. Import styles with the `?url` suffix and add them to the
-`links` array of the root route. Mantine styles must be first in the `links` array,
-before other styles of your application:
+`links` array of the root route, before other styles of your application:
 
 ```tsx
 // Import styles of packages that you've installed.

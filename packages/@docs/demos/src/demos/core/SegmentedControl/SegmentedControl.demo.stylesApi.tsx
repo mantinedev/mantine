@@ -17,6 +17,7 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: SegmentedControlStylesApi,
+  selectors: ['root', 'control', 'label', 'indicator', 'innerLabel'],
   component: Demo,
   code,
   centered: true,

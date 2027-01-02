@@ -1,0 +1,40 @@
+.title {
+  font-family: var(--margins-font-display);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--mantine-color-bright);
+}
+
+.sizeGlyph {
+  font-family: var(--margins-font-read);
+  line-height: 1;
+
+  &[data-size='sm'] {
+    font-size: 13px;
+  }
+
+  &[data-size='md'] {
+    font-size: 16px;
+  }
+
+  &[data-size='lg'] {
+    font-size: 19px;
+  }
+
+  &[data-size='xl'] {
+    font-size: 22px;
+  }
+}
+
+.serif {
+  font-family: var(--margins-font-read);
+}
+
+.sans {
+  font-family: var(--margins-font-sans);
+}
+
+.keys {
+  white-space: nowrap;
+}

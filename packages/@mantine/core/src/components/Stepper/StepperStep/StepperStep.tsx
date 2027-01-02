@@ -1,9 +1,13 @@
+import { useRef } from 'react';
+import { useIsomorphicEffect } from '@mantine/hooks';
 import {
+  Box,
   BoxProps,
   CompoundStylesApiProps,
   ElementProps,
   factory,
   Factory,
+  getContrastColor,
   getThemeColor,
   MantineColor,
   useMantineTheme,
@@ -12,10 +16,14 @@ import {
 import { CheckIcon } from '../../Checkbox';
 import { Loader } from '../../Loader';
 import { Transition } from '../../Transition';
-import { UnstyledButton } from '../../UnstyledButton';
+import { useUnstyledButtonProps } from '../../UnstyledButton/UnstyledButton';
+import { getStepColorText } from '../get-step-color-text';
 import type { StepFragmentComponent } from '../Stepper';
 import { useStepperContext } from '../Stepper.context';
+import { resolveStepProps, StepperStepState } from './resolve-step-props';
 import classes from '../Stepper.module.css';
+
+const ICON_TRANSITION_DURATION = 220;
 
 const getStepFragment = (
   Fragment: StepFragmentComponent | React.ReactNode,
@@ -42,52 +50,52 @@ export type StepperStepStylesNames =
 
 export interface StepperStepProps
   extends BoxProps, CompoundStylesApiProps<StepperStepFactory>, ElementProps<'button'> {
-  /** 0-based step index, automatically set by Stepper component */
+  /** 0-based step index. Inferred from the position of the component in `Stepper` children when not set – declare it when `Stepper.Step` is wrapped in another component @category state */
   step?: number;
 
-  /** Step state, automatically set by Stepper component based on active prop. stepInactive: not reached, stepProgress: current, stepCompleted: passed */
-  state?: 'stepInactive' | 'stepProgress' | 'stepCompleted';
+  /** Step state, derived from the `step` index and the active step of the parent `Stepper` when not set. stepInactive: not reached, stepProgress: current, stepCompleted: passed @category state */
+  state?: StepperStepState;
 
-  /** Key of `theme.colors`, by default controlled by Stepper component */
+  /** Key of `theme.colors`, by default controlled by Stepper component @category appearance */
   color?: MantineColor;
 
-  /** When false, hides the step icon. Useful for creating compact steppers with only labels @default true */
+  /** When false, hides the step icon. Useful for creating compact steppers with only labels @default true @category appearance */
   withIcon?: boolean;
 
-  /** Step icon, defaults to `step index + 1` when rendered within Stepper */
+  /** Step icon, defaults to `step index + 1` when rendered within Stepper @category appearance */
   icon?: React.ReactNode | StepFragmentComponent;
 
-  /** Step icon displayed when step is completed */
+  /** Step icon displayed when step is completed @category appearance */
   completedIcon?: React.ReactNode | StepFragmentComponent;
 
-  /** Step icon displayed when step is in progress */
+  /** Step icon displayed when step is in progress @category appearance */
   progressIcon?: React.ReactNode | StepFragmentComponent;
 
-  /** Step label, render after icon */
+  /** Step label, render after icon @category appearance */
   label?: React.ReactNode | StepFragmentComponent;
 
-  /** Step description */
+  /** Step description @category appearance */
   description?: React.ReactNode | StepFragmentComponent;
 
-  /** Icon wrapper size */
+  /** Icon wrapper size @category appearance */
   iconSize?: string | number;
 
-  /** Icon position relative to step body, controlled by Stepper component */
+  /** Icon position relative to step body, controlled by Stepper component @category appearance */
   iconPosition?: 'right' | 'left';
 
-  /** Indicates loading state of the step */
+  /** Indicates loading state of the step @category behavior */
   loading?: boolean;
 
-  /** Set to false to disable clicks on step */
+  /** Set to false to disable clicks on step. Derived from `allowStepSelect` and the parent `Stepper` when not set @category behavior */
   allowStepClick?: boolean;
 
-  /** Should step selection be allowed */
+  /** Should step selection be allowed @category behavior */
   allowStepSelect?: boolean;
 
   /** Static selector base */
   __staticSelector?: string;
 
-  /** Component orientation */
+  /** Component orientation @category appearance */
   orientation?: 'vertical' | 'horizontal';
 }
 
@@ -100,8 +108,6 @@ export type StepperStepFactory = Factory<{
 
 const defaultProps = {
   withIcon: true,
-  allowStepClick: true,
-  iconPosition: 'left',
 } satisfies Partial<StepperStepProps>;
 
 export const StepperStep = factory<StepperStepFactory>((props) => {
@@ -127,6 +133,7 @@ export const StepperStep = factory<StepperStepFactory>((props) => {
     iconPosition,
     orientation,
     mod,
+    onClick,
     ...others
   } = useProps('StepperStep', defaultProps, props);
 
@@ -134,67 +141,97 @@ export const StepperStep = factory<StepperStepFactory>((props) => {
   const theme = useMantineTheme();
   const stylesApi = { classNames, styles };
 
-  const _icon = state === 'stepCompleted' ? null : state === 'stepProgress' ? progressIcon : icon;
+  const resolved = resolveStepProps(
+    {
+      step,
+      state,
+      allowStepClick,
+      allowStepSelect,
+      color,
+      icon,
+      completedIcon,
+      progressIcon,
+      iconPosition,
+      orientation,
+    },
+    ctx
+  );
+
+  const isCompleted = resolved.state === 'stepCompleted';
+  const iconContent = loading ? (
+    <Loader
+      {...ctx.getStyles('stepLoader', stylesApi)}
+      size="calc(var(--stepper-icon-size) / 2)"
+      color={resolved.color}
+    />
+  ) : (
+    getStepFragment(resolved.icon, step)
+  );
+  const lastIconContent = useRef(iconContent);
+  useIsomorphicEffect(() => {
+    if (!isCompleted) {
+      lastIconContent.current = iconContent;
+    }
+  }, [isCompleted, iconContent]);
+
   const dataAttributes = {
-    'data-progress': state === 'stepProgress' || undefined,
-    'data-completed': state === 'stepCompleted' || undefined,
+    'data-progress': resolved.state === 'stepProgress' || undefined,
+    'data-completed': isCompleted || undefined,
   };
 
-  return (
-    <UnstyledButton
-      {...ctx.getStyles('step', { className, style, variant: ctx.orientation, ...stylesApi })}
-      mod={[
-        {
-          iconPosition: iconPosition || ctx.iconPosition,
-          allowClick: allowStepClick,
-          labelPosition: ctx.labelPosition,
-        },
-        mod,
-      ]}
-      {...dataAttributes}
-      {...others}
-      __vars={{ '--step-color': color ? getThemeColor(color, theme) : undefined }}
-      tabIndex={allowStepClick ? 0 : -1}
-    >
+  const stepStyles = ctx.getStyles('step', {
+    className,
+    style,
+    variant: ctx.orientation,
+    ...stylesApi,
+  });
+  const children = (
+    <>
       {withIcon && (
         <span {...ctx.getStyles('stepWrapper', stylesApi)}>
           <span {...ctx.getStyles('stepIcon', stylesApi)} {...dataAttributes}>
-            <Transition mounted={state === 'stepCompleted'} transition="pop" duration={200}>
+            <Transition
+              mounted={isCompleted}
+              transition="slide-down"
+              duration={ICON_TRANSITION_DURATION}
+            >
               {(transitionStyles) => (
                 <span
                   {...ctx.getStyles('stepCompletedIcon', { style: transitionStyles, ...stylesApi })}
+                  aria-hidden={!isCompleted || undefined}
                 >
                   {loading ? (
                     <Loader
-                      color="var(--mantine-color-white)"
+                      color="currentColor"
                       size="calc(var(--stepper-icon-size) / 2)"
                       {...ctx.getStyles('stepLoader', stylesApi)}
                     />
                   ) : (
-                    getStepFragment(completedIcon, step) || <CheckIcon size="60%" />
+                    getStepFragment(resolved.completedIcon, step) || <CheckIcon size="60%" />
                   )}
                 </span>
               )}
             </Transition>
 
-            {state !== 'stepCompleted' ? (
-              <span {...ctx.getStyles('stepIconContent', stylesApi)}>
-                {loading ? (
-                  <Loader
-                    {...ctx.getStyles('stepLoader', stylesApi)}
-                    size="calc(var(--stepper-icon-size) / 2)"
-                    color={color}
-                  />
-                ) : (
-                  getStepFragment(_icon || icon, step)
-                )}
-              </span>
-            ) : null}
+            <Transition
+              mounted={!isCompleted}
+              transition="slide-up"
+              duration={ICON_TRANSITION_DURATION}
+            >
+              {(transitionStyles) => (
+                <span
+                  {...ctx.getStyles('stepIconContent', { style: transitionStyles, ...stylesApi })}
+                  aria-hidden={isCompleted || undefined}
+                >
+                  {isCompleted ? lastIconContent.current : iconContent}
+                </span>
+              )}
+            </Transition>
           </span>
-          {orientation === 'vertical' && (
+          {resolved.orientation === 'vertical' && (
             <span
               {...ctx.getStyles('verticalSeparator', stylesApi)}
-              data-active={state === 'stepCompleted' || undefined}
+              data-active={isCompleted || undefined}
             />
           )}
         </span>
@@ -204,7 +241,7 @@ export const StepperStep = factory<StepperStepFactory>((props) => {
         <span
           {...ctx.getStyles('stepBody', stylesApi)}
           data-orientation={ctx.orientation}
-          data-icon-position={iconPosition || ctx.iconPosition}
+          data-icon-position={resolved.iconPosition}
         >
           {label && (
             <span {...ctx.getStyles('stepLabel', stylesApi)}>{getStepFragment(label, step)}</span>
@@ -216,7 +253,65 @@ export const StepperStep = factory<StepperStepFactory>((props) => {
           )}
         </span>
       )}
-    </UnstyledButton>
+    </>
+  );
+  const buttonProps = useUnstyledButtonProps({
+    ...stepStyles,
+    mod: [
+      {
+        iconPosition: resolved.iconPosition,
+        allowClick: resolved.allowStepClick,
+        labelPosition: ctx.labelPosition,
+      },
+      mod,
+    ],
+    ...dataAttributes,
+    'aria-current': resolved.state === 'stepProgress' ? 'step' : undefined,
+    ...others,
+    onClick: (event) => {
+      onClick?.(event);
+
+      if (resolved.allowStepClick && step !== undefined) {
+        ctx.onStepSelect(step);
+      }
+    },
+    __vars: {
+      '--step-color': resolved.color ? getThemeColor(resolved.color, theme) : undefined,
+      '--stepper-contrast-color': color
+        ? getContrastColor({ color, theme, autoContrast: ctx.autoContrast })
+        : undefined,
+      '--step-color-text': resolved.color ? getStepColorText(resolved.color, theme) : undefined,
+    },
+    tabIndex: resolved.allowStepClick ? 0 : -1,
+    children,
+  });
+
+  const isPlainButton =
+    buttonProps.component === 'button' &&
+    !buttonProps.renderRoot &&
+    !buttonProps.disabled &&
+    buttonProps.type === 'button' &&
+    !buttonProps.popoverTarget &&
+    !('command' in buttonProps);
+  const isUnavailable =
+    !resolved.allowStepClick && isPlainButton && !onClick && !buttonProps.onClickCapture;
+  const canFocusAction =
+    isPlainButton &&
+    onClick &&
+    others.tabIndex === 0 &&
+    (!buttonProps.role || buttonProps.role === 'button') &&
+    buttonProps['aria-disabled'] !== true &&
+    buttonProps['aria-disabled'] !== 'true' &&
+    buttonProps['aria-hidden'] !== true &&
+    buttonProps['aria-hidden'] !== 'true';
+
+  return (
+    <Box
+      aria-disabled={isUnavailable || undefined}
+      aria-busy={(withIcon && loading) || undefined}
+      {...buttonProps}
+      tabIndex={canFocusAction ? 0 : buttonProps.tabIndex}
+    />
   );
 });
 

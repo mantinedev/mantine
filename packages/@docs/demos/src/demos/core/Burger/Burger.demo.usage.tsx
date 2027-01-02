@@ -22,5 +22,14 @@ export const usage: MantineDemo = {
   component: Wrapper,
   code,
   centered: true,
-  controls: [{ type: 'size', prop: 'size', initialValue: 'md', libraryValue: 'md' }],
+  controls: [
+    { type: 'size', prop: 'size', initialValue: 'md', libraryValue: 'md' },
+    {
+      type: 'select',
+      prop: 'closedState',
+      data: ['x', 'rightArrow', 'leftArrow'],
+      initialValue: 'x',
+      libraryValue: 'x',
+    },
+  ],
 };

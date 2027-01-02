@@ -6,11 +6,11 @@ Edit only the unreleased `apps/mantine.dev/src/pages/changelog/` page. Keep spon
 
 - Announce visible features and behavior changes. Skip fixes, internals, minor styling and routine customization props.
 - Use one `##` per feature. Explain shared behavior once and link each component's docs.
-- New package: `##` introduction and one `##` per component.
+- New package: `##` introduction and one `##` per component. Exception: one DataGrid section in `10-0-0.mdx`, without separate feature or breaking-change sections.
 - Prefer two sentences explaining the benefit and one link before code or a reused demo.
 - Group related small announcements. End with **Other changes** for minor changes without examples and guide or template deprecations and removals. Keep bullets under 200 characters. Explain how to restore previous behavior when relevant.
 
-> Set `mode: 'uncontrolled'` in `useForm` to avoid rerendering the entire form on each keystroke. See [uncontrolled mode](https://mantine.dev/form/uncontrolled/).
+> `useForm` is now uncontrolled by default. Typing rerenders only the input, and `form.key()` is no longer needed. See [uncontrolled mode](https://mantine.dev/form/uncontrolled/).
 
 ## Migration guides
 

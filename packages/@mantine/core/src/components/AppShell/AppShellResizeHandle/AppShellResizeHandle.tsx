@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { use, useRef, useState } from 'react';
 import { useIsomorphicEffect } from '@mantine/hooks';
-import { Box, rem, useDirection, useMantineTheme } from '../../../core';
-import { useAppShellContext } from '../AppShell.context';
-import type { AppShellResizeSection } from '../AppShell.types';
+import { Box, getBreakpointValue, rem, useDirection, useMantineTheme } from '../../../core';
+import { AppShellStaticPanelsContext, useAppShellContext } from '../AppShell.context';
+import { AppShellResizeSection } from '../AppShell.types';
 import { clampResizeSize, getCollapseState } from '../use-app-shell-resize/clamp-resize-size';
 import { getResizeDelta, RESIZE_SECTIONS } from '../use-app-shell-resize/resize-section-config';
 import { getSafeAreaInset } from '../use-app-shell-resize/safe-area-inset';
@@ -35,6 +35,30 @@ interface PreviousBodyStyles {
   cursor: string;
 }
 
+function getPanelValue(width: number, bounds?: React.AriaAttributes) {
+  const value = Math.round(width);
+  if (!bounds) {
+    return value;
+  }
+
+  const min = Number(bounds['aria-valuemin']?.toString().trim() || NaN);
+  const max = Number(bounds['aria-valuemax']?.toString().trim() || NaN);
+  return Number.isFinite(min) && Number.isFinite(max) && min <= max
+    ? Math.min(max, Math.max(min, value))
+    : value;
+}
+
+function setPanelValue(handle: HTMLElement, value: number | string | null | undefined) {
+  const next = value == null ? null : String(value);
+  if (handle.getAttribute('aria-valuenow') !== next) {
+    if (next === null) {
+      handle.removeAttribute('aria-valuenow');
+    } else {
+      handle.setAttribute('aria-valuenow', next);
+    }
+  }
+}
+
 function restoreBodyStyleProperty(property: string, value: string) {
   if (value) {
     document.body.style.setProperty(property, value);
@@ -62,7 +86,9 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
     config.axis === 'horizontal' ? window.innerWidth : window.innerHeight;
 
   const [viewportPx, setViewportPx] = useState(0);
-  const [measuredSize, setMeasuredSize] = useState<number | undefined>(undefined);
+  const [fallbackValue, setFallbackValue] = useState<number>();
+  const panelWidthRef = useRef<number | undefined>(undefined);
+  const syncPanelRef = useRef<((refresh?: boolean) => void) | null>(null);
 
   const getViewportMax = () => getViewportPx() / theme.scale;
 
@@ -85,10 +111,6 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
     if (ctx.resizeOffsets[section]) {
       root.style.setProperty(config.offsetVariable, value);
     }
-
-    if (ctx.mode === 'static' && config.gridWidthVariable) {
-      root.style.setProperty(config.gridWidthVariable, value);
-    }
   };
 
   const clearPreview = () => {
@@ -99,9 +121,6 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
 
     root.style.removeProperty(config.sizeVariable);
     root.style.removeProperty(config.offsetVariable);
-    if (config.gridWidthVariable) {
-      root.style.removeProperty(config.gridWidthVariable);
-    }
   };
 
   const stopListeners = () => {
@@ -124,6 +143,14 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
       getCollapseState(dragRef.current.startSize, options.collapseThreshold)
     );
     controller?.endResize(section, null);
+  };
+
+  const updateDragValue = (size?: number) => {
+    if (syncPanelRef.current) {
+      syncPanelRef.current();
+    } else if (size !== undefined) {
+      handleRef.current?.setAttribute('aria-valuenow', String(Math.round(size)));
+    }
   };
 
   const onPointerMove = (event: PointerEvent) => {
@@ -151,7 +178,7 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
 
     dragRef.current.size = size;
     applyPreview(size);
-    handleRef.current?.setAttribute('aria-valuenow', String(Math.round(size)));
+    updateDragValue(size);
     controller?.previewResize(section, size);
     controller?.reportCollapse(section, getCollapseState(rawSize, options.collapseThreshold));
   };
@@ -178,6 +205,7 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
 
     stopListeners();
     clearPreview();
+    updateDragValue();
     cancelResize();
   };
 
@@ -189,7 +217,7 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
     event.preventDefault();
     stopListeners();
     clearPreview();
-    handleRef.current?.setAttribute('aria-valuenow', String(Math.round(dragRef.current.startSize)));
+    updateDragValue(dragRef.current.startSize);
     cancelResize();
   };
 
@@ -320,11 +348,135 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
     return () => window.removeEventListener('resize', handleWindowResize);
   }, [config.axis]);
 
-  useIsomorphicEffect(() => {
-    if (controller?.[section].size === undefined) {
-      setMeasuredSize(getCurrentSize());
+  const panel =
+    section === 'navbar' || section === 'aside'
+      ? use(AppShellStaticPanelsContext)?.[section]
+      : undefined;
+  const panelBreakpoint = panel?.breakpoint;
+  const isPanel = panelBreakpoint !== undefined;
+  const breakpoint = isPanel ? getBreakpointValue(panelBreakpoint, theme.breakpoints) : undefined;
+  const collapsed = panel?.collapsed ?? false;
+  const isVertical = config.axis === 'vertical';
+  const scale = isPanel || isVertical ? theme.scale : undefined;
+  const viewportMax = viewportPx / theme.scale;
+  const handleProps: React.HTMLAttributes<HTMLDivElement> = {
+    'aria-valuemin': options.min ?? 0,
+    'aria-valuemax': Math.round(Math.min(options.max ?? viewportMax, viewportMax)),
+    ...(controller?.[section].enabled && ctx.getStyles('resizeHandle')),
+  };
+  const authored = 'aria-valuenow' in handleProps;
+  const panelBounds = isPanel && !collapsed ? handleProps : undefined;
+  const committedSize = controller?.[section].size;
+  const committedValue =
+    committedSize === undefined
+      ? undefined
+      : viewportPx > 0 && committedSize !== 0
+        ? getPanelValue(Math.min(committedSize, viewportMax), panelBounds)
+        : Math.round(committedSize);
+  const active = controller?.[section].active;
+  const measureSize = !active && !authored && committedSize === undefined;
+  const measurePanel = isPanel && measureSize;
+  const observePanel = measurePanel && !collapsed;
+  const observeHeight =
+    isVertical && controller?.[section].enabled && measureSize && viewportPx > 0;
+  const heightMin = observeHeight ? handleProps['aria-valuemin'] : undefined;
+  const heightMax = observeHeight ? handleProps['aria-valuemax'] : undefined;
+
+  const syncHeight = (element: HTMLElement) => {
+    const height = measureSectionSize(element);
+    const value = getPanelValue(height, height === 0 ? undefined : handleProps);
+    setFallbackValue(value);
+    if (handleRef.current) {
+      setPanelValue(handleRef.current, value);
     }
-  }, [controller?.[section].size, viewportPx]);
+  };
+
+  useIsomorphicEffect(() => {
+    if (observeHeight && handleRef.current?.parentElement && activePointerIdRef.current === null) {
+      syncHeight(handleRef.current.parentElement);
+    } else if (measurePanel && viewportPx > 0 && activePointerIdRef.current === null) {
+      panelWidthRef.current = getCurrentSize();
+    } else if (!isVertical && !isPanel && !syncPanelRef.current && committedSize === undefined) {
+      setFallbackValue(Math.round(getCurrentSize()));
+    }
+  }, [
+    committedSize,
+    viewportPx,
+    measurePanel,
+    observeHeight,
+    heightMin,
+    heightMax,
+    collapsed,
+    breakpoint,
+    scale,
+  ]);
+
+  useIsomorphicEffect(() => {
+    const handle = handleRef.current;
+    if (!handle || (!isPanel && !syncPanelRef.current)) {
+      return;
+    }
+
+    if (!isPanel && !active && activePointerIdRef.current === null) {
+      syncPanelRef.current = null;
+      const value = committedValue ?? Math.round(getCurrentSize());
+      setFallbackValue(value);
+      setPanelValue(handle, authored ? handleProps['aria-valuenow'] : value);
+      return;
+    }
+
+    const declared = authored ? handleProps['aria-valuenow'] : committedValue;
+    if ((authored || (!active && declared !== undefined)) && !Object.is(fallbackValue, declared)) {
+      setFallbackValue(() => declared);
+    }
+
+    syncPanelRef.current = (refresh = true) => {
+      const drag = activePointerIdRef.current === null ? null : dragRef.current;
+      if (authored || (!drag?.moved && committedValue !== undefined)) {
+        setPanelValue(handle, declared);
+      } else if (viewportPx > 0) {
+        if (!drag && refresh) {
+          panelWidthRef.current = getCurrentSize();
+        }
+        const width = drag?.size ?? panelWidthRef.current;
+        if (width !== undefined) {
+          setPanelValue(handle, getPanelValue(width, panelBounds));
+        }
+      }
+    };
+    syncPanelRef.current(false);
+  });
+
+  useIsomorphicEffect(() => {
+    const element = handleRef.current?.parentElement;
+    if ((!observePanel && !observeHeight) || !element || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+
+    let disposed = false;
+    let previousSize: number | undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      if (disposed || !element.isConnected || activePointerIdRef.current !== null) {
+        return;
+      }
+
+      const box = entry?.borderBoxSize?.[0];
+      const size = observeHeight ? box?.blockSize : box?.inlineSize;
+      if (size === undefined || size !== previousSize) {
+        previousSize = size;
+        if (observeHeight) {
+          syncHeight(element);
+        } else {
+          syncPanelRef.current?.();
+        }
+      }
+    });
+    observer.observe(element, { box: 'border-box' });
+    return () => {
+      disposed = true;
+      observer.disconnect();
+    };
+  }, [observePanel, observeHeight, heightMin, heightMax, scale]);
 
   useIsomorphicEffect(
     () => () => {
@@ -343,14 +495,6 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
     return null;
   }
 
-  const viewportMax = viewportPx / theme.scale;
-  const effectiveMax = Math.min(options.max ?? viewportMax, viewportMax);
-  const committedSize = controller[section].size;
-  const currentValue =
-    committedSize !== undefined && viewportPx > 0
-      ? Math.min(committedSize, viewportMax)
-      : (committedSize ?? measuredSize);
-
   return (
     <Box
       ref={handleRef}
@@ -359,14 +503,12 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
       aria-label={options.label ?? LABELS[section]}
       aria-controls={sectionId}
       aria-orientation={config.orientation}
-      aria-valuemin={options.min ?? 0}
-      aria-valuemax={Math.round(effectiveMax)}
-      aria-valuenow={currentValue !== undefined ? Math.round(currentValue) : undefined}
+      aria-valuenow={isPanel && active ? fallbackValue : (committedValue ?? fallbackValue)}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
       onDoubleClick={onDoubleClick}
       mod={{ section, orientation: config.orientation, active: controller[section].active }}
-      {...ctx.getStyles('resizeHandle')}
+      {...handleProps}
     />
   );
 }

@@ -1,0 +1,12 @@
+.title {
+  color: var(--mantine-color-bright);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  font-weight: var(--mantine-font-weight-bold);
+  white-space: nowrap;
+}

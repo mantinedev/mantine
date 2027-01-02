@@ -70,7 +70,6 @@ describe('@mantine/charts/get-columns', () => {
 
     expect([first.month, last.month]).toEqual([1, 1]);
     expect(getFirstMonthColumnIndex(columns, first.month, first.position)).toBe(0);
-    // Months are separated with a spacer
     expect(getFirstMonthColumnIndex(columns, last.month, last.position)).toBe(lastJanuary + 2);
   });
 });

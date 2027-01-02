@@ -1,13 +1,17 @@
 import { useState } from 'react';
-import { act, fireEvent, within } from '@testing-library/react';
+import { act, fireEvent, waitFor, within } from '@testing-library/react';
+import { FormMode, useForm, UseFormReturnType } from '@mantine/form';
 import {
   inputDefaultProps,
   inputStylesApiSelectors,
+  mockMatchMedia,
   render,
   screen,
   tests,
   userEvent,
 } from '@mantine-tests/core';
+import { Modal } from '../Modal';
+import { Popover } from '../Popover';
 import { PhoneInput, PhoneInputProps, PhoneInputStylesNames } from './PhoneInput';
 
 const defaultProps: PhoneInputProps = {
@@ -22,6 +26,550 @@ const testProps: PhoneInputProps = {
 };
 
 describe('@mantine/core/PhoneInput', () => {
+  describe('responsive country picker', () => {
+    let media: ReturnType<typeof mockMatchMedia>;
+    const pickerProps: PhoneInputProps = {
+      ...testProps,
+      onlyCountries: ['us', 'gb', 'de'],
+      drawerProps: { transitionProps: { duration: 0 } },
+    };
+
+    beforeEach(() => {
+      media = mockMatchMedia(false, { filter: (query) => query.includes('min-width') });
+    });
+
+    afterEach(() => media.restore());
+
+    it.each([true, false])(
+      'distinguishes the saved country from the highlighted option (desktop: %s)',
+      async (desktop) => {
+        media.setMatches(desktop);
+        render(<PhoneInput {...pickerProps} preferredCountries={['de']} />);
+        await userEvent.click(screen.getByRole('button', { name: 'United States' }));
+        const search = screen.getByRole('textbox', { name: 'Search countries' });
+        await waitFor(() => expect(search).toHaveFocus());
+        expect(screen.getByRole('option', { selected: true })).toHaveAccessibleName(
+          /United States/
+        );
+
+        await userEvent.keyboard('un{ArrowDown}');
+        const highlighted = screen.getByRole('option', { name: /United Kingdom/ });
+        expect(search).toHaveAttribute('aria-activedescendant', highlighted.id);
+        expect(highlighted).toHaveAttribute('aria-selected', 'false');
+        expect(screen.getByRole('option', { selected: true })).toHaveAccessibleName(
+          /United States/
+        );
+
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(screen.getByLabelText('Phone')).toHaveFocus());
+        await userEvent.click(screen.getByRole('button', { name: 'United Kingdom' }));
+        expect(screen.getByRole('option', { selected: true })).toHaveAccessibleName(
+          /United Kingdom/
+        );
+        await waitFor(() => expect(screen.getByPlaceholderText('Search countries')).toHaveFocus());
+        await userEvent.keyboard('ger');
+        const match = screen.getByRole('option', { name: /Germany/ });
+        expect(match).toHaveAttribute('aria-selected', 'false');
+        expect(match).toHaveAttribute('aria-posinset', '1');
+        expect(match).toHaveAttribute('aria-setsize', '1');
+        expect(screen.queryByRole('option', { selected: true })).not.toBeInTheDocument();
+      }
+    );
+
+    it.each([true, false])(
+      'reports empty country searches and restores the active option on correction (desktop: %s)',
+      async (desktop) => {
+        media.setMatches(desktop);
+        render(<PhoneInput {...pickerProps} nothingFoundMessage={<span>No matches</span>} />);
+        const button = screen.getByRole('button', { name: 'United States' });
+        await userEvent.click(button);
+        const search = screen.getByRole('textbox', { name: 'Search countries' });
+        await waitFor(() => expect(search).toHaveFocus());
+        await userEvent.keyboard('un');
+        expect(search).toHaveAttribute('aria-activedescendant');
+        await userEvent.keyboard('z');
+        expect(screen.getByRole('status')).toHaveTextContent('No matches');
+        expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+        expect(search).toHaveAccessibleDescription('No matches');
+        expect(search).not.toHaveAttribute('aria-controls');
+        expect(search).not.toHaveAttribute('aria-activedescendant');
+        expect(search).toHaveFocus();
+
+        await userEvent.keyboard('{Backspace}');
+        const list = screen.getByRole('listbox', { name: 'Select country' });
+        const first = within(list).getByRole('option', { name: /United States/ });
+        expect(search).toHaveAttribute('aria-controls', list.id);
+        expect(search).toHaveAttribute('aria-activedescendant', first.id);
+        expect(search).not.toHaveAccessibleDescription('No matches');
+        expect(screen.queryByText('No matches')).not.toBeInTheDocument();
+        expect(search).toHaveFocus();
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(button).toHaveFocus());
+      }
+    );
+
+    it('opens a full-screen drawer below sm and applies a selection once', async () => {
+      const onChange = jest.fn();
+      const onCountryChange = jest.fn();
+      const onDropdownClose = jest.fn();
+      render(
+        <PhoneInput
+          {...pickerProps}
+          defaultValue="+12025551234x56"
+          withExtension
+          onChange={onChange}
+          onCountryChange={onCountryChange}
+          onDropdownClose={onDropdownClose}
+        />
+      );
+
+      expect(media.queries).toEqual(['(min-width: 48em)']);
+      const button = screen.getByRole('button', { name: 'United States' });
+      expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+      await userEvent.click(button);
+      const dialog = screen.getByRole('dialog', { name: 'Select country' });
+      expect(dialog).toHaveAccessibleDescription('United States +1');
+      expect(dialog.closest('[data-full-screen]')).not.toBeNull();
+      expect(dialog).toContainElement(
+        document.getElementById(button.getAttribute('aria-controls')!)
+      );
+      await waitFor(() => expect(screen.getByPlaceholderText('Search countries')).toHaveFocus());
+      await userEvent.keyboard('kingdom{Enter}');
+
+      expect(onCountryChange).toHaveBeenCalledTimes(1);
+      expect(onCountryChange).toHaveBeenCalledWith(expect.objectContaining({ iso2: 'gb' }));
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith('+442025551234x56', expect.anything());
+      expect(onDropdownClose).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.getByLabelText('Phone')).toHaveFocus());
+    });
+
+    it('keeps one filtered list and the highlighted country when resizing in either direction', async () => {
+      const onDropdownOpen = jest.fn();
+      const onDropdownClose = jest.fn();
+      const onChange = jest.fn();
+      media.setMatches(true);
+      render(
+        <PhoneInput
+          {...pickerProps}
+          onDropdownOpen={onDropdownOpen}
+          onDropdownClose={onDropdownClose}
+          onChange={onChange}
+        />
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'United States' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await userEvent.keyboard('united{ArrowDown}');
+      const highlighted = screen.getByRole('option', { name: /United Kingdom/ });
+      expect(highlighted).toHaveAttribute('data-combobox-selected');
+
+      for (const desktop of [false, true]) {
+        act(() => media.setMatches(desktop));
+        expect(screen.queryAllByRole('dialog')).toHaveLength(desktop ? 0 : 1);
+        expect(screen.getAllByRole('listbox', { hidden: true })).toHaveLength(1);
+        expect(await screen.findAllByRole('option')).toHaveLength(2);
+        const search = screen.getByPlaceholderText('Search countries');
+        expect(search).toHaveValue('united');
+        await waitFor(() => expect(search).toHaveFocus());
+        expect(search).toHaveAttribute(
+          'aria-activedescendant',
+          screen.getByRole('option', { name: /United Kingdom/ }).id
+        );
+      }
+
+      expect(onDropdownOpen).toHaveBeenCalledTimes(1);
+      expect(onDropdownClose).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+      await userEvent.keyboard('{Enter}');
+      expect(onChange).toHaveBeenCalledWith('+44', expect.anything());
+      expect(onDropdownClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('supports fixed presentation and numeric breakpoints', () => {
+      const { rerender } = render(
+        <PhoneInput {...pickerProps} dropdownOpened dropdownType="popover" />
+      );
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      act(() => media.setMatches(true));
+      rerender(<PhoneInput {...pickerProps} dropdownOpened dropdownType="drawer" />);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      rerender(
+        <PhoneInput
+          {...pickerProps}
+          dropdownOpened
+          dropdownType={{ base: 'drawer', 600: 'popover' }}
+        />
+      );
+      expect(media.queries).toEqual(['(min-width: 37.5em)']);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      act(() => media.setMatches(false));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('preserves the country, number and extension and restores focus on dismissal', async () => {
+      const onChange = jest.fn();
+      const onCountryChange = jest.fn();
+      const onDropdownClose = jest.fn();
+      render(
+        <PhoneInput
+          {...pickerProps}
+          withExtension
+          defaultValue="+12025551234x56"
+          selectCountryLabel="Land auswählen"
+          searchPlaceholder="Suchen"
+          getCountryLabel={(country) => (country.iso2 === 'de' ? 'Deutschland' : country.name)}
+          renderCountryOption={(country) => <span>{country.iso2}</span>}
+          nothingFoundMessage="Keine Ergebnisse"
+          onChange={onChange}
+          onCountryChange={onCountryChange}
+          onDropdownClose={onDropdownClose}
+        />
+      );
+      const button = screen.getByRole('button', { name: 'United States' });
+      await userEvent.click(button);
+      expect(screen.getByRole('dialog', { name: 'Land auswählen' })).toBeInTheDocument();
+      await userEvent.type(screen.getByPlaceholderText('Suchen'), 'deutsch');
+      expect(screen.getByRole('option')).toHaveTextContent('de');
+      await userEvent.keyboard('zz');
+      expect(screen.getByText('Keine Ergebnisse')).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(button).toHaveFocus());
+      await userEvent.click(button);
+      expect(screen.getByPlaceholderText('Suchen')).toHaveValue('');
+      await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(button).toHaveFocus());
+      expect(onDropdownClose).toHaveBeenCalledTimes(2);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onCountryChange).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Phone')).toHaveValue('+1 (202) 555-1234 x56');
+      expect(button).toHaveAccessibleName('United States');
+    });
+
+    it('returns focus to the country button on Escape after switching to the popover', async () => {
+      render(<PhoneInput {...pickerProps} />);
+      const button = screen.getByRole('button', { name: 'United States' });
+      await userEvent.click(button);
+      act(() => media.setMatches(true));
+      await waitFor(() => expect(screen.getByPlaceholderText('Search countries')).toHaveFocus());
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(button).toHaveFocus();
+    });
+
+    it.each([true, false])(
+      'keeps a parent modal open on Escape with searchable=%s',
+      async (searchable) => {
+        const onClose = jest.fn();
+        render(
+          <Modal opened onClose={onClose} title="Contact">
+            <PhoneInput {...pickerProps} searchable={searchable} />
+          </Modal>
+        );
+        const button = screen.getByRole('button', { name: 'United States' });
+        await userEvent.click(button);
+        const field = searchable
+          ? screen.getByPlaceholderText('Search countries')
+          : screen.getByRole('listbox');
+        await waitFor(() => expect(field).toHaveFocus());
+        await userEvent.keyboard('{Escape}');
+        expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(button).toHaveFocus();
+      }
+    );
+
+    it('keeps a parent popover open while touching a portaled drawer option', async () => {
+      const onDismiss = jest.fn();
+      render(
+        <Popover
+          defaultOpened
+          hideDetached={false}
+          onDismiss={onDismiss}
+          transitionProps={{ duration: 0 }}
+        >
+          <Popover.Target>
+            <button type="button">Contact</button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="parent">
+            <PhoneInput {...pickerProps} />
+          </Popover.Dropdown>
+        </Popover>,
+        undefined,
+        { env: 'default' }
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'United States' }));
+      const option = screen.getByRole('option', { name: /Germany/ });
+      expect(screen.getByTestId('parent')).not.toContainElement(option);
+      const touches = [{ clientX: 25, clientY: 120 }];
+      fireEvent.touchStart(option, { touches, changedTouches: touches });
+      await userEvent.click(option);
+      expect(onDismiss).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Germany' })).toBeInTheDocument();
+    });
+
+    it('ignores clicks on options while the drawer is exiting', async () => {
+      const onCountryChange = jest.fn();
+      render(
+        <PhoneInput
+          {...pickerProps}
+          drawerProps={{ transitionProps: { duration: 0, exitDuration: 250 } }}
+          onCountryChange={onCountryChange}
+        />,
+        undefined,
+        { env: 'default' }
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'United States' }));
+      fireEvent.click(screen.getByRole('option', { name: /United Kingdom/ }));
+      fireEvent.click(screen.getByRole('option', { name: /Germany/ }));
+      expect(onCountryChange).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('button', { name: 'United Kingdom' })).toBeInTheDocument();
+    });
+
+    it('respects drawer Escape settings while the search input has focus', async () => {
+      const onClose = jest.fn();
+      const drawerProps = { ...pickerProps.drawerProps, closeOnEscape: false, onClose };
+      render(<PhoneInput {...pickerProps} drawerProps={drawerProps} />);
+      await userEvent.click(screen.getByRole('button', { name: 'United States' }));
+      await waitFor(() => expect(screen.getByPlaceholderText('Search countries')).toHaveFocus());
+      await userEvent.keyboard('{Escape}');
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    describe.each(['popover', 'drawer'] as const)('%s country updates', (dropdownType) => {
+      it.each([
+        { searchable: false, virtual: false },
+        { searchable: false, virtual: true },
+        { searchable: true, virtual: false },
+        { searchable: true, virtual: true },
+      ])(
+        'tracks moved and removed countries (searchable=$searchable, virtual=$virtual)',
+        async ({ searchable, virtual }) => {
+          const onCountryChange = jest.fn();
+          const props: PhoneInputProps = {
+            ...pickerProps,
+            dropdownType,
+            searchable,
+            onlyCountries: ['us', 'ca', 'gb', 'de'],
+            preferredCountries: ['de'],
+            defaultValue: '+12025550123x07',
+            withExtension: true,
+            onCountryChange,
+            virtualizer: virtual
+              ? ({ selectedRowIndex, renderRow }) => renderRow(Math.max(0, selectedRowIndex))
+              : undefined,
+          };
+          const { rerender } = render(<PhoneInput {...props} />);
+          const input = screen.getByLabelText('Phone');
+          await userEvent.click(screen.getByRole('button', { name: 'United States' }));
+          const owner = searchable
+            ? screen.getByPlaceholderText('Search countries')
+            : dropdownType === 'drawer'
+              ? screen.getByRole('listbox')
+              : input;
+          await waitFor(() => expect(owner).toHaveFocus());
+          await userEvent.keyboard('{ArrowUp}');
+          const getUnitedKingdom = () =>
+            screen.getByRole('option', { name: /United Kingdom/, selected: false });
+          expect(owner).toHaveAttribute('aria-activedescendant', getUnitedKingdom().id);
+
+          rerender(<PhoneInput {...props} excludeCountries={['de']} />);
+          const moved = getUnitedKingdom();
+          expect(owner).toHaveFocus();
+          expect(owner).toHaveAttribute('aria-activedescendant', moved.id);
+          const options = screen.getAllByRole('option');
+          const position = virtual
+            ? Number(moved.getAttribute('aria-posinset'))
+            : options.indexOf(moved) + 1;
+          const size = virtual ? Number(moved.getAttribute('aria-setsize')) : options.length;
+          expect(position).toBe(3);
+          expect(size).toBe(3);
+          expect(input.getAttribute('aria-activedescendant')).toBe(
+            owner === input ? moved.id : null
+          );
+
+          rerender(<PhoneInput {...props} excludeCountries={['de', 'gb']} />);
+          await waitFor(() => expect(owner).not.toHaveAttribute('aria-activedescendant'));
+          expect(owner).toHaveFocus();
+          expect(screen.getByRole('option', { selected: true })).toHaveAccessibleName(
+            /United States/
+          );
+          expect(onCountryChange).not.toHaveBeenCalled();
+
+          await userEvent.keyboard('{ArrowUp}');
+          const canada = screen.getByRole('option', { name: /Canada/, selected: false });
+          expect(owner).toHaveAttribute('aria-activedescendant', canada.id);
+          await userEvent.keyboard('{Enter}');
+          await waitFor(() => expect(input).toHaveFocus());
+          expect(input).toHaveValue('+1 (202) 555-0123 x07');
+          expect(screen.getByRole('button', { name: 'Canada' })).toHaveAttribute(
+            'aria-expanded',
+            'false'
+          );
+        }
+      );
+    });
+
+    it('keeps keyboard navigation available from the phone in a searchable popover', async () => {
+      render(<PhoneInput {...pickerProps} dropdownType="popover" />);
+      const input = screen.getByLabelText('Phone');
+      await userEvent.click(screen.getByRole('button', { name: 'United States' }));
+      const search = screen.getByPlaceholderText('Search countries');
+      await waitFor(() => expect(search).toHaveFocus());
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}');
+      const first = screen.getByRole('option', { name: /United States/ });
+      expect(input).toHaveAttribute('aria-activedescendant', first.id);
+
+      await userEvent.click(search);
+      await userEvent.keyboard('{ArrowDown}');
+      const second = screen.getByRole('option', { name: /United Kingdom/ });
+      expect(search).toHaveAttribute('aria-activedescendant', second.id);
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+    });
+
+    it.each(['No countries', undefined])(
+      'keeps keyboard navigation when an initially empty drawer fills (message: %s)',
+      async (nothingFoundMessage) => {
+        const props: PhoneInputProps = {
+          ...pickerProps,
+          dropdownType: 'drawer',
+          searchable: false,
+          nothingFoundMessage,
+        };
+        const { rerender } = render(
+          <PhoneInput {...props} excludeCountries={props.onlyCountries} />
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Select country' }));
+        await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+        rerender(<PhoneInput {...props} />);
+        const list = screen.getByRole('listbox');
+        expect(list).toHaveFocus();
+        await userEvent.keyboard('{ArrowDown}');
+        expect(list).toHaveAttribute('aria-activedescendant', screen.getAllByRole('option')[0].id);
+      }
+    );
+
+    it('keeps focus in a non-searchable drawer when all countries disappear and return', async () => {
+      const field = (empty: boolean) => (
+        <PhoneInput
+          {...pickerProps}
+          dropdownType="drawer"
+          searchable={false}
+          nothingFoundMessage="No countries"
+          excludeCountries={empty ? pickerProps.onlyCountries : undefined}
+        />
+      );
+      const { rerender } = render(field(false));
+      await userEvent.click(screen.getByRole('button', { name: 'United States' }));
+      const dialog = screen.getByRole('dialog');
+      await waitFor(() => expect(screen.getByRole('listbox')).toHaveFocus());
+      await userEvent.keyboard('{ArrowDown}');
+      expect(screen.getByRole('listbox')).toHaveAttribute('aria-activedescendant');
+
+      rerender(field(true));
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('No countries');
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+      rerender(field(false));
+      const list = screen.getByRole('listbox');
+      expect(list).toHaveFocus();
+      expect(list).not.toHaveAttribute('aria-activedescendant');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(list).toHaveAttribute('aria-activedescendant', screen.getAllByRole('option')[0].id);
+
+      await userEvent.tab({ shift: true });
+      const close = screen.getByRole('button', { name: 'Close' });
+      expect(close).toHaveFocus();
+      rerender(field(true));
+      rerender(field(false));
+      expect(close).toHaveFocus();
+    });
+
+    it('navigates a virtualized list without search in the drawer', async () => {
+      render(
+        <PhoneInput
+          {...pickerProps}
+          searchable={false}
+          preferredCountries={['de']}
+          virtualizer={({ renderRow }) => renderRow(0)}
+        />
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'United States' }));
+      expect(screen.queryByPlaceholderText('Search countries')).not.toBeInTheDocument();
+      const list = screen.getByRole('listbox');
+      await waitFor(() => expect(list).toHaveFocus());
+      await userEvent.keyboard('{ArrowDown}');
+      expect(list).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+      expect(screen.getByRole('button', { name: 'United Kingdom' })).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('keeps the empty drawer keyboard accessible without a custom message', async () => {
+      const props = { ...pickerProps, searchable: false, nothingFoundMessage: undefined };
+      const { rerender } = render(<PhoneInput {...props} />);
+      const trigger = screen.getByRole('button', { name: 'United States' });
+      await userEvent.click(trigger);
+      await waitFor(() => expect(screen.getByRole('listbox')).toHaveFocus());
+      rerender(<PhoneInput {...props} excludeCountries={props.onlyCountries} />);
+      expect(screen.getByRole('status', { name: 'Select country' })).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitFor(() => expect(trigger).toHaveFocus());
+    });
+
+    it('waits for the controlled opened state to change', async () => {
+      const onDropdownOpen = jest.fn();
+      const onDropdownClose = jest.fn();
+      const props = { ...pickerProps, onDropdownOpen, onDropdownClose };
+      const { rerender } = render(<PhoneInput {...props} dropdownOpened={false} />);
+      await userEvent.click(screen.getByRole('button', { name: 'United States' }));
+      expect(onDropdownOpen).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      rerender(<PhoneInput {...props} dropdownOpened />);
+      await userEvent.type(screen.getByPlaceholderText('Search countries'), 'ger');
+      await userEvent.keyboard('{Escape}');
+      expect(onDropdownClose).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      rerender(<PhoneInput {...props} dropdownOpened={false} />);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(onDropdownClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits for a controlled close before moving focus after selection', async () => {
+      const { rerender } = render(<PhoneInput {...pickerProps} dropdownOpened />);
+      const search = screen.getByPlaceholderText('Search countries');
+      await waitFor(() => expect(search).toHaveFocus());
+      await userEvent.click(screen.getByRole('option', { name: /Germany/ }));
+      await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+      expect(search).toHaveFocus();
+      rerender(<PhoneInput {...pickerProps} dropdownOpened={false} />);
+      await waitFor(() => expect(screen.getByLabelText('Phone')).toHaveFocus());
+    });
+
+    it.each(['disabled', 'readOnly'])('does not open a drawer when %s', (prop) => {
+      render(<PhoneInput {...pickerProps} dropdownOpened {...{ [prop]: true }} />);
+      expect(screen.getByRole('button', { name: 'United States' })).toBeDisabled();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
+    it('closes the picker when disabled and keeps it closed when enabled again', async () => {
+      const { rerender } = render(<PhoneInput {...pickerProps} />);
+      await userEvent.click(screen.getByRole('button', { name: 'United States' }));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      rerender(<PhoneInput {...pickerProps} disabled />);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      rerender(<PhoneInput {...pickerProps} />);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
   it('clears a formatted dial code with consecutive Backspace presses', async () => {
     const onChange = jest.fn();
     render(<PhoneInput defaultCountry="by" defaultValue="+3755" onChange={onChange} />);
@@ -374,14 +922,12 @@ describe('@mantine/core/PhoneInput', () => {
     );
 
     rerender(
-      <>
-        <PhoneInput
-          value="+77011234567"
-          onChange={jest.fn()}
-          resolveCountry={() => 'kz'}
-          onCountryChange={onCountryChange}
-        />
-      </>
+      <PhoneInput
+        value="+77011234567"
+        onChange={jest.fn()}
+        resolveCountry={() => 'kz'}
+        onCountryChange={onCountryChange}
+      />
     );
 
     expect(screen.getByRole('button', { name: /Kazakhstan/ })).toBeInTheDocument();
@@ -401,14 +947,12 @@ describe('@mantine/core/PhoneInput', () => {
     expect(screen.getByRole('button', { name: /Kazakhstan/ })).toBeInTheDocument();
 
     rerender(
-      <>
-        <PhoneInput
-          value="+79991234567"
-          onChange={jest.fn()}
-          resolveCountry={() => undefined}
-          onCountryChange={onCountryChange}
-        />
-      </>
+      <PhoneInput
+        value="+79991234567"
+        onChange={jest.fn()}
+        resolveCountry={() => undefined}
+        onCountryChange={onCountryChange}
+      />
     );
 
     expect(screen.getByRole('button', { name: /Russia/ })).toBeInTheDocument();
@@ -423,26 +967,22 @@ describe('@mantine/core/PhoneInput', () => {
     expect(screen.getByRole('button', { name: /Kazakhstan/ })).toBeInTheDocument();
 
     rerender(
-      <>
-        <PhoneInput
-          value="+79991234567"
-          onChange={jest.fn()}
-          resolveCountry={() => 'kz'}
-          onCountryChange={onCountryChange}
-        />
-      </>
+      <PhoneInput
+        value="+79991234567"
+        onChange={jest.fn()}
+        resolveCountry={() => 'kz'}
+        onCountryChange={onCountryChange}
+      />
     );
     expect(screen.getByRole('button', { name: /Kazakhstan/ })).toBeInTheDocument();
 
     rerender(
-      <>
-        <PhoneInput
-          value="+79991234567"
-          onChange={jest.fn()}
-          resolveCountry={() => undefined}
-          onCountryChange={onCountryChange}
-        />
-      </>
+      <PhoneInput
+        value="+79991234567"
+        onChange={jest.fn()}
+        resolveCountry={() => undefined}
+        onCountryChange={onCountryChange}
+      />
     );
 
     expect(screen.getByRole('button', { name: /Russia/ })).toBeInTheDocument();
@@ -470,11 +1010,7 @@ describe('@mantine/core/PhoneInput', () => {
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '+77011234567' } });
     expect(screen.getByRole('button', { name: /Russia/ })).toBeInTheDocument();
 
-    rerender(
-      <>
-        <Controlled resolveCountry={resolveKazakhstan} />
-      </>
-    );
+    rerender(<Controlled resolveCountry={resolveKazakhstan} />);
 
     expect(screen.getByRole('button', { name: /Kazakhstan/ })).toBeInTheDocument();
     expect(onCountryChange).toHaveBeenCalledWith(expect.objectContaining({ iso2: 'kz' }));
@@ -996,7 +1532,7 @@ describe('@mantine/core/PhoneInput', () => {
     { searchable: false, withinPortal: true },
     { searchable: false, withinPortal: false },
   ])(
-    'toggles the country dropdown once per click (searchable=$searchable, withinPortal=$withinPortal)',
+    'toggles the country dropdown once per mouse press (searchable=$searchable, withinPortal=$withinPortal)',
     async ({ searchable, withinPortal }) => {
       const user = userEvent.setup();
       const onDropdownOpen = jest.fn();
@@ -1012,13 +1548,14 @@ describe('@mantine/core/PhoneInput', () => {
       );
       const button = screen.getByRole('button', { name: /United States/ });
 
-      await user.click(button);
+      await user.pointer({ target: button, keys: '[MouseLeft>]' });
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      await user.pointer('[/MouseLeft]');
       expect(button).toHaveAttribute('aria-expanded', 'true');
       expect(onDropdownOpen).toHaveBeenCalledTimes(1);
 
       await user.pointer({ target: button, keys: '[MouseLeft>]' });
-      expect(button).toHaveAttribute('aria-expanded', 'true');
-      expect(onDropdownClose).not.toHaveBeenCalled();
+      expect(button).toHaveAttribute('aria-expanded', 'false');
 
       await user.pointer({ target: button, keys: '[/MouseLeft]' });
       expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -1093,7 +1630,7 @@ describe('@mantine/core/PhoneInput', () => {
     expect(screen.queryByRole('option', { name: /Germany/ })).toBe(null);
   });
 
-  it('shows preferred countries at the top with separator', async () => {
+  it('excludes the preferred-country separator from option positions and counts', async () => {
     render(
       <PhoneInput
         {...testProps}
@@ -1106,6 +1643,12 @@ describe('@mantine/core/PhoneInput', () => {
     const options = screen.getAllByRole('option');
     expect(options[0]).toHaveAttribute('value', 'gb');
     expect(options[1]).toHaveAttribute('value', 'de');
+    expect(options[1].nextElementSibling).toHaveAttribute('aria-hidden', 'true');
+    expect(options).toHaveLength(4);
+    options.forEach((option, index) => {
+      expect(option).toHaveAttribute('aria-posinset', String(index + 1));
+      expect(option).toHaveAttribute('aria-setsize', '4');
+    });
   });
 
   it('supports search in country dropdown', async () => {
@@ -1316,14 +1859,12 @@ describe('@mantine/core/PhoneInput', () => {
     expect(screen.getByRole('button', { name: /United States/ })).toBeInTheDocument();
 
     rerender(
-      <>
-        <PhoneInput
-          {...testProps}
-          value="+442071234567"
-          onlyCountries={['us', 'gb']}
-          onChange={jest.fn()}
-        />
-      </>
+      <PhoneInput
+        {...testProps}
+        value="+442071234567"
+        onlyCountries={['us', 'gb']}
+        onChange={jest.fn()}
+      />
     );
     expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
   });
@@ -1341,14 +1882,12 @@ describe('@mantine/core/PhoneInput', () => {
     expect(onCountryChange).not.toHaveBeenCalled();
 
     rerender(
-      <>
-        <PhoneInput
-          {...testProps}
-          value="+442071234567"
-          onChange={jest.fn()}
-          onCountryChange={onCountryChange}
-        />
-      </>
+      <PhoneInput
+        {...testProps}
+        value="+442071234567"
+        onChange={jest.fn()}
+        onCountryChange={onCountryChange}
+      />
     );
     expect(onCountryChange).toHaveBeenCalledTimes(1);
     expect(onCountryChange).toHaveBeenCalledWith(expect.objectContaining({ iso2: 'gb' }));
@@ -1367,14 +1906,12 @@ describe('@mantine/core/PhoneInput', () => {
     expect(screen.getByRole('button', { name: /Canada/ })).toBeInTheDocument();
 
     rerender(
-      <>
-        <PhoneInput
-          {...testProps}
-          value="+15551234567"
-          onChange={jest.fn()}
-          onCountryChange={onCountryChange}
-        />
-      </>
+      <PhoneInput
+        {...testProps}
+        value="+15551234567"
+        onChange={jest.fn()}
+        onCountryChange={onCountryChange}
+      />
     );
     expect(screen.getByRole('button', { name: /Canada/ })).toBeInTheDocument();
     expect(onCountryChange).not.toHaveBeenCalled();
@@ -1781,6 +2318,22 @@ describe('@mantine/core/PhoneInput', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  it('skips the preferred-country divider and selects an unmounted country', async () => {
+    render(
+      <PhoneInput
+        {...testProps}
+        searchable={false}
+        onlyCountries={['us', 'gb']}
+        preferredCountries={['us']}
+        virtualizer={({ renderRow }) => renderRow(0)}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: /United States/ }));
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
+  });
+
   it('does not open the country list on ArrowDown or ArrowUp in the phone input', async () => {
     const onDropdownOpen = jest.fn();
     render(<PhoneInput {...testProps} onDropdownOpen={onDropdownOpen} />);
@@ -1837,11 +2390,7 @@ describe('@mantine/core/PhoneInput', () => {
     );
     expect(screen.getByRole('button', { name: /United States/ })).toBeInTheDocument();
 
-    rerender(
-      <>
-        <PhoneInput {...testProps} value="+442071234567" onChange={jest.fn()} />
-      </>
-    );
+    rerender(<PhoneInput {...testProps} value="+442071234567" onChange={jest.fn()} />);
     expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
   });
 
@@ -1900,10 +2449,7 @@ describe('@mantine/core/PhoneInput', () => {
     const input = screen.getByRole('textbox');
     await userEvent.type(input, '20255512349999');
 
-    const lastCall = onChange.mock.calls[onChange.mock.calls.length - 1];
-    const rawValue: string = lastCall[0];
-    const digits = rawValue.replace(/\D/g, '');
-    expect(digits.length).toBeLessThanOrEqual(11);
+    expect(onChange).toHaveBeenLastCalledWith('+12025551234', expect.anything());
   });
 
   it('renders listbox immediately when dropdownOpened is set', () => {
@@ -1953,5 +2499,149 @@ describe('@mantine/core/PhoneInput', () => {
 
     rerender(<PhoneInput {...testProps} withChevron />);
     expect(container.querySelector('[data-combobox-chevron]')).not.toBe(null);
+  });
+
+  it('renders placeholder icon with accessible name when no country is selected', () => {
+    render(<PhoneInput label="Phone" />);
+    const button = screen.getByRole('button', { name: 'Select country' });
+    expect(button.querySelector('[data-phone-input-globe]')).not.toBe(null);
+  });
+
+  it('replaces placeholder icon with country code once a country is selected', async () => {
+    render(<PhoneInput label="Phone" onlyCountries={['us', 'gb']} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Select country' }));
+    await userEvent.click(screen.getByRole('option', { name: /United Kingdom/ }));
+
+    const button = screen.getByRole('button', { name: 'United Kingdom' });
+    expect(button.querySelector('[data-phone-input-globe]')).toBe(null);
+    expect(button).toHaveTextContent('GB');
+  });
+
+  it('passes null to renderFlag instead of the placeholder icon when no country is selected', () => {
+    const renderFlag = jest.fn(() => <span data-testid="custom-flag" />);
+    render(<PhoneInput label="Phone" renderFlag={renderFlag} />);
+    const button = screen.getByRole('button', { name: 'Select country' });
+    expect(renderFlag).toHaveBeenCalledWith(null);
+    expect(button.querySelector('[data-testid="custom-flag"]')).not.toBe(null);
+    expect(button.querySelector('[data-phone-input-globe]')).toBe(null);
+  });
+
+  describe('country detection follows the resolved value', () => {
+    it.each<FormMode>(['uncontrolled', 'controlled'])(
+      'restores country and formatting after form.reset() in %s form mode',
+      (mode) => {
+        let form!: UseFormReturnType<{ phone: string }>;
+        const onCountryChange = jest.fn();
+
+        function Wrapper() {
+          form = useForm({ mode, initialValues: { phone: '+12025550123' } });
+          return (
+            <PhoneInput
+              {...testProps}
+              defaultCountry="us"
+              withCountryAutoDetect
+              onCountryChange={onCountryChange}
+              {...form.getInputProps('phone')}
+            />
+          );
+        }
+
+        render(<Wrapper />);
+        const input = screen.getByRole('textbox') as HTMLInputElement;
+        const initialDisplay = input.value;
+        expect(screen.getByRole('button', { name: /United States/ })).toBeInTheDocument();
+
+        fireEvent.change(input, { target: { value: '' } });
+        fireEvent.change(input, { target: { value: '+442071234567' } });
+        expect(form.getValues().phone).toBe('+442071234567');
+        expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
+        expect(onCountryChange).toHaveBeenCalledTimes(1);
+
+        act(() => form.reset());
+        expect(screen.getByRole('button', { name: /United States/ })).toBeInTheDocument();
+        expect(input.value).toBe(initialDisplay);
+        expect(onCountryChange).toHaveBeenCalledTimes(2);
+      }
+    );
+
+    it('detects country from the form value when remounted after a user change', () => {
+      let form!: UseFormReturnType<{ phone: string }>;
+
+      function Wrapper({ mounted }: { mounted: boolean }) {
+        form = useForm({ initialValues: { phone: '+12025550123' } });
+        return mounted ? (
+          <PhoneInput {...testProps} withCountryAutoDetect {...form.getInputProps('phone')} />
+        ) : null;
+      }
+
+      const { rerender } = render(<Wrapper mounted />);
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: '+442071234567' } });
+      rerender(<Wrapper mounted={false} />);
+      rerender(<Wrapper mounted />);
+      expect(form.getValues().phone).toBe('+442071234567');
+      expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
+
+      act(() => form.reset());
+      expect(screen.getByRole('button', { name: /United States/ })).toBeInTheDocument();
+    });
+
+    it('keeps detection unchanged for non-form controlled and uncontrolled callers', () => {
+      function Controlled() {
+        const [value, setValue] = useState('+12025550123');
+        return (
+          <>
+            <PhoneInput {...testProps} withCountryAutoDetect value={value} onChange={setValue} />
+            <button type="button" onClick={() => setValue('+12025550123')}>
+              reset
+            </button>
+          </>
+        );
+      }
+
+      const { unmount } = render(<Controlled />);
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: '+442071234567' } });
+      expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'reset' }));
+      expect(screen.getByRole('button', { name: /United States/ })).toBeInTheDocument();
+      unmount();
+
+      const onCountryChange = jest.fn();
+      render(
+        <PhoneInput
+          {...testProps}
+          defaultValue="+12025550123"
+          withCountryAutoDetect
+          onCountryChange={onCountryChange}
+        />
+      );
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: '+442071234567' } });
+      expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
+      expect(onCountryChange).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('preserves an empty controlled value when defaultCountry is set', () => {
+    render(<PhoneInput {...testProps} value="" onChange={() => {}} defaultCountry="us" />);
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
+
+  it('builds the value with the selected dial code when typing into an empty controlled input', async () => {
+    const spy = jest.fn();
+    render(<PhoneInput {...testProps} value="" onChange={spy} defaultCountry="us" />);
+    await userEvent.type(screen.getByRole('textbox'), '2');
+    expect(spy).toHaveBeenCalledWith('+12', expect.objectContaining({ formattedValue: '+1 (2' }));
+  });
+
+  it('does not display dial code for empty controlled value when international is false', () => {
+    render(
+      <PhoneInput
+        {...testProps}
+        value=""
+        onChange={() => {}}
+        defaultCountry="us"
+        international={false}
+      />
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('');
   });
 });

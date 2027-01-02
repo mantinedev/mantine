@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Button, FileButton, Group, Text } from '@mantine/core';
+import { Button, FileButton, Group, List, Text } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
 import { useState } from 'react';
-import { FileButton, Button, Group, Text } from '@mantine/core';
+import { Button, FileButton, Group, List, Text } from '@mantine/core';
 
 function Demo() {
   const [files, setFiles] = useState<File[]>([]);
@@ -17,16 +17,17 @@ function Demo() {
       </Group>
 
       {files.length > 0 && (
-        <Text size="sm" mt="sm">
-          Picked files:
-        </Text>
+        <>
+          <Text size="sm" mt="sm">
+            Picked files:
+          </Text>
+          <List size="sm">
+            {files.map((file, index) => (
+              <List.Item key={index}>{file.name}</List.Item>
+            ))}
+          </List>
+        </>
       )}
-
-      <ul>
-        {files.map((file, index) => (
-          <li key={index}>{file.name}</li>
-        ))}
-      </ul>
     </>
   );
 }
@@ -43,16 +44,17 @@ function Demo() {
       </Group>
 
       {files.length > 0 && (
-        <Text size="sm" mt="sm">
-          Picked files:
-        </Text>
+        <>
+          <Text size="sm" mt="sm">
+            Picked files:
+          </Text>
+          <List size="sm">
+            {files.map((file, index) => (
+              <List.Item key={index}>{file.name}</List.Item>
+            ))}
+          </List>
+        </>
       )}
-
-      <ul>
-        {files.map((file, index) => (
-          <li key={index}>{file.name}</li>
-        ))}
-      </ul>
     </>
   );
 }

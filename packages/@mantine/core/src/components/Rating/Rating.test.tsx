@@ -1,4 +1,5 @@
-import { fireEvent } from '@testing-library/react';
+import { createRef } from 'react';
+import { act, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { render, screen, tests } from '@mantine-tests/core';
 import { Rating, RatingProps, RatingStylesNames } from './Rating';
@@ -28,6 +29,11 @@ function touchList(...points: [number, number][]) {
 }
 
 describe('@mantine/core/Rating', () => {
+  tests.axe([
+    <Rating key="1" aria-label="Product rating" defaultValue={3} />,
+    <Rating key="2" readOnly value={3.5} fractions={2} />,
+  ]);
+
   tests.itSupportsSystemProps<RatingProps, RatingStylesNames>({
     component: Rating,
     props: defaultProps,
@@ -45,7 +51,80 @@ describe('@mantine/core/Rating', () => {
 
     await userEvent.click(thirdInput!.nextElementSibling as HTMLElement); // Click the label
 
+    expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(0);
+  });
+
+  it('supports direct activation of the checked and unchecked fractional radios', () => {
+    const spy = jest.fn();
+    render(
+      <form aria-label="Review">
+        <Rating name="score" fractions={2} defaultValue={1.5} allowClear onChange={spy} />
+      </form>
+    );
+
+    const form = screen.getByRole('form') as HTMLFormElement;
+    const initial = screen.getByRole('radio', { name: '1.5' });
+    const next = screen.getByRole('radio', { name: '1' });
+    initial.focus();
+    fireEvent.click(initial, { detail: 1 });
+    expect(initial).toHaveFocus();
+    expect(new FormData(form).get('score')).toBe('0');
+
+    act(() => next.focus());
+    fireEvent.click(next, { detail: 1 });
+    expect(next).toBeChecked();
+    expect(new FormData(form).get('score')).toBe('1');
+    expect(spy.mock.calls).toEqual([[0], [1]]);
+
+    fireEvent.click(next, { detail: 1 });
+    expect(new FormData(form).get('score')).toBe('0');
+    expect(next).not.toHaveAttribute('data-active');
+    expect(screen.getByRole('radio', { name: '0' })).toHaveAttribute('data-active');
+  });
+
+  it('requests a change only once when the controlled parent keeps its value', () => {
+    const spy = jest.fn();
+    render(<Rating allowClear value={2} onChange={spy} />);
+    const next = screen.getByRole('radio', { name: '3' });
+    fireEvent.click(next);
+    expect(spy.mock.calls).toEqual([[3]]);
+    expect(screen.getByRole('radio', { name: '2' })).toBeChecked();
+    expect(next).not.toBeChecked();
+  });
+
+  it('previews an arrow move and commits on Space only once', async () => {
+    const spy = jest.fn();
+    render(<Rating allowClear defaultValue={2} onChange={spy} />);
+    const initial = screen.getByRole('radio', { name: '2' });
+    const next = screen.getByRole('radio', { name: '1' });
+    initial.focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(next).toHaveFocus();
+    expect(initial).toBeChecked();
+    expect(next).toHaveAttribute('data-active');
+    expect(spy).not.toHaveBeenCalled();
+    await userEvent.keyboard(' ');
+    expect(next).toBeChecked();
+    expect(spy.mock.calls).toEqual([[1]]);
+  });
+
+  it('forwards a click on a custom symbol to its radio exactly once', () => {
+    const onChange = jest.fn();
+    const onClick = jest.fn();
+    render(
+      <Rating
+        allowClear
+        defaultValue={2}
+        onChange={onChange}
+        attributes={{ input: { onClick } }}
+        fullSymbol={(value) => <span>Full {value}</span>}
+      />
+    );
+    fireEvent.click(screen.getByText('Full 2'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls).toEqual([[0]]);
+    expect(screen.getByRole('radio', { name: '0' })).toBeChecked();
   });
 
   it('does not clear rating when clicking the same value with allowClear=false', async () => {
@@ -207,13 +286,95 @@ describe('@mantine/core/Rating', () => {
     expect(spy).toHaveBeenCalledWith(2);
   });
 
-  it('throws error for negative fractions', () => {
-    expect(() => render(<Rating fractions={-2} />)).toThrow();
+  it('throws error for fractions less than 1', () => {
+    expect(() => render(<Rating fractions={-2} />)).toThrow(/fractions/);
+    expect(() => render(<Rating fractions={0} />)).toThrow(/fractions/);
   });
 
-  it('handles zero count prop', () => {
-    render(<Rating count={0} />);
-    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  it('keeps an unnamed empty rating neutral without inventing a score', () => {
+    const getSymbolLabel = jest.fn();
+    render(<Rating count={0} name="rating" getSymbolLabel={getSymbolLabel} data-testid="rating" />);
+    const root = screen.getByTestId('rating');
+
+    expect(root).not.toHaveAttribute('role');
+    expect(root).not.toHaveAttribute('aria-label');
+    expect(root).toBeEmptyDOMElement();
+    expect(getSymbolLabel).not.toHaveBeenCalled();
+  });
+
+  it('exposes a named empty rating as a static image and skips it when tabbing', async () => {
+    render(
+      <>
+        <button type="button">Before</button>
+        <Rating count={0} aria-label="No reviews" />
+        <button type="button">After</button>
+      </>
+    );
+
+    expect(screen.getByRole('img', { name: 'No reviews' })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+
+    screen.getByRole('button', { name: 'Before' }).focus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
+  });
+
+  it('keeps the external label and disabled styles when no items render', () => {
+    render(
+      <>
+        <span id="reviews">No reviews</span>
+        <Rating count={0.5} disabled aria-labelledby="reviews" />
+      </>
+    );
+
+    const root = screen.getByRole('img', { name: 'No reviews' });
+    expect(root).toHaveAttribute('data-disabled');
+    expect(root).not.toHaveAttribute('aria-disabled');
+    expect(root).not.toHaveAttribute('aria-label');
+  });
+
+  it('respects root attributes and direct overrides on an empty rating', () => {
+    const attributes = { root: { 'aria-label': 'No reviews', 'data-source': 'reviews' } };
+    const { rerender } = render(<Rating count={0} attributes={attributes} />);
+    const root = screen.getByRole('img', { name: 'No reviews' });
+    expect(root).toHaveAttribute('data-source', 'reviews');
+
+    const withRole = { root: { ...attributes.root, role: 'note' } };
+    rerender(<Rating count={0} attributes={withRole} />);
+    expect(screen.getByRole('note', { name: 'No reviews' })).toBe(root);
+
+    rerender(<Rating count={0} attributes={withRole} role="status" aria-label="Loading" />);
+    expect(screen.getByRole('status', { name: 'Loading' })).toBe(root);
+  });
+
+  it('restores the radio group and selection on the same root when items return', async () => {
+    const ref = createRef<HTMLDivElement>();
+    const props = { ref, defaultValue: 1, 'aria-label': 'Product rating' };
+    const { rerender } = render(<Rating {...props} count={2} />);
+    const root = screen.getByRole('radiogroup', { name: 'Product rating' });
+
+    rerender(<Rating {...props} count={0} />);
+    expect(screen.getByRole('img', { name: 'Product rating' })).toBe(root);
+    expect(ref.current).toBe(root);
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+
+    rerender(<Rating {...props} count={2} />);
+    expect(screen.getByRole('radiogroup', { name: 'Product rating' })).toBe(root);
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    expect(screen.getByRole('radio', { name: '1' })).toBeChecked();
+
+    const second = screen.getByRole('radio', { name: '2' });
+    second.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(second).toBeChecked();
+  });
+
+  it('keeps the readOnly score label even with zero items', () => {
+    render(<Rating count={0} readOnly value={2} getSymbolLabel={(value) => `${value} stars`} />);
+    expect(screen.getByRole('img', { name: '2 stars' })).toBeInTheDocument();
   });
 
   it('handles decimal precision with fractions', () => {
@@ -285,14 +446,6 @@ describe('@mantine/core/Rating', () => {
     expect(result).toBe('4');
   });
 
-  it('does not change value when readOnly and clicked', async () => {
-    const spy = jest.fn();
-    render(<Rating readOnly value={3} onChange={spy} />);
-
-    const labels = screen.queryAllByRole('radio', { hidden: true });
-    expect(labels).toHaveLength(0);
-  });
-
   it('does not render inputs when readOnly', () => {
     render(<Rating readOnly value={3} />);
     const inputs = screen.queryAllByRole('radio');
@@ -306,9 +459,17 @@ describe('@mantine/core/Rating', () => {
 
   it('renders custom fullSymbol as ReactNode', () => {
     const { container } = render(
-      <Rating fullSymbol={<span data-testid="full">F</span>} value={3} />
+      <Rating
+        fullSymbol={<span data-testid="full">F</span>}
+        emptySymbol={<span data-testid="empty">E</span>}
+        value={3}
+      />
     );
-    expect(container.querySelectorAll('[data-testid="full"]').length).toBeGreaterThanOrEqual(3);
+    const groups = container.querySelectorAll('.mantine-Rating-symbolGroup');
+    expect(groups[2].querySelector('[data-testid="full"]')).toBeInTheDocument();
+    expect(groups[2].querySelector('[data-testid="empty"]')).not.toBeInTheDocument();
+    expect(groups[3].querySelector('[data-testid="empty"]')).toBeInTheDocument();
+    expect(groups[3].querySelector('[data-testid="full"]')).not.toBeInTheDocument();
   });
 
   it('calls symbol function with correct value', () => {
@@ -317,18 +478,32 @@ describe('@mantine/core/Rating', () => {
 
     render(<Rating emptySymbol={emptySymbolFn} fullSymbol={fullSymbolFn} value={2} />);
 
-    expect(emptySymbolFn).toHaveBeenCalled();
-    expect(fullSymbolFn).toHaveBeenCalled();
+    [1, 2, 3, 4, 5].forEach((value) => {
+      expect(fullSymbolFn).toHaveBeenCalledWith(value);
+      expect(emptySymbolFn).toHaveBeenCalledWith(value);
+    });
+
+    expect(screen.getByText('Full-1')).toBeInTheDocument();
+    expect(screen.getByText('Full-2')).toBeInTheDocument();
+    expect(screen.getByText('Empty-3')).toBeInTheDocument();
+    expect(screen.getByText('Empty-4')).toBeInTheDocument();
+    expect(screen.getByText('Empty-5')).toBeInTheDocument();
   });
 
-  it('calls onHover with correct value on mouse enter', async () => {
+  it('calls onHover with hovered value on mouse move', () => {
     const spy = jest.fn();
     const { container } = render(<Rating onHover={spy} />);
 
-    const root = container.querySelector('[class*="root"]')!;
-    await userEvent.hover(root);
+    const root = container.querySelector<HTMLElement>('[class*="root"]')!;
+    jest
+      .spyOn(root, 'getBoundingClientRect')
+      .mockReturnValue({ left: 0, right: 100, width: 100 } as DOMRect);
 
-    expect(spy).toHaveBeenCalled();
+    fireEvent.mouseMove(root, { clientX: 50 });
+    expect(spy).toHaveBeenLastCalledWith(3);
+
+    fireEvent.mouseMove(root, { clientX: 5 });
+    expect(spy).toHaveBeenLastCalledWith(1);
   });
 
   it('calls onHover with -1 on mouse leave', async () => {
@@ -393,5 +568,44 @@ describe('@mantine/core/Rating', () => {
     const secondInput = inputs.find((input) => input.value === '2');
 
     expect(secondInput?.getAttribute('aria-label')).toBe('2');
+  });
+
+  it('names the radio group with aria-label', () => {
+    render(<Rating aria-label="Product rating" />);
+    expect(screen.getByRole('radiogroup', { name: 'Product rating' })).toBeInTheDocument();
+    expect(screen.getAllByRole('radio')).toHaveLength(6);
+  });
+
+  it('exposes current value with role="img" in readOnly mode', () => {
+    const { rerender } = render(<Rating readOnly value={3} />);
+    expect(screen.getByRole('img', { name: '3' })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+
+    rerender(<Rating readOnly value={2} getSymbolLabel={(value) => `${value} of 5 stars`} />);
+    expect(screen.getByRole('img', { name: '2 of 5 stars' })).toBeInTheDocument();
+  });
+
+  it('disables inputs and ignores clicks when disabled', async () => {
+    const spy = jest.fn();
+    const { container } = render(<Rating disabled onChange={spy} />);
+    const root = screen.getByRole('radiogroup');
+    expect(root).toHaveAttribute('data-disabled');
+    expect(root).toHaveAttribute('aria-disabled', 'true');
+    screen.getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
+
+    fireEvent.click(container.querySelectorAll('label')[2]);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('highlights only the selected item with highlightSelectedOnly', () => {
+    const { container, rerender } = render(<Rating value={3} highlightSelectedOnly />);
+    const getFilled = () =>
+      Array.from(container.querySelectorAll('.mantine-Rating-starSymbol')).map((symbol) =>
+        symbol.hasAttribute('data-filled')
+      );
+
+    expect(getFilled()).toStrictEqual([false, false, false, true, false, false]);
+    rerender(<Rating value={3} />);
+    expect(getFilled()).toStrictEqual([true, true, true, true, false, false]);
   });
 });

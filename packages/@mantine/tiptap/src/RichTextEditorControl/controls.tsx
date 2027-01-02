@@ -1,3 +1,4 @@
+import { isInTable, rowIsHeader, selectedRect, tableNodeTypes } from '@tiptap/pm/tables';
 import {
   IconAlignCenter,
   IconAlignJustified,
@@ -310,6 +311,25 @@ export const TableToggleHeaderRowControl = createControl({
   icon: (props) => <IconTableHeaderRow {...props} />,
   operation: { name: 'toggleHeaderRow' },
   isDisabled: (editor) => !editor?.can().toggleHeaderRow?.(),
+  getPressed: ({ state }) => {
+    if (!isInTable(state)) {
+      return undefined;
+    }
+
+    const types = tableNodeTypes(state.schema);
+    if (!types.table || !types.row || !types.cell || !types.header_cell) {
+      return undefined;
+    }
+
+    try {
+      const { map, table } = selectedRect(state);
+      return map.width && map.height && !map.problems?.length
+        ? rowIsHeader(map, table, 0)
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  },
 });
 
 export const TableToggleHeaderColumnControl = createControl({

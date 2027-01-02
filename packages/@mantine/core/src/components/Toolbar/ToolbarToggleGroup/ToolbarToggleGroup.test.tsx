@@ -2,19 +2,6 @@ import { render, screen, userEvent } from '@mantine-tests/core';
 import { Toolbar } from '../Toolbar';
 
 describe('@mantine/core/ToolbarToggleGroup', () => {
-  it('renders toggle items', () => {
-    render(
-      <Toolbar>
-        <Toolbar.ToggleGroup type="single">
-          <Toolbar.ToggleItem value="bold">Bold</Toolbar.ToggleItem>
-          <Toolbar.ToggleItem value="italic">Italic</Toolbar.ToggleItem>
-        </Toolbar.ToggleGroup>
-      </Toolbar>
-    );
-    expect(screen.getByRole('button', { name: 'Bold' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Italic' })).toBeInTheDocument();
-  });
-
   it('supports single selection mode', async () => {
     const onChange = jest.fn();
     render(
@@ -136,14 +123,12 @@ describe('@mantine/core/ToolbarToggleGroup', () => {
 
     expect(() =>
       rerender(
-        <>
-          <Toolbar>
-            <Toolbar.ToggleGroup type="multiple">
-              <Toolbar.ToggleItem value="bold">Bold</Toolbar.ToggleItem>
-              <Toolbar.ToggleItem value="italic">Italic</Toolbar.ToggleItem>
-            </Toolbar.ToggleGroup>
-          </Toolbar>
-        </>
+        <Toolbar>
+          <Toolbar.ToggleGroup type="multiple">
+            <Toolbar.ToggleItem value="bold">Bold</Toolbar.ToggleItem>
+            <Toolbar.ToggleItem value="italic">Italic</Toolbar.ToggleItem>
+          </Toolbar.ToggleGroup>
+        </Toolbar>
       )
     ).not.toThrow();
 
@@ -165,14 +150,12 @@ describe('@mantine/core/ToolbarToggleGroup', () => {
     );
 
     rerender(
-      <>
-        <Toolbar>
-          <Toolbar.ToggleGroup type="single">
-            <Toolbar.ToggleItem value="bold">Bold</Toolbar.ToggleItem>
-            <Toolbar.ToggleItem value="italic">Italic</Toolbar.ToggleItem>
-          </Toolbar.ToggleGroup>
-        </Toolbar>
-      </>
+      <Toolbar>
+        <Toolbar.ToggleGroup type="single">
+          <Toolbar.ToggleItem value="bold">Bold</Toolbar.ToggleItem>
+          <Toolbar.ToggleItem value="italic">Italic</Toolbar.ToggleItem>
+        </Toolbar.ToggleGroup>
+      </Toolbar>
     );
 
     expect(screen.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true');

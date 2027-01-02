@@ -4,14 +4,18 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.MonthPickerInput);
 
-## MonthPicker props
-
-`MonthPickerInput` supports most of the [MonthPicker](/dates/month-picker/) props.
-Read through the [MonthPicker](/dates/month-picker/) documentation to learn about all component features that are not listed on this page.
-
 ## Usage
 
+`MonthPickerInput` returns the first day of the selected month as a `YYYY-MM-DD` string:
+
 <Demo data={MonthPickerInputDemos.usage} />
+
+## Allow deselect
+
+Set `allowDeselect` to clear the value by selecting the same month again.
+In single selection mode, clearing the value calls `onChange` with `null`:
+
+<Demo data={MonthPickerInputDemos.deselect} />
 
 ## Multiple dates
 
@@ -19,11 +23,23 @@ Set `type="multiple"` to allow users to pick multiple dates:
 
 <Demo data={MonthPickerInputDemos.multiple} />
 
+Set `valueDisplay="pills"` to show every selected month as a pill with a remove button,
+the same way `MultiSelect` shows its values. Backspace in the input removes the last month:
+
+<Demo data={MonthPickerInputDemos.pills} />
+
 ## Dates range
 
 Set `type="range"` to allow users to pick a date range:
 
 <Demo data={MonthPickerInputDemos.range} />
+
+## Single month in range
+
+By default, selecting the same month twice clears the range.
+Set `allowSingleDateInRange` to use that month as both ends of the range:
+
+<Demo data={MonthPickerInputDemos.singleRange} />
 
 ## Presets
 
@@ -35,12 +51,50 @@ To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={MonthPickerInputDemos.presetsRange} />
 
-## Open picker in modal
+## Default date
 
-By default, [MonthPicker](/dates/month-picker/) is rendered inside [Popover](/core/popover/).
-You can change that to [Modal](/core/modal/) by setting `dropdownType="modal"`:
+Use `defaultDate` to set the initial year without selecting a month.
+If the input has a value, the dropdown opens at the first selected month instead:
 
-<Demo data={MonthPickerInputDemos.modal} />
+<Demo data={MonthPickerInputDemos.defaultDate} />
+
+## Controlled date
+
+Use `date` and `onDateChange` to control the displayed year independently of the selected value.
+In this example, the dropdown remembers the last year you viewed:
+
+<Demo data={MonthPickerInputDemos.controlledDate} />
+
+## Controlling with useMonthPickerInput
+
+Use `useMonthPickerInput` as a [controller](/guides/controllers) for the dropdown and calendar. Keep the selected month on the input.
+
+Call `setDate()` after `openDropdown()` to show a different year:
+
+<Demo data={MonthPickerInputDemos.controller} />
+
+## Dropdown type
+
+By default, the dropdown opens in a [Drawer](/core/drawer/) below `theme.breakpoints.sm` and a popover at larger widths.
+Set `dropdownType` to `'popover'`, `'modal'`, `'drawer'` or an object with breakpoints.
+Use theme breakpoint names or pixel values as keys, for example `{ base: 'drawer', 600: 'popover' }`.
+
+Pass props to the dropdown with `popoverProps`, `modalProps` or `drawerProps`.
+Switching dropdown types at a breakpoint discards any unapplied selection:
+
+<Demo data={MonthPickerInputDemos.dropdownType} />
+
+## Submit button
+
+In `drawer` and `modal` dropdowns, the value is applied only when the submit button is pressed, and
+closing the dropdown discards the selection. Set `applyOnSubmit={false}` to apply the value on selection.
+
+- The label is `Save` by default – change it with the `submitButtonLabel` prop or the `submitButtonLabel`
+  setting of [DatesProvider](/dates/getting-started/#datesprovider)
+- `submitButtonProps` are passed down to the [Button](/core/button/)
+- With `type="range"`, the button is disabled when only the start month is selected
+
+<Demo data={MonthPickerInputDemos.applyOnSubmit} />
 
 ## Value format
 
@@ -59,17 +113,6 @@ Example of using a custom formatter function with `type="multiple"`:
 
 <Demo data={MonthPickerInputDemos.valueFormatter} />
 
-## Clearable
-
-Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
-prop, the clear button will not be displayed.
-
-<Demo data={MonthPickerInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={MonthPickerInputDemos.clearSectionMode} />
-
 ## Disabled state
 
 <Demo data={MonthPickerInputDemos.disabled} />
@@ -83,8 +126,9 @@ You can specify `minDate` and `maxDate` as `Date` objects:
 
 ## Control props
 
-`getYearControlProps` and `getMonthControlProps` props allow passing props to the control component based on the date.
-It is useful for disabling specific dates or customising styles/className.
+Use `getMonthControlProps` and `getYearControlProps` to customize individual buttons.
+This example disables June every year and the 2027 button in the decade view.
+Users can still reach 2027 with the navigation arrows:
 
 <Demo data={MonthPickerInputDemos.controlProps} />
 
@@ -102,11 +146,32 @@ The props accept a [dayjs format string](https://day.js.org/docs/en/display/form
 
 <Demo data={MonthPickerInputDemos.listFormat} />
 
+## Default level
+
+Set `defaultLevel="decade"` to let users choose a year before picking a month:
+
+<Demo data={MonthPickerInputDemos.defaultLevel} />
+
 ## Max level
 
 `maxLevel` prop allows to set the maximum level that can be reached by clicking on the label in the header.
 
 <Demo data={MonthPickerInputDemos.maxLevel} />
+
+## Number of columns
+
+Use `numberOfColumns` to show multiple years side by side.
+Set `columnsToScroll={1}` to move one year at a time with the navigation buttons.
+The drawer always shows a single column:
+
+<Demo data={MonthPickerInputDemos.numberOfColumns} />
+
+## Localization
+
+Import the dayjs locale and set `locale` to override the [DatesProvider](/dates/getting-started/#datesprovider) setting for this picker.
+This example displays month names in Russian:
+
+<Demo data={MonthPickerInputDemos.locale} />
 
 ## Input props
 
@@ -114,13 +179,34 @@ The props accept a [dayjs format string](https://day.js.org/docs/en/display/form
 
 <Demo data={MonthPickerInputDemos.configurator} />
 
+## Error, warning and success states
+
+Set `error`, `warning` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input.
+Set `withStateTextColor` to match the text color to the state:
+
+<Demo data={MonthPickerInputDemos.validationStates} />
+
 ## With icon
 
 <Demo data={MonthPickerInputDemos.icon} />
 
 ## Native level select
 
+Set `withNativeLevelSelect` to choose the year with a native select element in the header:
+
 <Demo data={MonthPickerInputDemos.nativeLevelSelect} />
+
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
+prop, the clear button will not be displayed.
+
+<Demo data={MonthPickerInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={MonthPickerInputDemos.clearSectionMode} />
 
 <GetElementRef
   component="MonthPickerInput"
@@ -128,7 +214,67 @@ The props accept a [dayjs format string](https://day.js.org/docs/en/display/form
   package="@mantine/dates"
 />
 
+## MonthPickerInput with uncontrolled forms
+
+Set `name` to submit the first day of the selected month as `YYYY-MM-DD`:
+
+```tsx
+import { MonthPickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('month'));
+      }}
+    >
+      <MonthPickerInput name="month" label="Month" defaultValue="2025-05-01" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 <InputAccessibility
   component="MonthPickerInput"
-  packageName="@mantine/dates"
+  package="@mantine/dates"
+/>
+
+## Keyboard interactions
+
+<KeyboardEventsTable
+  data={[
+    { key: 'Enter/Space', description: 'Opens the dropdown', condition: 'Input' },
+    { key: 'ArrowDown', description: 'Opens the dropdown', condition: 'Pills input' },
+    { key: 'Backspace', description: 'Removes the last pill', condition: 'Pills input' },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available month',
+      condition: 'Month',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next available month in the same column',
+      condition: 'Month',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused month', condition: 'Month' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in popover or modal',
+    },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in drawer',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    {
+      key: 'Escape',
+      description: 'Closes the dropdown and returns focus to the input',
+      condition: 'Dropdown',
+    },
+  ]}
 />

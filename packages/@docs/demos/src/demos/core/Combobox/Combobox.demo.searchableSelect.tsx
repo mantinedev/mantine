@@ -9,8 +9,8 @@ import { InputBase, Combobox, useCombobox } from '@mantine/core';
 const groceries = ['🍎 Apples', '🍌 Bananas', '🥦 Broccoli', '🥕 Carrots', '🍫 Chocolate'];
 
 function Demo() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [value, setValue] = useState<string | null>(null);
@@ -29,27 +29,25 @@ function Demo() {
 
   return (
     <Combobox
-      store={combobox}
+      store={store}
       onOptionSubmit={(val) => {
         setValue(val);
         setSearch(val);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <InputBase
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => combobox.openDropdown()}
-          onFocus={() => combobox.openDropdown()}
           onBlur={() => {
-            combobox.closeDropdown();
+            store.closeDropdown();
             setSearch(value || '');
           }}
           placeholder="Search value"
           value={search}
           onChange={(event) => {
-            combobox.updateSelectedOptionIndex();
+            store.updateSelectedOptionIndex();
             setSearch(event.currentTarget.value);
           }}
         />
@@ -68,8 +66,8 @@ function Demo() {
 const groceries = ['🍎 Apples', '🍌 Bananas', '🥦 Broccoli', '🥕 Carrots', '🍫 Chocolate'];
 
 function Demo() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [value, setValue] = useState<string | null>(null);
@@ -88,27 +86,25 @@ function Demo() {
 
   return (
     <Combobox
-      store={combobox}
+      store={store}
       onOptionSubmit={(val) => {
         setValue(val);
         setSearch(val);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <InputBase
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => combobox.openDropdown()}
-          onFocus={() => combobox.openDropdown()}
           onBlur={() => {
-            combobox.closeDropdown();
+            store.closeDropdown();
             setSearch(value || '');
           }}
           placeholder="Search value"
           value={search}
           onChange={(event) => {
-            combobox.updateSelectedOptionIndex();
+            store.updateSelectedOptionIndex();
             setSearch(event.currentTarget.value);
           }}
         />
@@ -128,6 +124,5 @@ export const searchableSelect: MantineDemo = {
   component: Demo,
   maxWidth: 340,
   centered: true,
-  defaultExpanded: false,
   code,
 };

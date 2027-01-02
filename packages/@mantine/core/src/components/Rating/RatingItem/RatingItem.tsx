@@ -11,6 +11,7 @@ export interface RatingItemProps extends BoxProps, ElementProps<'input', 'value'
   fractionValue: number;
   value: number;
   id: string;
+  arrowPressed: React.RefObject<boolean>;
   onChange: (event: React.ChangeEvent<HTMLInputElement> | number) => void;
   onInputChange: (event: React.ChangeEvent<HTMLInputElement> | number) => void;
 }
@@ -23,12 +24,14 @@ export function RatingItem({
   active,
   value,
   readOnly,
+  disabled,
   fractionValue,
   color,
   id,
   onBlur,
   onChange,
   onInputChange,
+  arrowPressed,
   style,
   ...others
 }: RatingItemProps) {
@@ -36,13 +39,32 @@ export function RatingItem({
   const _fullIcon = typeof fullIcon === 'function' ? fullIcon(value) : fullIcon;
   const _emptyIcon = typeof emptyIcon === 'function' ? emptyIcon(value) : emptyIcon;
   const { dir } = useDirection();
+  const inputProps: React.ComponentProps<'input'> = ctx.getStyles('input');
 
   return (
     <>
       {!readOnly && (
         <input
-          {...ctx.getStyles('input')}
-          onKeyDown={(event) => (event.key === ' ' || event.key === 'Enter') && onChange(value)}
+          {...inputProps}
+          onKeyDown={(event) => {
+            arrowPressed.current = event.key.startsWith('Arrow');
+            if (event.key === ' ') {
+              event.preventDefault();
+            }
+            if (event.key === ' ' || event.key === 'Enter') {
+              onChange(value);
+            }
+          }}
+          onKeyUp={(event) => {
+            arrowPressed.current = false;
+            inputProps.onKeyUp?.(event);
+          }}
+          onClick={(event) => {
+            inputProps.onClick?.(event);
+            if (!event.defaultPrevented && !(arrowPressed.current && event.detail === 0)) {
+              onChange(value);
+            }
+          }}
           id={id}
           type="radio"
           data-active={active || undefined}
@@ -50,6 +72,7 @@ export function RatingItem({
           value={value}
           onBlur={onBlur}
           onChange={onInputChange}
+          disabled={disabled}
           {...others}
         />
       )}
@@ -58,8 +81,7 @@ export function RatingItem({
         component={readOnly ? 'div' : 'label'}
         {...ctx.getStyles('label')}
         data-read-only={readOnly || undefined}
-        htmlFor={id}
-        onClick={readOnly ? undefined : () => onChange(value)}
+        htmlFor={readOnly ? undefined : id}
         __vars={{
           '--rating-item-z-index': (fractionValue === 1 ? undefined : active ? 2 : 0)?.toString(),
         }}

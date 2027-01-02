@@ -9,6 +9,7 @@ import {
   useProps,
 } from '../../../core';
 import { Popover } from '../../Popover';
+import { trackMenuActivation } from '../get-menu-item-activation';
 import { FOCUSABLE_MENU_ITEM } from '../menu-item-keydown';
 import { useMenuContext } from '../Menu.context';
 import { useMenuTypeAhead } from '../use-menu-type-ahead';
@@ -71,6 +72,15 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
     () => (ctx.trigger === 'hover' || ctx.trigger === 'click-hover') && ctx.closeDropdown()
   );
 
+  const dropdownStyles = ctx.getStyles('dropdown', {
+    className,
+    style,
+    styles,
+    classNames,
+    withStaticClass: false,
+  });
+  const { onClickCapture, onKeyDownCapture } = { ...others, ...dropdownStyles };
+
   return (
     <Popover.Dropdown
       data-autofocus={(ctx.withInitialFocusPlaceholder && !ctx.hasSearch) || undefined}
@@ -81,15 +91,17 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
       role="menu"
       aria-orientation="vertical"
       ref={useMergedRef(ref, wrapperRef)}
-      {...ctx.getStyles('dropdown', {
-        className,
-        style,
-        styles,
-        classNames,
-        withStaticClass: false,
-      })}
+      {...dropdownStyles}
       tabIndex={-1}
       data-menu-dropdown
+      onClickCapture={(event) => {
+        trackMenuActivation(event);
+        onClickCapture?.(event);
+      }}
+      onKeyDownCapture={(event) => {
+        trackMenuActivation(event);
+        onKeyDownCapture?.(event);
+      }}
       onKeyDown={handleKeyDown}
     >
       {children}

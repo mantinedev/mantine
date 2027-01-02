@@ -1,6 +1,6 @@
 import { use } from 'react';
 import cx from 'clsx';
-import { useId, useUncontrolled } from '@mantine/hooks';
+import { useFormField, useId, useUncontrolled } from '@mantine/hooks';
 import {
   BoxProps,
   createVarsResolver,
@@ -22,6 +22,7 @@ import {
   InputVariant,
   InputWrapperContext,
 } from '../Input';
+import { getDescribedBy } from '../Input/Input';
 import { InputBase } from '../InputBase';
 import { PasswordToggleIcon } from './PasswordToggleIcon';
 import classes from './PasswordInput.module.css';
@@ -83,7 +84,15 @@ const varsResolver = createVarsResolver<PasswordInputFactory>((_, { size }) => (
 
 function PasswordInputField(props: React.ComponentProps<'input'>) {
   const ctx = use(InputWrapperContext);
-  return <input {...props} aria-describedby={ctx?.describedBy} />;
+  const formField = useFormField<string>(props.onChange);
+
+  return (
+    <input
+      {...props}
+      {...(formField.subscribed ? { value: formField.value ?? '' } : null)}
+      aria-describedby={getDescribedBy(ctx?.describedBy, props['aria-describedby'])}
+    />
+  );
 }
 
 export const PasswordInput = factory<PasswordInputFactory>((_props) => {
@@ -97,6 +106,7 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
     vars,
     required,
     error,
+    warning,
     success,
     leftSection,
     disabled,
@@ -107,6 +117,7 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
     label,
     size,
     errorProps,
+    warningProps,
     successProps,
     descriptionProps,
     labelProps,
@@ -128,13 +139,16 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
     leftSectionProps,
     leftSectionPointerEvents,
     withErrorStyles,
+    withWarningStyles,
     withSuccessStyles,
+    withStateTextColor,
     loading,
     loadingPosition,
     loaderProps,
     mod,
     attributes,
     dir,
+    inputSize,
     ...others
   } = props;
 
@@ -170,9 +184,6 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
   });
 
   const { styleProps, rest } = extractStyleProps(others);
-  const errorId = errorProps?.id || `${uuid}-error`;
-  const successId = successProps?.id || `${uuid}-success`;
-  const descriptionId = descriptionProps?.id || `${uuid}-description`;
 
   const visibilityToggleButton = (
     <ActionIcon<'button'>
@@ -214,6 +225,7 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
       id={uuid}
       label={label}
       error={error}
+      warning={warning}
       success={success}
       description={description}
       size={size}
@@ -227,9 +239,10 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
       inputContainer={inputContainer}
       variant={variant}
       labelProps={{ ...labelProps, htmlFor: uuid }}
-      descriptionProps={{ ...descriptionProps, id: descriptionId }}
-      errorProps={{ ...errorProps, id: errorId }}
-      successProps={{ ...successProps, id: successId }}
+      descriptionProps={descriptionProps}
+      errorProps={errorProps}
+      warningProps={warningProps}
+      successProps={successProps}
       mod={mod}
       attributes={attributes}
       {...getStyles('root')}
@@ -240,6 +253,7 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
         component="div"
         dir={dir}
         error={error}
+        warning={warning}
         success={success}
         leftSection={leftSection}
         size={size}
@@ -263,17 +277,22 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
         loaderProps={loaderProps}
         withAria={false}
         withErrorStyles={withErrorStyles}
+        withWarningStyles={withWarningStyles}
         withSuccessStyles={withSuccessStyles}
+        withStateTextColor={withStateTextColor}
         attributes={attributes}
       >
         <PasswordInputField
           required={required}
+          aria-invalid={!!error || undefined}
+          aria-busy={loading || undefined}
           data-invalid={!!error || undefined}
           data-with-left-section={!!leftSection || undefined}
           {...getStyles('innerInput')}
           disabled={disabled}
           id={uuid}
           dir={dir}
+          size={inputSize ? Number(inputSize) : undefined}
           {...rest}
           autoComplete={rest.autoComplete || 'off'}
           type={_visible ? 'text' : 'password'}

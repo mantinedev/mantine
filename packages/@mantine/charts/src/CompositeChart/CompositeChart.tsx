@@ -26,6 +26,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  getContrastColor,
   getThemeColor,
   StylesApiProps,
   useMantineTheme,
@@ -38,13 +39,14 @@ import { ChartBrush } from '../ChartBrush';
 import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip';
 import { PointLabel } from '../PointLabel/PointLabel';
-import type {
+import {
   BaseChartStylesNames,
   ChartSeries,
   GridChartBaseProps,
   MantineChartDotProps,
 } from '../types';
 import { getLegendPosition } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from '../grid-chart.module.css';
 
 export type CompositeChartCurveType =
@@ -79,31 +81,31 @@ export interface CompositeChartProps
     Omit<GridChartBaseProps, 'orientation'>,
     StylesApiProps<CompositeChartFactory>,
     ElementProps<'div'> {
-  /** Data used to display chart */
+  /** Data used to display chart @category appearance */
   data: Record<string, any>[];
 
-  /** An array of objects with `name` and `color` keys. Determines which data should be consumed from the `data` array. */
+  /** An array of objects with `name` and `color` keys. Determines which data should be consumed from the `data` array. @category appearance */
   series: CompositeChartSeries[];
 
-  /** Type of the curve @default 'monotone' */
+  /** Type of the curve @default 'monotone' @category appearance */
   curveType?: CompositeChartCurveType;
 
-  /** Determines whether dots should be displayed @default true */
+  /** Determines whether dots should be displayed @default true @category appearance */
   withDots?: boolean;
 
   /** Props passed down to all dots. Ignored if `withDots={false}` is set. */
   dotProps?: MantineChartDotProps;
 
-  /** Props passed down to all active dots. Ignored if `withDots={false}` is set. */
+  /** Props passed down to all active dots. Ignored if `withDots={false}` or `withTooltip={false}` is set. */
   activeDotProps?: MantineChartDotProps;
 
-  /** Stroke width for the chart lines @default 2 */
+  /** Stroke width for the chart lines @default 2 @category appearance */
   strokeWidth?: number;
 
-  /** Determines whether points with `null` values should be connected @default true */
+  /** Determines whether points with `null` values should be connected @default true @category appearance */
   connectNulls?: boolean;
 
-  /** Additional components that are rendered inside recharts `AreaChart` component */
+  /** Additional components that are rendered inside recharts `AreaChart` component @category appearance */
   children?: React.ReactNode;
 
   /** Props passed down to recharts `Line` component */
@@ -121,16 +123,16 @@ export interface CompositeChartProps
     | ((series: CompositeChartSeries) => Partial<Omit<BarProps, 'ref'>>)
     | Partial<Omit<BarProps, 'ref'>>;
 
-  /** Determines whether each point should have associated label @default false */
+  /** Determines whether each point should have associated label @default false @category appearance */
   withPointLabels?: boolean;
 
-  /** Determines whether a label with bar value should be displayed on top of each bar @default false */
+  /** Determines whether a label with bar value should be displayed on top of each bar @default false @category appearance */
   withBarValueLabel?: boolean;
 
-  /** Sets minimum height of the bar in px @default 0 */
+  /** Sets minimum height of the bar in px @default 0 @category appearance */
   minBarSize?: number;
 
-  /** Maximum bar width in px */
+  /** Maximum bar width in px @category appearance */
   maxBarWidth?: number;
 
   /** Props passed down to recharts `AreaChart` component */
@@ -282,8 +284,12 @@ export const CompositeChart = factory<CompositeChartFactory>((_props) => {
               : false
           }
           activeDot={
-            withDots
-              ? { fill: 'var(--mantine-color-white)', stroke: color, ...activeDotProps }
+            withDots && withTooltip
+              ? {
+                  fill: getContrastColor({ color: item.color, theme }),
+                  stroke: color,
+                  ...activeDotProps,
+                }
               : false
           }
           fill={color}
@@ -328,9 +334,9 @@ export const CompositeChart = factory<CompositeChartFactory>((_props) => {
               : false
           }
           activeDot={
-            withDots
+            withDots && withTooltip
               ? {
-                  fill: theme.white,
+                  fill: getContrastColor({ color: item.color, theme }),
                   stroke: color,
                   strokeWidth: 2,
                   r: 4,
@@ -459,8 +465,16 @@ export const CompositeChart = factory<CompositeChartFactory>((_props) => {
     ...getStyles('axis'),
   };
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    root: { ...getStyles('root'), onMouseLeave: handleMouseLeave, dir: dir || 'ltr', ...others },
+    props: others,
+    chart: composedChartProps,
+    accessibilityLayer,
+    children,
+  });
+
   return (
-    <Box {...getStyles('root')} onMouseLeave={handleMouseLeave} dir={dir || 'ltr'} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer {...getStyles('container')}>
         <ReChartsCompositeChart
           data={data}
@@ -470,11 +484,18 @@ export const CompositeChart = factory<CompositeChartFactory>((_props) => {
             left: yAxisLabel ? 10 : undefined,
             right: yAxisLabel ? 5 : undefined,
           }}
-          accessibilityLayer={accessibilityLayer}
           {...composedChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(composedChartProps?.accessibilityLayer ?? accessibilityLayer) && (
-            <ChartAnnouncer series={series} unit={unit} valueFormatter={valueFormatter} />
+          {enabled && (
+            <ChartAnnouncer
+              series={series.map((item, index) => ({
+                ...item,
+                unit: unit || lines[index]?.props.unit?.toString(),
+              }))}
+              valueFormatter={valueFormatter}
+            />
           )}
           {referenceAreasItems}
           {withLegend && (

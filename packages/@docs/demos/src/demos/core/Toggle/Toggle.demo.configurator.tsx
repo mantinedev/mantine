@@ -39,7 +39,6 @@ export const configurator: MantineDemo = {
     { prop: 'color', type: 'color', initialValue: 'blue', libraryValue: null },
     { prop: 'size', type: 'size', initialValue: 'md', libraryValue: 'md' },
     { prop: 'radius', type: 'size', initialValue: 'md', libraryValue: 'md' },
-    { prop: 'autoContrast', type: 'boolean', initialValue: false, libraryValue: false },
     { prop: 'disabled', type: 'boolean', initialValue: false, libraryValue: false },
   ],
 };

@@ -158,6 +158,11 @@ export const Demo_watch = {
   render: renderDemo(demos.watch),
 };
 
+export const Demo_watchList = {
+  name: '⭐ Demo: watchList',
+  render: renderDemo(demos.watchList),
+};
+
 export const Demo_watchValue = {
   name: '⭐ Demo: watchValue',
   render: renderDemo(demos.watchValue),
@@ -201,4 +206,174 @@ export const Demo_asyncValidationDebounce = {
 export const Demo_radioGetInputProps = {
   name: '⭐ Demo: radioGetInputProps',
   render: renderDemo(demos.radioGetInputProps),
+};
+
+export const Demo_validatorsWhen = {
+  name: '⭐ Demo: validatorsWhen',
+  render: renderDemo(demos.validatorsWhen),
+};
+
+export const Demo_alphaSlider = {
+  name: '⭐ Demo: alphaSlider',
+  render: renderDemo(demos.alphaSlider),
+};
+
+export const Demo_calendar = {
+  name: '⭐ Demo: calendar',
+  render: renderDemo(demos.calendar),
+};
+
+export const Demo_cascader = {
+  name: '⭐ Demo: cascader',
+  render: renderDemo(demos.cascader),
+};
+
+export const Demo_chipGroup = {
+  name: '⭐ Demo: chipGroup',
+  render: renderDemo(demos.chipGroup),
+};
+
+export const Demo_colorWheel = {
+  name: '⭐ Demo: colorWheel',
+  render: renderDemo(demos.colorWheel),
+};
+
+export const Demo_comboboxPopover = {
+  name: '⭐ Demo: comboboxPopover',
+  render: renderDemo(demos.comboboxPopover),
+};
+
+export const Demo_dateInput = {
+  name: '⭐ Demo: dateInput',
+  render: renderDemo(demos.dateInput),
+};
+
+export const Demo_datePicker = {
+  name: '⭐ Demo: datePicker',
+  render: renderDemo(demos.datePicker),
+};
+
+export const Demo_datePickerInput = {
+  name: '⭐ Demo: datePickerInput',
+  render: renderDemo(demos.datePickerInput),
+};
+
+export const Demo_dateTimePicker = {
+  name: '⭐ Demo: dateTimePicker',
+  render: renderDemo(demos.dateTimePicker),
+};
+
+export const Demo_editable = {
+  name: '⭐ Demo: editable',
+  render: renderDemo(demos.editable),
+};
+
+export const Demo_emojiPicker = {
+  name: '⭐ Demo: emojiPicker',
+  render: renderDemo(demos.emojiPicker),
+};
+
+export const Demo_emojiPickerInput = {
+  name: '⭐ Demo: emojiPickerInput',
+  render: renderDemo(demos.emojiPickerInput),
+};
+
+export const Demo_emojiPickerPopover = {
+  name: '⭐ Demo: emojiPickerPopover',
+  render: renderDemo(demos.emojiPickerPopover),
+};
+
+export const Demo_fileButton = {
+  name: '⭐ Demo: fileButton',
+  render: renderDemo(demos.fileButton),
+};
+
+export const Demo_hueSlider = {
+  name: '⭐ Demo: hueSlider',
+  render: renderDemo(demos.hueSlider),
+};
+
+export const Demo_inlineDateTimePicker = {
+  name: '⭐ Demo: inlineDateTimePicker',
+  render: renderDemo(demos.inlineDateTimePicker),
+};
+
+export const Demo_maskedDateInput = {
+  name: '⭐ Demo: maskedDateInput',
+  render: renderDemo(demos.maskedDateInput),
+};
+
+export const Demo_mentions = {
+  name: '⭐ Demo: mentions',
+  render: renderDemo(demos.mentions),
+};
+
+export const Demo_miniCalendar = {
+  name: '⭐ Demo: miniCalendar',
+  render: renderDemo(demos.miniCalendar),
+};
+
+export const Demo_monthPicker = {
+  name: '⭐ Demo: monthPicker',
+  render: renderDemo(demos.monthPicker),
+};
+
+export const Demo_monthPickerInput = {
+  name: '⭐ Demo: monthPickerInput',
+  render: renderDemo(demos.monthPickerInput),
+};
+
+export const Demo_phoneInput = {
+  name: '⭐ Demo: phoneInput',
+  render: renderDemo(demos.phoneInput),
+};
+
+export const Demo_quarterPicker = {
+  name: '⭐ Demo: quarterPicker',
+  render: renderDemo(demos.quarterPicker),
+};
+
+export const Demo_quarterPickerInput = {
+  name: '⭐ Demo: quarterPickerInput',
+  render: renderDemo(demos.quarterPickerInput),
+};
+
+export const Demo_timeGrid = {
+  name: '⭐ Demo: timeGrid',
+  render: renderDemo(demos.timeGrid),
+};
+
+export const Demo_timeInput = {
+  name: '⭐ Demo: timeInput',
+  render: renderDemo(demos.timeInput),
+};
+
+export const Demo_timePicker = {
+  name: '⭐ Demo: timePicker',
+  render: renderDemo(demos.timePicker),
+};
+
+export const Demo_treeSelect = {
+  name: '⭐ Demo: treeSelect',
+  render: renderDemo(demos.treeSelect),
+};
+
+export const Demo_weekPicker = {
+  name: '⭐ Demo: weekPicker',
+  render: renderDemo(demos.weekPicker),
+};
+
+export const Demo_weekPickerInput = {
+  name: '⭐ Demo: weekPickerInput',
+  render: renderDemo(demos.weekPickerInput),
+};
+
+export const Demo_yearPicker = {
+  name: '⭐ Demo: yearPicker',
+  render: renderDemo(demos.yearPicker),
+};
+
+export const Demo_yearPickerInput = {
+  name: '⭐ Demo: yearPickerInput',
+  render: renderDemo(demos.yearPickerInput),
 };

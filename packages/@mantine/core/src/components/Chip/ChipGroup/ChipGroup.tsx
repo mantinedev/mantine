@@ -1,7 +1,6 @@
 import { createContext } from 'react';
 import { useId, useUncontrolled } from '@mantine/hooks';
 import { Factory, genericFactory, Primitive, useProps } from '../../../core';
-import { getGroupInputValue } from '../../../utils/get-group-input-value';
 
 export interface ChipGroupProps<
   Multiple extends boolean = false,
@@ -19,7 +18,7 @@ export interface ChipGroupProps<
   /** Uncontrolled component initial value */
   defaultValue?: Multiple extends true ? Value[] : Value | null;
 
-  /** Called with the selected value or an array of selected values when `multiple` is set. */
+  /** Called when value changes. If `multiple` prop is set, called with an array of selected values. If not, called with a string value of selected chip. */
   onChange?: (value: Multiple extends true ? Value[] : Value) => void;
 
   /** `Chip` components and any other elements */
@@ -51,8 +50,7 @@ export const ChipGroup = genericFactory<ChipGroupFactory>((props) => {
   const isChipSelected = (val: Primitive) =>
     Array.isArray(_value) ? _value.includes(val) : val === _value;
 
-  const handleChange: ChipGroupContextValue['onChange'] = (event, inputValue) => {
-    const val = getGroupInputValue(event, inputValue);
+  const handleChange = (val: Primitive) => {
     if (Array.isArray(_value)) {
       setValue(_value.includes(val) ? _value.filter((v) => v !== val) : [..._value, val]);
     } else {
@@ -71,12 +69,9 @@ ChipGroup.displayName = '@mantine/core/ChipGroup';
 
 export interface ChipGroupContextValue<Value extends Primitive = string> {
   isChipSelected: (value: Value) => boolean;
-  onChange: (
-    event: React.ChangeEvent<HTMLInputElement>,
-    inputValue?: React.ComponentProps<'input'>['value']
-  ) => void;
+  onChange: (value: Value) => void;
   multiple: boolean | undefined;
   name?: string;
 }
 
-export const ChipGroupContext = createContext<ChipGroupContextValue | null>(null);
+export const ChipGroupContext = createContext<ChipGroupContextValue<Primitive> | null>(null);

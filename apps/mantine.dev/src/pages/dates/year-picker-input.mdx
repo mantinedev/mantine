@@ -4,14 +4,18 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.YearPickerInput);
 
-## YearPicker props
-
-`YearPickerInput` supports most of the [YearPicker](/dates/year-picker/) props.
-Read through the [YearPicker](/dates/year-picker/) documentation to learn about all component features that are not listed on this page.
-
 ## Usage
 
+`YearPickerInput` returns the first day of the selected year as a `YYYY-MM-DD` string:
+
 <Demo data={YearPickerInputDemos.usage} />
+
+## Allow deselect
+
+Set `allowDeselect` to clear the value by selecting the same year again.
+In single selection mode, clearing the value calls `onChange` with `null`:
+
+<Demo data={YearPickerInputDemos.deselect} />
 
 ## Multiple dates
 
@@ -19,11 +23,23 @@ Set `type="multiple"` to allow users to pick multiple dates:
 
 <Demo data={YearPickerInputDemos.multiple} />
 
+Set `valueDisplay="pills"` to show every selected year as a pill with a remove button,
+the same way `MultiSelect` shows its values. Backspace in the input removes the last year:
+
+<Demo data={YearPickerInputDemos.pills} />
+
 ## Dates range
 
 Set `type="range"` to allow users to pick a date range:
 
 <Demo data={YearPickerInputDemos.range} />
+
+## Single year in range
+
+By default, selecting the same year twice clears the range.
+Set `allowSingleDateInRange` to use that year as both ends of the range:
+
+<Demo data={YearPickerInputDemos.singleRange} />
 
 ## Presets
 
@@ -35,12 +51,50 @@ To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={YearPickerInputDemos.presetsRange} />
 
-## Open picker in modal
+## Default date
 
-By default, [YearPicker](/dates/year-picker/) is rendered inside [Popover](/core/popover/).
-You can change that to [Modal](/core/modal/) by setting `dropdownType="modal"`:
+Use `defaultDate` to set the initial decade without selecting a year.
+If the input has a value, the dropdown opens at the first selected year instead:
 
-<Demo data={YearPickerInputDemos.modal} />
+<Demo data={YearPickerInputDemos.defaultDate} />
+
+## Controlled date
+
+Use `date` and `onDateChange` to control the displayed decade independently of the selected value.
+In this example, the dropdown remembers the last decade you viewed:
+
+<Demo data={YearPickerInputDemos.controlledDate} />
+
+## Controlling with useYearPickerInput
+
+Use `useYearPickerInput` as a [controller](/guides/controllers) for the dropdown and displayed decade. Keep the selected year on the input.
+
+Call `next()` or `previous()` after `openDropdown()` to start on a different decade:
+
+<Demo data={YearPickerInputDemos.controller} />
+
+## Dropdown type
+
+By default, the dropdown opens in a [Drawer](/core/drawer/) below `theme.breakpoints.sm` and a popover at larger widths.
+Set `dropdownType` to `'popover'`, `'modal'`, `'drawer'` or an object with breakpoints.
+Use theme breakpoint names or pixel values as keys, for example `{ base: 'drawer', 600: 'popover' }`.
+
+Pass props to the dropdown with `popoverProps`, `modalProps` or `drawerProps`.
+Switching dropdown types at a breakpoint discards any unapplied selection:
+
+<Demo data={YearPickerInputDemos.dropdownType} />
+
+## Submit button
+
+In `drawer` and `modal` dropdowns, the value is applied only when the submit button is pressed, and
+closing the dropdown discards the selection. Set `applyOnSubmit={false}` to apply the value on selection.
+
+- The label is `Save` by default – change it with the `submitButtonLabel` prop or the `submitButtonLabel`
+  setting of [DatesProvider](/dates/getting-started/#datesprovider)
+- `submitButtonProps` are passed down to the [Button](/core/button/)
+- With `type="range"`, the button is disabled when only the start year is selected
+
+<Demo data={YearPickerInputDemos.applyOnSubmit} />
 
 ## Value format
 
@@ -59,17 +113,6 @@ Example of using a custom formatter function with `type="multiple"`:
 
 <Demo data={YearPickerInputDemos.valueFormatter} />
 
-## Clearable
-
-Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
-prop, the clear button will not be displayed.
-
-<Demo data={YearPickerInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={YearPickerInputDemos.clearSectionMode} />
-
 ## Disabled state
 
 <Demo data={YearPickerInputDemos.disabled} />
@@ -83,8 +126,8 @@ You can specify `minDate` and `maxDate` as `Date` objects:
 
 ## Control props
 
-`getYearControlProps` prop allows passing props to the control component based on the date.
-It is useful for disabling specific dates or customising styles/className.
+Use `getYearControlProps` to customize individual year buttons.
+This example disables the 2027 button:
 
 <Demo data={YearPickerInputDemos.controlProps} />
 
@@ -102,15 +145,42 @@ It accepts a [dayjs format string](https://day.js.org/docs/en/display/format).
 
 <Demo data={YearPickerInputDemos.decadeLabelFormat} />
 
+## Number of columns
+
+Use `numberOfColumns` to show multiple decades side by side.
+Set `columnsToScroll={1}` to move one decade at a time with the navigation buttons.
+The drawer always shows a single column:
+
+<Demo data={YearPickerInputDemos.numberOfColumns} />
+
 ## Input props
 
-<InputFeatures component="MonthPickerInput" element="button" />
+<InputFeatures component="YearPickerInput" element="button" />
 
 <Demo data={YearPickerInputDemos.configurator} />
+
+## Error, warning and success states
+
+Set `error`, `warning` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input.
+Set `withStateTextColor` to match the text color to the state:
+
+<Demo data={YearPickerInputDemos.validationStates} />
 
 ## With icon
 
 <Demo data={YearPickerInputDemos.icon} />
+
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
+prop, the clear button will not be displayed.
+
+<Demo data={YearPickerInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={YearPickerInputDemos.clearSectionMode} />
 
 <GetElementRef
   component="YearPickerInput"
@@ -118,7 +188,67 @@ It accepts a [dayjs format string](https://day.js.org/docs/en/display/format).
   package="@mantine/dates"
 />
 
+## YearPickerInput with uncontrolled forms
+
+Set `name` to submit the first day of the selected year as `YYYY-MM-DD`:
+
+```tsx
+import { YearPickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('year'));
+      }}
+    >
+      <YearPickerInput name="year" label="Year" defaultValue="2025-01-01" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 <InputAccessibility
   component="YearPickerInput"
-  packageName="@mantine/dates"
+  package="@mantine/dates"
+/>
+
+## Keyboard interactions
+
+<KeyboardEventsTable
+  data={[
+    { key: 'Enter/Space', description: 'Opens the dropdown', condition: 'Input' },
+    { key: 'ArrowDown', description: 'Opens the dropdown', condition: 'Pills input' },
+    { key: 'Backspace', description: 'Removes the last pill', condition: 'Pills input' },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available year',
+      condition: 'Year',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next available year in the same column',
+      condition: 'Year',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused year', condition: 'Year' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in popover or modal',
+    },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in drawer',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    {
+      key: 'Escape',
+      description: 'Closes the dropdown and returns focus to the input',
+      condition: 'Dropdown',
+    },
+  ]}
 />

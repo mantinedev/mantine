@@ -10,7 +10,7 @@ function Demo() {
       <Group justify="center">
         <HoverCard shadow="md">
           <HoverCard.Target>
-            <Button>First</Button>
+            <Button variant="default">First</Button>
           </HoverCard.Target>
           <HoverCard.Dropdown>
             <Text size="sm">First hover card content</Text>
@@ -19,7 +19,7 @@ function Demo() {
 
         <HoverCard shadow="md">
           <HoverCard.Target>
-            <Button>Second</Button>
+            <Button variant="default">Second</Button>
           </HoverCard.Target>
           <HoverCard.Dropdown>
             <Text size="sm">Second hover card content</Text>
@@ -28,7 +28,7 @@ function Demo() {
 
         <HoverCard shadow="md">
           <HoverCard.Target>
-            <Button>Third</Button>
+            <Button variant="default">Third</Button>
           </HoverCard.Target>
           <HoverCard.Dropdown>
             <Text size="sm">Third hover card content</Text>
@@ -46,7 +46,7 @@ function Demo() {
       <Group justify="center">
         <HoverCard shadow="md">
           <HoverCard.Target>
-            <Button>First</Button>
+            <Button variant="default">First</Button>
           </HoverCard.Target>
           <HoverCard.Dropdown>
             <Text size="sm">First hover card content</Text>
@@ -55,7 +55,7 @@ function Demo() {
 
         <HoverCard shadow="md">
           <HoverCard.Target>
-            <Button>Second</Button>
+            <Button variant="default">Second</Button>
           </HoverCard.Target>
           <HoverCard.Dropdown>
             <Text size="sm">Second hover card content</Text>
@@ -64,7 +64,7 @@ function Demo() {
 
         <HoverCard shadow="md">
           <HoverCard.Target>
-            <Button>Third</Button>
+            <Button variant="default">Third</Button>
           </HoverCard.Target>
           <HoverCard.Dropdown>
             <Text size="sm">Third hover card content</Text>

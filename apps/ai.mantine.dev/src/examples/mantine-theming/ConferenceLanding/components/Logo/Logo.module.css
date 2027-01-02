@@ -1,0 +1,26 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  color: #fff;
+  font-family: var(--mantine-font-family-headings);
+  font-size: calc(var(--mantine-h5-font-size) * 1.06);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+
+  & svg {
+    flex: none;
+    width: 34px;
+    height: 34px;
+  }
+}
+
+.text {
+  .root[data-compact] & {
+    @mixin smaller-than 30em {
+      display: none;
+    }
+  }
+}

@@ -98,14 +98,14 @@ describe('@mantine/core/ChipGroup', () => {
     expect(onChange).toHaveBeenLastCalledWith([1]);
   });
 
-  it('sends the input event to a custom provider for numeric options', async () => {
+  it('sends the numeric value to a custom provider', async () => {
     const onChange = jest.fn();
     render(
       <ChipGroupContext
         value={{
           multiple: false,
           isChipSelected: () => false,
-          onChange: (event) => onChange(event.currentTarget),
+          onChange,
         }}
       >
         <Chip value={2}>Two</Chip>
@@ -113,7 +113,7 @@ describe('@mantine/core/ChipGroup', () => {
     );
     const input = screen.getByRole('radio');
     await userEvent.click(input);
-    expect(onChange).toHaveBeenCalledWith(input);
+    expect(onChange).toHaveBeenCalledWith(2);
   });
 
   it('supports uncontrolled state when multiple prop is false', async () => {
@@ -160,10 +160,53 @@ describe('@mantine/core/ChipGroup', () => {
   it('supports controlled state when multiple prop is true', async () => {
     const spy = jest.fn();
     render(<ChipGroup {...defaultProps} multiple onChange={spy} value={['test-2']} />);
-    userEvent.click(screen.getAllByRole('checkbox')[1]);
     await clickChip(1, 'checkbox');
     expect(spy).toHaveBeenLastCalledWith([]);
     await clickChip(2, 'checkbox');
     expect(spy).toHaveBeenLastCalledWith(['test-2', 'test-3']);
+  });
+
+  it('shares one name across radio chips', () => {
+    render(<ChipGroup {...defaultProps} />);
+    const radios = screen.getAllByRole('radio');
+    const name = radios[0].getAttribute('name');
+    expect(name).toBeTruthy();
+    expect(radios.every((radio) => radio.getAttribute('name') === name)).toBe(true);
+  });
+
+  it('does not set shared name on checkbox chips', () => {
+    render(<ChipGroup {...defaultProps} multiple />);
+    expect(screen.getAllByRole('checkbox')[0]).not.toHaveAttribute('name');
+  });
+
+  it('keeps non-string values when multiple prop is false', async () => {
+    const spy = jest.fn();
+    render(
+      <ChipGroup<false, number> defaultValue={1} onChange={spy}>
+        <Chip value={1}>One</Chip>
+        <Chip value={2}>Two</Chip>
+      </ChipGroup>
+    );
+    expect(getChip(0, 'radio')).toBeChecked();
+    await clickChip(1, 'radio');
+    expect(spy).toHaveBeenLastCalledWith(2);
+    expect(getChip(1, 'radio')).toBeChecked();
+    expect(getChip(0, 'radio')).not.toBeChecked();
+  });
+
+  it('keeps non-string values when multiple prop is true', async () => {
+    const spy = jest.fn();
+    render(
+      <ChipGroup<true, number> multiple defaultValue={[1]} onChange={spy}>
+        <Chip value={1}>One</Chip>
+        <Chip value={2}>Two</Chip>
+      </ChipGroup>
+    );
+    await clickChip(1, 'checkbox');
+    expect(spy).toHaveBeenLastCalledWith([1, 2]);
+    await clickChip(0, 'checkbox');
+    expect(spy).toHaveBeenLastCalledWith([2]);
+    expect(getChip(0, 'checkbox')).not.toBeChecked();
+    expect(getChip(1, 'checkbox')).toBeChecked();
   });
 });

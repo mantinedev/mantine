@@ -5,9 +5,20 @@ const code = `
 import { Group, Button, MantineProvider, createTheme } from '@mantine/core';
 
 const theme = createTheme({
-  primaryColor: 'bright-pink',
+  primaryColor: 'coral',
   colors: {
-    'bright-pink': ['#F0BBDD', '#ED9BCF', '#EC7CC3', '#ED5DB8', '#F13EAF', '#F71FA7', '#FF00A1', '#E00890', '#C50E82', '#AD1374'],
+    coral: [
+      'oklch(0.97 0.006 351.5)',
+      'oklch(0.9251 0.033 351.5)',
+      'oklch(0.8803 0.06 351.5)',
+      'oklch(0.8045 0.0634 351.5)',
+      'oklch(0.7288 0.0668 351.5)',
+      'oklch(0.653 0.0703 351.5)',
+      'oklch(0.5773 0.0737 351.5)',
+      'oklch(0.5015 0.0771 351.5)',
+      'oklch(0.4258 0.0806 351.5)',
+      'oklch(0.35 0.084 351.5)',
+    ],
   },
 });
 
@@ -27,7 +38,7 @@ function Demo() {
 function Demo() {
   return (
     <Group>
-      <Button color="bright-pink">Primary button</Button>
+      <Button color="coral">Primary button</Button>
       <Button color="blue">Blue button</Button>
     </Group>
   );

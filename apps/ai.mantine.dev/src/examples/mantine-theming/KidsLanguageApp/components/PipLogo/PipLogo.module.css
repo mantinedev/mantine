@@ -1,0 +1,11 @@
+.mark {
+  flex-shrink: 0;
+}
+
+.word {
+  font-family: var(--mantine-font-family-headings);
+  font-weight: 900;
+  font-size: 26px;
+  color: var(--mantine-color-bright);
+  letter-spacing: -0.02em;
+}

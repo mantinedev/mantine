@@ -8,16 +8,16 @@ import { useState } from 'react';
 import { Button, Group, Stack, Text } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
 
-function InputWithDebounce({ onChange }) {
+function InputWithDebounce({ onChange }: { onChange: (value: string) => void }) {
   const [innerValue, setInnerValue] = useState('');
   const debouncedCallback = useDebouncedCallback(
-    (newInnerValue) => {
+    (newInnerValue: string) => {
       onChange(newInnerValue);
     },
     { delay: 2000, flushOnUnmount: true }
   );
 
-  const handleChange = (newInnerValue) => {
+  const handleChange = (newInnerValue: string) => {
     setInnerValue(newInnerValue);
     debouncedCallback(newInnerValue);
   };

@@ -14,6 +14,8 @@ function Demo() {
       series={[{ name: 'temperature', label: 'Avg. Temperature' }]}
       dataKey="date"
       type="gradient"
+      dotProps={{ fill: 'var(--mantine-color-neutral-7)' }}
+      activeDotProps={{ fill: 'var(--mantine-color-neutral-7)' }}
       gradientStops={[
         { offset: 0, color: 'red.6' },
         { offset: 20, color: 'orange.6' },
@@ -39,6 +41,8 @@ function Demo() {
       series={[{ name: 'temperature', label: 'Avg. Temperature' }]}
       dataKey="date"
       type="gradient"
+      dotProps={{ fill: 'var(--mantine-color-neutral-7)' }}
+      activeDotProps={{ fill: 'var(--mantine-color-neutral-7)' }}
       gradientStops={[
         { offset: 0, color: 'red.6' },
         { offset: 20, color: 'orange.6' },

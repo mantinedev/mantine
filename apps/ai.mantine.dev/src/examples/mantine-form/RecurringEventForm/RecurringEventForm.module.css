@@ -1,0 +1,5 @@
+.json {
+  width: max-content;
+  margin: 0;
+  padding-bottom: var(--mantine-spacing-xs);
+}

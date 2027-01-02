@@ -4,6 +4,7 @@
 
 .row {
   padding-block: 3px;
+  padding-inline-start: calc(var(--label-offset) + 4px);
   padding-inline-end: 4px;
 
   &[data-selected] {
@@ -11,9 +12,8 @@
     color: var(--mantine-color-bright);
   }
 
-  &:hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
-
+  &:hover,
+  &:focus-within {
     .actions {
       opacity: 1;
     }
@@ -21,6 +21,10 @@
     .count {
       opacity: 0;
     }
+  }
+
+  &:hover {
+    background-color: var(--mantine-color-neutral-2);
   }
 }
 

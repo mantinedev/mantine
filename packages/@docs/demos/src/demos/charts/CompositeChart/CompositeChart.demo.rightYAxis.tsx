@@ -4,13 +4,13 @@ import { biaxialData, biaxialDataCode } from './_data';
 
 const code = `
 import { CompositeChart } from '@mantine/charts';
-import { data } from './data';
+import { biaxialData } from './data';
 
 function Demo() {
   return (
     <CompositeChart
       h={300}
-      data={data}
+      data={biaxialData}
       dataKey="name"
       withRightYAxis
       yAxisLabel="uv"

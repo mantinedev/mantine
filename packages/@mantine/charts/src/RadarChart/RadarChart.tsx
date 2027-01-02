@@ -22,6 +22,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  getContrastColor,
   getThemeColor,
   MantineColor,
   StylesApiProps,
@@ -35,6 +36,7 @@ import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip';
 import { MantineChartDotProps } from '../types';
 import { getLegendPosition } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from './RadarChart.module.css';
 
 export interface RadarChartSeries {
@@ -56,31 +58,31 @@ export type RadarChartCssVariables = {
 
 export interface RadarChartProps
   extends BoxProps, StylesApiProps<RadarChartFactory>, ElementProps<'div'> {
-  /** Data used in the chart */
+  /** Data used in the chart @category appearance */
   data: Record<string, any>[];
 
-  /** Determines which data should be consumed from the `data` array. */
+  /** Determines which data should be consumed from the `data` array. @category appearance */
   series: RadarChartSeries[];
 
-  /** Key of the `data` object for axis values */
+  /** Key of the `data` object for axis values @category appearance */
   dataKey: string;
 
-  /** Controls color of the grid lines. By default, color depends on the color scheme. */
+  /** Controls color of the grid lines. By default, color depends on the color scheme. @category appearance */
   gridColor?: MantineColor;
 
-  /** Controls color of all text elements. By default, color depends on the color scheme. */
+  /** Controls color of all text elements. By default, color depends on the color scheme. @category appearance */
   textColor?: MantineColor;
 
-  /** Determines whether PolarGrid component should be displayed @default true. */
+  /** Determines whether PolarGrid component should be displayed @default true. @category appearance */
   withPolarGrid?: boolean;
 
-  /** Determines whether PolarAngleAxis component should be displayed @default true */
+  /** Determines whether PolarAngleAxis component should be displayed @default true @category appearance */
   withPolarAngleAxis?: boolean;
 
-  /** Determines whether PolarRadiusAxisProps component should be displayed @default false */
+  /** Determines whether PolarRadiusAxisProps component should be displayed @default false @category appearance */
   withPolarRadiusAxis?: boolean;
 
-  /** Determines whether Tooltip component should be displayed @default false */
+  /** Determines whether Tooltip component should be displayed @default false @category appearance */
   withTooltip?: boolean;
 
   /** Props passed down to recharts Radar component */
@@ -106,25 +108,25 @@ export interface RadarChartProps
   /** Props passed down to recharts Tooltip component */
   tooltipProps?: Omit<TooltipProps<any, any>, 'ref'>;
 
-  /** Tooltip position animation duration in ms @default 0 */
+  /** Tooltip position animation duration in ms @default 0 @category appearance */
   tooltipAnimationDuration?: number;
 
-  /** Determines whether the legend should be displayed @default false */
+  /** Determines whether the legend should be displayed @default false @category appearance */
   withLegend?: boolean;
 
-  /** Determines whether dots should be displayed @default false */
+  /** Determines whether dots should be displayed @default false @category appearance */
   withDots?: boolean;
 
   /** Props passed down to all dots. Ignored if `withDots={false}` is set. */
   dotProps?: MantineChartDotProps;
 
-  /** Props passed down to all active dots. Ignored if `withDots={false}` is set. */
+  /** Props passed down to all active dots. Ignored if `withDots={false}` or `withTooltip={false}` is set. */
   activeDotProps?: MantineChartDotProps;
 
-  /** Additional components that are rendered inside recharts `RadarChart` component */
+  /** Additional components that are rendered inside recharts `RadarChart` component @category appearance */
   children?: React.ReactNode;
 
-  /** Determines whether the chart should be keyboard-navigable with the recharts accessibility layer, `true` by default */
+  /** Determines whether the chart should be keyboard-navigable with the recharts accessibility layer, `true` by default @category accessibility */
   accessibilityLayer?: boolean;
 }
 
@@ -239,9 +241,9 @@ export const RadarChart = factory<RadarChartFactory>((_props) => {
           : false
       }
       activeDot={
-        withDots
+        withDots && withTooltip
           ? {
-              fill: getThemeColor(item.color, theme),
+              fill: getContrastColor({ color: item.color, theme }),
               stroke: getThemeColor(item.color, theme),
               ...activeDotProps,
             }
@@ -253,17 +255,24 @@ export const RadarChart = factory<RadarChartFactory>((_props) => {
     />
   ));
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    root: { ...getStyles('root'), ...others },
+    props: others,
+    chart: radarChartProps,
+    accessibilityLayer,
+    children,
+  });
+
   return (
-    <Box {...getStyles('root')} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer {...getStyles('container')}>
         <ReChartsRadarChart
           data={data}
-          accessibilityLayer={accessibilityLayer}
           {...radarChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(radarChartProps?.accessibilityLayer ?? accessibilityLayer) && (
-            <ChartAnnouncer series={series} labelKey={dataKey} />
-          )}
+          {enabled && <ChartAnnouncer series={series} labelKey={dataKey} />}
           {withPolarGrid && <PolarGrid stroke="var(--chart-grid-color)" {...polarGridProps} />}
           {withPolarAngleAxis && <PolarAngleAxis dataKey={dataKey} {...polarAngleAxisProps} />}
           {withPolarRadiusAxis && (

@@ -135,6 +135,110 @@ describe('@mantine/hooks/use-hotkey', () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores events from inputs inside shadow root', () => {
+    const handler = jest.fn();
+    const host = document.createElement('div');
+    const input = document.createElement('input');
+    host.attachShadow({ mode: 'open' }).appendChild(input);
+    document.body.appendChild(host);
+
+    renderHook(() => useHotkeys([['K', handler]]));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', bubbles: true, composed: true }));
+    expect(handler).not.toHaveBeenCalled();
+
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', bubbles: true, composed: true }));
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    document.body.removeChild(host);
+  });
+
+  it('prefers a hotkey that names the typed character over one matched by position', () => {
+    const character = jest.fn();
+    const position = jest.fn();
+    renderHook(() =>
+      useHotkeys([
+        ['ctrl+1', position],
+        ['ctrl+&', character],
+      ])
+    );
+    dispatchEvent({ ctrlKey: true, key: '&', code: 'Digit1' });
+    expect(character).toHaveBeenCalledTimes(1);
+    expect(position).not.toHaveBeenCalled();
+  });
+
+  it('prefers the closest match across separate useHotkeys calls', () => {
+    const character = jest.fn();
+    const position = jest.fn();
+    renderHook(() => useHotkeys([['ctrl+1', position]]));
+    const { unmount } = renderHook(() => useHotkeys([['ctrl+&', character]]));
+
+    dispatchEvent({ ctrlKey: true, key: '&', code: 'Digit1' });
+    expect(character).toHaveBeenCalledTimes(1);
+    expect(position).not.toHaveBeenCalled();
+
+    unmount();
+    dispatchEvent({ ctrlKey: true, key: '&', code: 'Digit1' });
+    expect(character).toHaveBeenCalledTimes(1);
+    expect(position).toHaveBeenCalledTimes(1);
+  });
+
+  it('prefers a hotkey that names shift across separate useHotkeys calls', () => {
+    const plus = jest.fn();
+    const shiftPlus = jest.fn();
+    renderHook(() => useHotkeys([['[plus]', plus]]));
+    renderHook(() => useHotkeys([['shift+[plus]', shiftPlus]]));
+
+    dispatchEvent({ shiftKey: true, key: '+', code: 'Equal' });
+    expect(shiftPlus).toHaveBeenCalledTimes(1);
+    expect(plus).not.toHaveBeenCalled();
+  });
+
+  it('fires the same hotkey in every useHotkeys call', () => {
+    const first = jest.fn();
+    const second = jest.fn();
+    renderHook(() => useHotkeys([['ctrl+K', first]]));
+    renderHook(() => useHotkeys([['ctrl+K', second]]));
+
+    dispatchEvent({ ctrlKey: true, key: 'k', code: 'KeyK' });
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not let a call that ignores the event target block other calls', () => {
+    const ignoresInputs = jest.fn();
+    const allowsInputs = jest.fn();
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    renderHook(() => useHotkeys([['ctrl+&', ignoresInputs]]));
+    renderHook(() => useHotkeys([['ctrl+1', allowsInputs]], []));
+
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { ctrlKey: true, key: '&', code: 'Digit1', bubbles: true })
+    );
+    expect(ignoresInputs).not.toHaveBeenCalled();
+    expect(allowsInputs).toHaveBeenCalledTimes(1);
+
+    document.body.removeChild(input);
+  });
+
+  it('does not hand the event to another call when the matched call unmounts itself', () => {
+    const position = jest.fn();
+    const { unmount } = renderHook(() => useHotkeys([['ctrl+&', () => unmount()]]));
+    renderHook(() => useHotkeys([['ctrl+1', position]]));
+
+    dispatchEvent({ ctrlKey: true, key: '&', code: 'Digit1' });
+    expect(position).not.toHaveBeenCalled();
+  });
+
+  it('stops other calls when a handler calls stopImmediatePropagation', () => {
+    const second = jest.fn();
+    renderHook(() => useHotkeys([['ctrl+K', (event) => event.stopImmediatePropagation()]]));
+    renderHook(() => useHotkeys([['ctrl+K', second]]));
+
+    dispatchEvent({ ctrlKey: true, key: 'k', code: 'KeyK' });
+    expect(second).not.toHaveBeenCalled();
+  });
+
   it('removes the listener on unmount', () => {
     const handler = jest.fn();
     const { unmount } = renderHook(() => useHotkeys([['ctrl+S', handler]]));

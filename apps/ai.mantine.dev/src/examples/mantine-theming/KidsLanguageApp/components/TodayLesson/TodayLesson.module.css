@@ -1,0 +1,59 @@
+.card {
+  border-width: 2px;
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.content {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-md);
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.texts {
+  min-width: 0;
+}
+
+.eyebrow {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.title {
+  color: var(--mantine-color-bright);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  margin-top: var(--mantine-spacing-lg);
+
+  @media (min-width: $mantine-breakpoint-xs) {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+}
+
+.progress {
+  flex: 1;
+  min-width: 0;
+}
+
+.progressLabel {
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.progressValue {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.start {
+  flex-shrink: 0;
+  min-width: 180px;
+  font-size: var(--mantine-font-size-xl);
+}

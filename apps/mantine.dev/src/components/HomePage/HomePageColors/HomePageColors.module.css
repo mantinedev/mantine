@@ -1,0 +1,39 @@
+.root {
+  padding-block: var(--hp-block-spacing);
+}
+
+.playground {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+  margin-top: var(--mantine-spacing-xl);
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-lg);
+  border: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-6));
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    padding: var(--mantine-spacing-xs);
+  }
+}
+
+.controls {
+  padding: var(--mantine-spacing-lg);
+  border-radius: var(--mantine-radius-md);
+  border: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-6));
+  background-color: var(--mantine-color-body);
+}
+
+.label {
+  font-weight: var(--mantine-font-weight-medium);
+  margin-bottom: 6px;
+}

@@ -1,7 +1,7 @@
-import { cloneElement, isValidElement, useCallback } from 'react';
+import { useCallback } from 'react';
 import { factory, Factory, Popover, PopoverProps, useProps } from '@mantine/core';
 import { useUncontrolled } from '@mantine/hooks';
-import type { EmojiPickerEmoji } from '../../types';
+import { EmojiPickerEmoji } from '../../types';
 import { EmojiPicker, EmojiPickerProps } from '../EmojiPicker';
 import classes from './EmojiPickerPopover.module.css';
 
@@ -9,19 +9,19 @@ export interface EmojiPickerPopoverProps extends EmojiPickerProps {
   /** Props passed to the `Popover` component, use `opened`, `defaultOpened` and `onOpenedChange` props to control opened state */
   popoverProps?: Omit<PopoverProps, 'children' | 'opened' | 'defaultOpened' | 'onChange'>;
 
-  /** Controlled popover opened state */
+  /** Controlled popover opened state @category state */
   opened?: boolean;
 
-  /** Default popover opened state for uncontrolled mode */
+  /** Default popover opened state for uncontrolled mode @category state */
   defaultOpened?: boolean;
 
-  /** Called when popover opened state changes */
+  /** Called when popover opened state changes @category state */
   onOpenedChange?: (opened: boolean) => void;
 
-  /** Determines whether the popover closes after emoji is selected @default true */
+  /** Determines whether the popover closes after emoji is selected @default true @category behavior */
   closeOnSelect?: boolean;
 
-  /** Popover target element */
+  /** Popover target element @category appearance */
   children: React.ReactNode;
 }
 
@@ -64,17 +64,6 @@ export const EmojiPickerPopover = factory<EmojiPickerPopoverFactory>((_props) =>
     onChange: onSkinToneChange,
   });
 
-  const isUncontrolled = openedProp === undefined;
-  const target =
-    isUncontrolled && isValidElement<{ onClick?: (event: React.MouseEvent) => void }>(children)
-      ? cloneElement(children, {
-          onClick: (event: React.MouseEvent) => {
-            setOpened(!opened);
-            children.props.onClick?.(event);
-          },
-        })
-      : children;
-
   const handleEmojiSelect = useCallback(
     (emoji: EmojiPickerEmoji) => {
       onEmojiSelect?.(emoji);
@@ -95,7 +84,7 @@ export const EmojiPickerPopover = factory<EmojiPickerPopoverFactory>((_props) =>
       opened={opened}
       onChange={setOpened}
     >
-      <Popover.Target>{target}</Popover.Target>
+      <Popover.Target toggleOnPress={openedProp === undefined}>{children}</Popover.Target>
       <Popover.Dropdown className={classes.dropdown}>
         <EmojiPicker
           {...pickerProps}

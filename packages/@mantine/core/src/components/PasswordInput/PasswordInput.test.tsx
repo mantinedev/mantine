@@ -258,6 +258,46 @@ describe('@mantine/core/PasswordInput', () => {
     ]);
   });
 
+  it('keeps external help when there is no wrapper message', () => {
+    render(
+      <>
+        <span id="policy">Use at least twelve characters</span>
+        <PasswordInput label="Password" aria-describedby="policy" warning />
+      </>
+    );
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(
+      'Use at least twelve characters'
+    );
+  });
+
+  it('combines wrapper and external descriptions once as validation changes', () => {
+    const field = (error?: string) => (
+      <>
+        <span id="policy">Use a unique phrase</span>
+        <PasswordInput
+          id="password"
+          label="Password"
+          description="Spaces are allowed"
+          warning="Avoid repeated words"
+          error={error}
+          aria-describedby="policy password-description"
+        />
+      </>
+    );
+    const { rerender } = render(field('Too short'));
+    const input = screen.getByLabelText('Password');
+    expect(input).toHaveAccessibleDescription('Too short Spaces are allowed Use a unique phrase');
+
+    rerender(field());
+    expect(input).toHaveAccessibleDescription(
+      'Avoid repeated words Spaces are allowed Use a unique phrase'
+    );
+    expect(input).toHaveAttribute(
+      'aria-describedby',
+      'password-warning password-description policy'
+    );
+  });
+
   it('takes aria-describedby from InputWrapperContext', () => {
     function DescribedBy({ children }: { children: React.ReactNode }) {
       const ctx = use(InputWrapperContext);
@@ -277,6 +317,36 @@ describe('@mantine/core/PasswordInput', () => {
     );
 
     expect(screen.getByLabelText('Password')).toHaveAttribute('aria-describedby', 'field-help');
+  });
+
+  it('sets aria-invalid on the input when error is set', () => {
+    const { rerender } = render(<PasswordInput label="Password" error="Error" />);
+    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true');
+
+    rerender(<PasswordInput label="Password" />);
+    expect(screen.getByLabelText('Password')).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('renders loader and does not pass loading props to the input', () => {
+    const { container, rerender } = render(
+      <PasswordInput label="Password" loading loadingPosition="left" inputSize="5" />
+    );
+    const input = screen.getByLabelText('Password');
+
+    expect(
+      container.querySelector(
+        '.mantine-PasswordInput-section[data-position="left"] .mantine-Loader-root'
+      )
+    ).toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-busy', 'true');
+    expect(input).toHaveAttribute('size', '5');
+    expect(input).not.toHaveAttribute('loading');
+    expect(input).not.toHaveAttribute('loadingposition');
+    expect(input).not.toHaveAttribute('inputsize');
+
+    rerender(<PasswordInput label="Password" />);
+    expect(container.querySelector('.mantine-Loader-root')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Password')).not.toHaveAttribute('aria-busy');
   });
 
   it('displays loader with loaderProps when loading prop is set', () => {

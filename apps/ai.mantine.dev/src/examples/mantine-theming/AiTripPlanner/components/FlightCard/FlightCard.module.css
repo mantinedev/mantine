@@ -1,0 +1,115 @@
+.card {
+  container-type: inline-size;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+
+  &[data-added] {
+    outline-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+}
+
+.main {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.airlineRow {
+  min-width: 0;
+}
+
+.airline {
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+  min-width: 0;
+}
+
+.badge {
+  flex-shrink: 0;
+}
+
+.route {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-xs);
+  max-width: 280px;
+}
+
+.time {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.track {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 40px;
+}
+
+.line {
+  flex: 1;
+  height: 1px;
+  background-color: var(--mantine-color-border);
+}
+
+.plane {
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+.side {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  flex-shrink: 0;
+}
+
+.price {
+  text-align: end;
+}
+
+.amount {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.button {
+  flex-shrink: 0;
+}
+
+.added {
+  color: var(--mantine-primary-color-text);
+  min-width: 110px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* In a narrow card the price and button take their own row. */
+@container (max-width: 420px) {
+  .side {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .price {
+    text-align: start;
+  }
+}

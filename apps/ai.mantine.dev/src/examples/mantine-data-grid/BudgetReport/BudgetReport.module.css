@@ -1,0 +1,120 @@
+.root {
+  max-width: 1360px;
+  padding: clamp(16px, 3vw, 32px);
+  margin-inline: auto;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px 24px;
+}
+
+.period {
+  width: min(100%, 220px);
+}
+
+.grouping {
+  padding-bottom: 8px;
+}
+
+.count {
+  margin-left: auto;
+  padding-bottom: 6px;
+  white-space: nowrap;
+}
+
+.actions {
+  margin-block: 0 -4px;
+}
+
+.varianceCell {
+  min-width: 0;
+}
+
+.varianceNumber {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.overBudget {
+  color: var(--mantine-color-red-text);
+}
+
+.underBudget {
+  color: var(--mantine-color-teal-text);
+}
+
+.totalFoot {
+  position: sticky;
+  bottom: -4px;
+  z-index: 3;
+  background: var(--mantine-color-body);
+  box-shadow: 0 -1px 0 var(--mantine-color-default-border);
+}
+
+.mobileItem {
+  min-width: 0;
+}
+
+.mobileName {
+  flex: 1;
+  min-width: 0;
+}
+
+.mobileMetrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobileVariance {
+  grid-column: 1 / -1;
+}
+
+.mobileTotal {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding: 12px;
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+@media (max-width: 48em) {
+  .root {
+    padding: 16px;
+  }
+
+  .toolbar {
+    display: grid;
+    gap: 12px;
+  }
+
+  .period {
+    width: 100%;
+  }
+
+  .grouping,
+  .count {
+    margin: 0;
+    padding: 0;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .exportButton {
+    grid-column: 1 / -1;
+  }
+
+  .mobileMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

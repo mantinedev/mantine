@@ -2,10 +2,6 @@
   padding-block: var(--hp-block-spacing);
 }
 
-.description {
-  max-width: 800px;
-}
-
 .grid {
   margin-top: var(--mantine-spacing-xl);
 }
@@ -37,14 +33,14 @@
   flex-direction: column;
   justify-content: center;
   padding: var(--mantine-spacing-lg);
-  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+  background-color: light-dark(var(--mantine-color-surface-muted), var(--mantine-color-dark-8));
   border-bottom-left-radius: calc(var(--mantine-radius-lg) - 1px);
   border-bottom-right-radius: calc(var(--mantine-radius-lg) - 1px);
 }
 
 .demoDescription {
   font-size: var(--mantine-font-size-xs);
-  color: var(--mantine-color-dimmed);
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
 }
 
 .demoControl {

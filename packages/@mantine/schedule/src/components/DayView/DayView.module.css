@@ -6,17 +6,10 @@
   border-radius: var(--day-view-radius);
   overflow: hidden;
 
-  @mixin where-light {
-    --day-view-border-color: var(--mantine-color-gray-3);
-    --day-view-business-hours-bg: var(--mantine-color-white);
-    --day-view-non-business-hours-bg: var(--mantine-color-gray-0);
-  }
+  --day-view-border-color: var(--mantine-color-border);
+  --day-view-business-hours-bg: var(--mantine-color-body);
 
-  @mixin where-dark {
-    --day-view-border-color: var(--mantine-color-dark-4);
-    --day-view-business-hours-bg: var(--mantine-color-dark-7);
-    --day-view-non-business-hours-bg: var(--mantine-color-dark-6);
-  }
+  --day-view-non-business-hours-bg: var(--mantine-color-surface-muted);
 }
 
 .dayViewHeader {
@@ -45,6 +38,11 @@
 
 .dayViewTimeSlots {
   position: relative;
+
+  & :where([data-continues-before]) > :where([data-edge='top']),
+  & :where([data-continues-after]) > :where([data-edge='bottom']) {
+    display: none;
+  }
 
   /* Cascade events stack with an unbounded z-index, keep them out of the sticky header's layer */
   &:where(:has([data-cascade])) {
@@ -128,13 +126,13 @@
 
   @mixin hover {
     background-image: none;
+    background-color: var(--mantine-color-hover);
+  }
 
-    @mixin where-light {
-      background-color: var(--mantine-color-gray-1);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-5);
+  &:where([data-non-business-hours]) {
+    @mixin hover {
+      background-image: none;
+      background-color: var(--mantine-color-hover-strong);
     }
   }
 
@@ -164,13 +162,7 @@
   &:where([data-drop-target]) {
     background-image: none;
 
-    @mixin where-light {
-      background-color: var(--mantine-color-blue-1);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-5);
-    }
+    background-color: var(--mantine-primary-color-light);
 
     &::before {
       content: '';
@@ -248,6 +240,10 @@
   color: var(--bg-event-color);
 
   &:where([data-interactive]) {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    text-align: start;
     pointer-events: auto;
     cursor: pointer;
     user-select: none;
@@ -340,7 +336,15 @@
 
   &:where([data-invalid]) {
     border-color: var(--mantine-color-error);
-    background-color: transparent;
-    opacity: 0.4;
+    background-color: var(--mantine-color-red-light);
+    opacity: 1;
+  }
+}
+
+.dayView:where([data-drop-invalid]) .dayViewSlot:where([data-drop-target]) {
+  background-color: var(--mantine-color-red-light);
+
+  &::before {
+    border-color: var(--mantine-color-error);
   }
 }

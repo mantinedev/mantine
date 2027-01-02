@@ -11,8 +11,8 @@ const groceries = [
 ];
 
 export function DropdownAnimation() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [value, setValue] = useState<string | null>(null);
@@ -25,22 +25,23 @@ export function DropdownAnimation() {
 
   return (
     <Combobox
-      store={combobox}
+      store={store}
       withinPortal={false}
       transitionProps={{ duration: 200, transition: 'pop' }}
       onOptionSubmit={(val) => {
         setValue(val);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
     >
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
           pointer
           rightSection={<Combobox.Chevron />}
-          onClick={() => combobox.toggleDropdown()}
+          onBlur={() => store.closeDropdown()}
           rightSectionPointerEvents="none"
+          aria-label="Pick value"
         >
           {value || <Input.Placeholder>Pick value</Input.Placeholder>}
         </InputBase>

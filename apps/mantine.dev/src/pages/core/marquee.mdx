@@ -6,49 +6,62 @@ export default Layout(MDX_DATA.Marquee);
 
 ## Usage
 
-`Marquee` component creates a continuous scrolling animation for its children.
-It is commonly used for displaying logos, testimonials, or any repeating content.
+`Marquee` scrolls its children continuously, for example a row of logos or testimonials:
 
 <Demo data={MarqueeDemos.usage} />
 
 ## Pause on hover
 
-Set `pauseOnHover` prop to pause the animation when the user hovers over the component:
+Set `pauseOnHover` prop to pause the animation when the user hovers over the component
+or moves focus inside it:
 
 <Demo data={MarqueeDemos.pauseOnHover} />
 
+## Pause control
+
+Set `playing={false}` to pause the animation. Content that moves for more than five seconds
+must have a control to pause it ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)):
+
+<Demo data={MarqueeDemos.playing} />
+
 ## Vertical orientation
 
-Set `orientation="vertical"` to scroll content vertically. Note that you need to set
-a fixed height on the container for vertical scrolling:
+Set `orientation="vertical"` to scroll content vertically. The container must have
+a fixed height:
 
 <Demo data={MarqueeDemos.vertical} />
 
 ## Multiple rows
 
-You can combine multiple `Marquee` components with different directions to create
-more complex layouts:
+Combine several `Marquee` components with different directions:
 
 <Demo data={MarqueeDemos.multipleRows} />
 
 ## Fade edges
 
-By default, `Marquee` displays gradient fade on edges to create a smooth transition effect.
-You can customize the fade using the following props:
-
-- `fadeEdges` – enables/disables fade gradient (default: `true`)
-- `fadeEdgeColor` – color of the fade gradient (default: `var(--mantine-color-body)`)
-- `fadeEdgeSize` – size of the fade area (default: `5%`)
+When the marquee sits on a colored surface, match `fadeEdgeColor` to its background:
 
 <Demo data={MarqueeDemos.fadeEdges} />
 
 ## Customization
 
-Use the following props to customize the marquee behavior:
-
-- `reverse` – reverses animation direction
-- `repeat` – number of times children are repeated (default: 4)
-- `duration` – animation duration in ms (default: 100000)
-- `gap` – gap between repeated children, key of `theme.spacing` or any valid CSS value
+Use `reverse`, `duration` and `gap` props to change the direction, speed and spacing of the
+animation. `repeat` sets the minimum number of copies, more are added to fill wide containers:
 
 <Demo data={MarqueeDemos.configurator} />
+
+## Accessibility
+
+Enable `respectReducedMotion` in your theme to stop the marquee for people who prefer reduced motion:
+
+```tsx
+import { MantineProvider, Marquee } from '@mantine/core';
+
+function Demo() {
+  return (
+    <MantineProvider theme={{ respectReducedMotion: true }}>
+      <Marquee>Registration is open until Friday.</Marquee>
+    </MantineProvider>
+  );
+}
+```

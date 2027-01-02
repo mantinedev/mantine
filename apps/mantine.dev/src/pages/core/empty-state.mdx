@@ -6,28 +6,26 @@ export default Layout(MDX_DATA.EmptyState);
 
 ## Usage
 
-`EmptyState` displays a placeholder for "no data" situations: empty search results, empty
-tables and lists, first-run states or error illustrations with an optional call to action.
-The simplest way to use it is with `icon`, `title` and `description` props:
+Use `EmptyState` when a list or search has no results:
 
 <Demo data={EmptyStateDemos.usage} />
 
 ## Compound components
 
-For full control over the content, use compound components instead of or together with
-the shorthand props:
+For full control over the content, use compound components instead of the shorthand props:
 
 <Demo data={EmptyStateDemos.compound} />
 
-When both are used, the content from `icon`, `title` and `description` props
-is rendered first, followed by `children`:
+Both can be combined, `children` are rendered after the content from the props.
+`EmptyState.Indicator` is always rendered first, and the `icon` prop replaces it when both are set:
 
 ```tsx
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Button, EmptyState } from '@mantine/core';
 
 function Demo() {
   return (
-    <EmptyState icon={<Icon />} title="No results found">
+    <EmptyState icon={<MagnifyingGlassIcon />} title="No results found">
       {/* Rendered after the title */}
       <EmptyState.Actions>
         <Button variant="default">Reset filters</Button>
@@ -39,23 +37,25 @@ function Demo() {
 
 ## Variant
 
-Set the `variant` prop to `filled` or `light` to display the icon inside a colored circular
-indicator. Use the `color` prop to change the indicator color. If `variant` is not set, the icon
-is displayed with a dimmed color:
+Set `variant` to `filled` or `light` to display the icon inside a colored circle,
+use `color` to change its color:
 
 <Demo data={EmptyStateDemos.variant} />
 
 ## Indicator background
 
-Set `withIndicatorBackground` prop to display a neutral circular background behind the indicator
-without setting a `variant`:
+Set `withIndicatorBackground` to display a neutral circle behind the icon without a `variant`:
 
 <Demo data={EmptyStateDemos.indicatorBackground} />
 
-## Title heading level
+<StylesApiSelectors component="EmptyState" />
 
-By default, `EmptyState.Title` renders a `div` element. Set the `order` prop to render
-it as an `h1`–`h6` heading:
+<Demo data={EmptyStateDemos.stylesApi} />
+
+## Accessibility
+
+<span id="title-heading-level">The `title` prop renders a `div` by default.</span>
+If the empty state needs a heading, set `order` on `EmptyState.Title` to match the surrounding heading levels:
 
 ```tsx
 import { EmptyState } from '@mantine/core';
@@ -69,12 +69,46 @@ function Demo() {
 }
 ```
 
-<StylesApiSelectors component="EmptyState" />
+The indicator is decorative and hidden from screen readers. Put its meaning in the title or description:
 
-<Demo data={EmptyStateDemos.stylesApi} />
+```tsx
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { EmptyState } from '@mantine/core';
 
-## Accessibility
+function Demo() {
+  return <EmptyState icon={<MagnifyingGlassIcon />} title="No search results" />;
+}
+```
 
-- The root element does not have a landmark role
-- `EmptyState.Title` is not a heading by default, set the `order` prop to change that
-- Make sure that action buttons have accessible labels
+To announce an empty search result, keep the `role="status"` container mounted and update its contents:
+
+```tsx
+import { EmptyState } from '@mantine/core';
+
+function SearchStatus({ resultCount }: { resultCount: number }) {
+  return (
+    <div role="status">
+      {resultCount === 0 && <EmptyState title="No search results" />}
+    </div>
+  );
+}
+```
+
+Give each action button a descriptive label. For an icon-only button, use `aria-label`:
+
+```tsx
+import { PlusIcon } from '@phosphor-icons/react';
+import { ActionIcon, EmptyState } from '@mantine/core';
+
+function EmptyProjects({ onCreate }: { onCreate: () => void }) {
+  return (
+    <EmptyState title="No projects yet">
+      <EmptyState.Actions>
+        <ActionIcon aria-label="Create a project" onClick={onCreate}>
+          <PlusIcon />
+        </ActionIcon>
+      </EmptyState.Actions>
+    </EmptyState>
+  );
+}
+```

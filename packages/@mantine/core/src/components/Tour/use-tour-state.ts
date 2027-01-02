@@ -8,7 +8,49 @@ import {
 } from '@mantine/hooks';
 import { useDirection } from '../../core';
 
+const KEYBOARD_LAYER_SELECTOR =
+  '[data-mantine-tour-tooltip], [data-mantine-escape-popover], [aria-modal="true"], dialog[open], [role="dialog"], [role="alertdialog"]';
+
+function isTourKey(event: KeyboardEvent, tourId: string, target: HTMLElement | null) {
+  const path = event.composedPath();
+  const isArrow = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+
+  if (
+    (isArrow && target && path.includes(target)) ||
+    path.some(
+      (node) =>
+        node instanceof Element &&
+        (node.getAttribute('data-mantine-stop-propagation') === 'true' ||
+          (isArrow && node.matches('[role="slider"]')))
+    )
+  ) {
+    return false;
+  }
+
+  const layer = path.find(
+    (node): node is Element => node instanceof Element && node.matches(KEYBOARD_LAYER_SELECTOR)
+  );
+  if (!layer) {
+    return true;
+  }
+
+  if (layer.hasAttribute('data-mantine-tour-tooltip')) {
+    return layer.getAttribute('data-mantine-tour-tooltip') === tourId;
+  }
+
+  return (
+    !layer.hasAttribute('data-mantine-escape-popover') &&
+    Array.from(layer.querySelectorAll('[data-mantine-tour-control]')).some(
+      (control) =>
+        control.getAttribute('data-mantine-tour-control') === tourId &&
+        control.closest(KEYBOARD_LAYER_SELECTOR) === layer
+    )
+  );
+}
+
 export interface UseTourStateInput {
+  tourId: string;
+  compound?: boolean;
   active: boolean | undefined;
   onClose: (() => void) | undefined;
   step: number | undefined;
@@ -23,6 +65,8 @@ export interface UseTourStateInput {
 }
 
 export function useTourState({
+  tourId,
+  compound = false,
   active,
   onClose,
   step,
@@ -46,6 +90,7 @@ export function useTourState({
   });
 
   const [beaconOpenStep, setBeaconOpenStep] = useState<number | null>(null);
+  const [exitingBeaconStep, setExitingBeaconStep] = useState<number | null>(null);
 
   const resetUncontrolledStep = useEffectEvent(() => {
     const initialStep = defaultStep ?? 0;
@@ -57,16 +102,26 @@ export function useTourState({
   const wasActiveRef = useRef(!!active);
 
   useEffect(() => {
-    if (wasActiveRef.current && !active) {
+    if (active) {
+      setExitingBeaconStep(null);
+    } else if (wasActiveRef.current) {
+      setExitingBeaconStep(beaconOpenStep);
+      setBeaconOpenStep(null);
       resetUncontrolledStep();
     }
     wasActiveRef.current = !!active;
   }, [active]);
 
-  const showTooltip = !!active && (mode === 'guided' || beaconOpenStep !== null);
-  const displayStepIndex =
-    mode === 'beacon' && beaconOpenStep !== null ? beaconOpenStep : currentStep;
+  const beaconStep = beaconOpenStep ?? exitingBeaconStep;
+  const displayStepIndex = mode === 'beacon' ? (beaconStep ?? currentStep) : currentStep;
+  const hasStep =
+    compound ||
+    (Number.isInteger(displayStepIndex) && displayStepIndex >= 0 && displayStepIndex < stepsCount);
+  const tooltipRequested = !!active && (mode === 'guided' || beaconOpenStep !== null);
+  const showTooltip = tooltipRequested && hasStep;
+  const missingStep = tooltipRequested && !hasStep;
   const openStep = showTooltip && displayStepIndex >= 0 ? displayStepIndex : null;
+  const returnFocus = useFocusReturn({ opened: !!active, shouldReturnFocus: true });
 
   const reportedStepRef = useRef<number | null>(null);
   const emitStepClose = useEffectEvent((index: number) => onStepClose(index));
@@ -83,6 +138,12 @@ export function useTourState({
 
     if (previousStep !== null) {
       emitStepClose(previousStep);
+      if (missingStep) {
+        setBeaconOpenStep(null);
+        if (!document.activeElement || document.activeElement === document.body) {
+          returnFocus();
+        }
+      }
     }
 
     if (openStep !== null) {
@@ -114,13 +175,30 @@ export function useTourState({
     setCurrentStep(index);
   };
 
-  useFocusReturn({ opened: !!active, shouldReturnFocus: true });
+  const tourKeys = useRef(new WeakSet<KeyboardEvent>());
+  const arrowsEnabled = showTooltip && mode === 'guided' && withKeyboardNavigation;
+  const escapeEnabled = tooltipRequested && closeOnEscape;
 
-  const isInsideTarget = (event: KeyboardEvent) =>
-    !!targetRef.current && event.target instanceof Node && targetRef.current.contains(event.target);
+  useWindowEvent(
+    'keydown',
+    (event) => {
+      if (
+        !event.isComposing &&
+        ((escapeEnabled && event.key === 'Escape') ||
+          (arrowsEnabled && (event.key === 'ArrowLeft' || event.key === 'ArrowRight'))) &&
+        isTourKey(event, tourId, targetRef.current)
+      ) {
+        tourKeys.current.add(event);
+      }
+    },
+    { capture: true }
+  );
+
+  const canHandleKey = (event: KeyboardEvent) =>
+    tourKeys.current.delete(event) && !event.defaultPrevented;
 
   const goToNextStep = (event: KeyboardEvent) => {
-    if (isInsideTarget(event)) {
+    if (!canHandleKey(event)) {
       return;
     }
 
@@ -134,7 +212,7 @@ export function useTourState({
   };
 
   const goToPreviousStep = (event: KeyboardEvent) => {
-    if (isInsideTarget(event)) {
+    if (!canHandleKey(event)) {
       return;
     }
 
@@ -147,7 +225,7 @@ export function useTourState({
 
   const arrowHotkeys: HotkeyItem[] = [];
 
-  if (active && mode === 'guided' && withKeyboardNavigation) {
+  if (arrowsEnabled) {
     arrowHotkeys.push([
       dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight',
       goToNextStep,
@@ -161,22 +239,16 @@ export function useTourState({
   }
 
   useHotkeys(arrowHotkeys);
-  useWindowEvent(
-    'keydown',
-    (event) => {
-      if (
-        event.key === 'Escape' &&
-        showTooltip &&
-        closeOnEscape &&
-        !event.isComposing &&
-        (event.target as HTMLElement | null)?.getAttribute?.('data-mantine-stop-propagation') !==
-          'true'
-      ) {
-        close();
-      }
-    },
-    { capture: true }
-  );
+  const handleEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (escapeEnabled && event.key === 'Escape' && canHandleKey(event)) {
+      close();
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.addEventListener('keydown', handleEscape);
+    return () => document.documentElement.removeEventListener('keydown', handleEscape);
+  }, []);
 
   return {
     currentStep,
@@ -184,6 +256,7 @@ export function useTourState({
     beaconOpenStep,
     openBeaconStep,
     showTooltip,
+    missingStep,
     displayStepIndex,
     close,
     targetRef,

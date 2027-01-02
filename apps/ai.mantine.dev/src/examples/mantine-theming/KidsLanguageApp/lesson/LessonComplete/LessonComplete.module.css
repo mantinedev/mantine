@@ -1,0 +1,112 @@
+.root {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-md);
+}
+
+.content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 520px;
+}
+
+.title {
+  margin-top: var(--mantine-spacing-md);
+  color: var(--mantine-color-bright);
+}
+
+.stars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-xs);
+  margin-top: var(--mantine-spacing-md);
+}
+
+.star {
+  color: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+
+  &[data-earned] {
+    color: light-dark(var(--mantine-color-brand-6), var(--mantine-color-yellow-5));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot {
+    animation: hop 900ms ease-in-out 2;
+  }
+
+  .star[data-earned] {
+    animation: pop 450ms cubic-bezier(0.3, 1.6, 0.6, 1) both;
+  }
+
+  .star[data-index='1'] {
+    animation-delay: 250ms;
+  }
+
+  .star[data-index='2'] {
+    animation-delay: 500ms;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0) rotate(-30deg);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  40% {
+    transform: translateY(-18px) rotate(-6deg);
+  }
+}
+
+.starsText {
+  margin-top: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-lg);
+}
+
+.stats {
+  width: 100%;
+  margin-top: var(--mantine-spacing-lg);
+  text-align: start;
+}
+
+.streak {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  margin-top: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 2px solid var(--mantine-primary-color-filled);
+  border-radius: var(--mantine-radius-lg);
+  text-align: start;
+}
+
+.streakFlame {
+  flex-shrink: 0;
+  color: var(--mantine-primary-color-filled);
+}
+
+.streakTitle {
+  font-size: var(--mantine-font-size-xl);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}

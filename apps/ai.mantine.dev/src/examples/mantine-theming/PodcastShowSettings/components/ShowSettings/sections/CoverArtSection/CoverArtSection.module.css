@@ -1,0 +1,46 @@
+.layout {
+  display: grid;
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+
+.preview {
+  width: 100%;
+  max-width: 200px;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.appRow {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs);
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-md);
+  max-width: 260px;
+}
+
+.thumb {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.appTexts {
+  min-width: 0;
+}
+
+.appTitle {
+  color: var(--mantine-color-bright);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.dropzone[data-invalid] {
+  border-color: var(--mantine-color-error);
+}

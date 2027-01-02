@@ -1,0 +1,33 @@
+.root {
+  color: var(--mantine-color-text);
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  height: 100%;
+  padding: var(--mantine-spacing-lg);
+  box-shadow: var(--mantine-shadow-xl);
+}
+
+.name {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}
+
+.walk {
+  font-size: var(--mantine-font-size-sm);
+  white-space: nowrap;
+}
+
+.offer {
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.code {
+  margin-top: auto;
+}
+
+.codeText {
+  font-family: var(--mantine-font-family-monospace);
+  letter-spacing: 0.02em;
+}

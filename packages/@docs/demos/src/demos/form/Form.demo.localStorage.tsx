@@ -10,7 +10,6 @@ import { TextInput, Box } from '@mantine/core';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { name: '', occupation: '' },
     onValuesChange: (values) => {
       window.localStorage.setItem('user-form', JSON.stringify(values));
@@ -33,14 +32,12 @@ function Demo() {
       <TextInput
         label="Name"
         placeholder="Name"
-        key={form.key('name')}
         {...form.getInputProps('name')}
       />
       <TextInput
         mt="md"
         label="Occupation"
         placeholder="Occupation"
-        key={form.key('occupation')}
         {...form.getInputProps('occupation')}
       />
     </Box>
@@ -50,7 +47,6 @@ function Demo() {
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { name: '', occupation: '' },
     onValuesChange: (values) => {
       window.localStorage.setItem('user-form', JSON.stringify(values));
@@ -71,17 +67,11 @@ function Demo() {
 
   return (
     <Box maw={340} mx="auto">
-      <TextInput
-        label="Name"
-        placeholder="Name"
-        key={form.key('name')}
-        {...form.getInputProps('name')}
-      />
+      <TextInput label="Name" placeholder="Name" {...form.getInputProps('name')} />
       <TextInput
         mt="md"
         label="Occupation"
         placeholder="Occupation"
-        key={form.key('occupation')}
         {...form.getInputProps('occupation')}
       />
     </Box>

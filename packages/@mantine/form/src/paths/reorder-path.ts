@@ -5,7 +5,16 @@ import { setPath } from './set-path';
 export function reorderPath<T>(path: unknown, { from, to }: ReorderPayload, values: T) {
   const currentValue = getPath(path, values);
 
-  if (!Array.isArray(currentValue)) {
+  if (
+    !Array.isArray(currentValue) ||
+    !Number.isInteger(from) ||
+    from < 0 ||
+    from >= currentValue.length ||
+    !Number.isInteger(to) ||
+    to < 0 ||
+    to >= currentValue.length ||
+    from === to
+  ) {
     return values;
   }
 

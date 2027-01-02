@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { render } from '@mantine-tests/core';
-import { useDrawersStack } from '../Modal/use-modals-stack';
 import { Drawer } from './Drawer';
+import { useDrawersStack } from './use-drawers-stack';
 
 function TestContainer() {
   const stack = useDrawersStack(['a', 'b']);
@@ -54,6 +54,14 @@ describe('@mantine/core/Drawer.Stack', () => {
       expect(screen.getByTestId('state')).toHaveTextContent('{"a":false,"b":false}');
     }
   );
+
+  it('makes drawers behind the top one inert', () => {
+    render(<TestContainer />);
+    fireEvent.click(screen.getByText('Open a'));
+    fireEvent.click(screen.getByText('Open b'));
+    expect(screen.getByRole('dialog', { name: 'a' })).toHaveAttribute('inert');
+    expect(screen.getByRole('dialog', { name: 'b' })).not.toHaveAttribute('inert');
+  });
 
   it('handles Escape independently in separate stacks', () => {
     render(

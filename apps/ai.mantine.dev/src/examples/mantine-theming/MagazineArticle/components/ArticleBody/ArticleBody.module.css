@@ -1,0 +1,342 @@
+.layout {
+  --rail: 12.5rem;
+  --notes: 15rem;
+  --gap: 2.5rem;
+
+  margin-top: var(--mantine-spacing-2xl);
+  padding-inline: var(--mantine-spacing-md);
+
+  /* Wide screens: contents | text | notes */
+  @media (min-width: 75em) {
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 38rem) var(--notes);
+    column-gap: var(--gap);
+    justify-content: center;
+  }
+}
+
+/* ---------- Contents rail ---------- */
+
+.rail {
+  display: none;
+
+  @media (min-width: 75em) {
+    display: block;
+  }
+}
+
+.railInner {
+  position: sticky;
+  top: calc(52px + var(--mantine-spacing-xl));
+}
+
+.railTitle {
+  margin: 0 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mantine-color-bright);
+}
+
+/* ---------- Reading column ---------- */
+
+.column {
+  --fz: 17.5px;
+  --lh: 1.6;
+  --body-font: var(--margins-font-read);
+
+  max-width: 34em;
+  margin-inline: auto;
+  font-family: var(--body-font);
+  font-size: var(--fz);
+  line-height: var(--lh);
+  font-optical-sizing: auto;
+  color: var(--mantine-color-text);
+  overflow-wrap: break-word;
+  hyphens: auto;
+
+  @media (min-width: 75em) {
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  &[data-size='sm'] {
+    --fz: 16px;
+
+    @media (min-width: $mantine-breakpoint-sm) {
+      --fz: 17px;
+    }
+  }
+
+  &[data-size='md'] {
+    @media (min-width: $mantine-breakpoint-sm) {
+      --fz: 19px;
+    }
+  }
+
+  &[data-size='lg'] {
+    --fz: 19.5px;
+
+    @media (min-width: $mantine-breakpoint-sm) {
+      --fz: 21px;
+    }
+  }
+
+  &[data-size='xl'] {
+    --fz: 21.5px;
+
+    @media (min-width: $mantine-breakpoint-sm) {
+      --fz: 23px;
+    }
+  }
+
+  &[data-font='sans'] {
+    --body-font: var(--margins-font-sans);
+  }
+
+  &[data-spacing='relaxed'] {
+    --lh: 1.85;
+  }
+
+  p {
+    margin: 0 0 1.1em;
+    text-wrap: pretty;
+  }
+
+  em {
+    font-style: italic;
+  }
+}
+
+/* Drop cap on the opening paragraph */
+.opening::first-letter {
+  float: left;
+  margin: 0.06em 0.09em 0 0;
+  font-family: var(--margins-font-display);
+  font-size: calc(var(--lh) * 2.62em);
+  font-weight: 600;
+  line-height: 0.8;
+  color: var(--mantine-primary-color-filled);
+}
+
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  .opening::first-letter {
+    float: none;
+    margin: 0 0.12em 0 0;
+    font-size: inherit;
+    line-height: inherit;
+    -webkit-initial-letter: 3;
+    initial-letter: 3;
+  }
+}
+
+.closing::after {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-inline-start: 0.4em;
+  background-color: var(--mantine-primary-color-filled);
+}
+
+/* ---------- Headings ---------- */
+
+.h2 {
+  clear: left;
+  margin: 2.4em 0 0.7em;
+  font-size: 1.65em;
+  line-height: 1.15;
+
+  &::before {
+    content: '';
+    display: block;
+    width: 2.25rem;
+    height: 3px;
+    margin-bottom: 0.6em;
+    background-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.h3 {
+  clear: left;
+  margin: 1.8em 0 0.5em;
+  font-size: 1.22em;
+  font-style: italic;
+  line-height: 1.25;
+}
+
+/* ---------- Lists and quotes ---------- */
+
+.list {
+  margin: 0 0 1.3em;
+  padding: 0;
+  list-style: none;
+  counter-reset: item;
+
+  li {
+    position: relative;
+    margin-bottom: 0.7em;
+    padding-inline-start: 2.2em;
+    counter-increment: item;
+
+    &::before {
+      content: counter(item);
+      position: absolute;
+      inset-inline-start: 0;
+      top: -0.08em;
+      width: 1.5em;
+      text-align: end;
+      font-family: var(--margins-font-display);
+      font-size: 1.15em;
+      font-weight: 600;
+      font-variant-numeric: lining-nums;
+      color: var(--mantine-primary-color-filled);
+    }
+  }
+}
+
+.blockquote {
+  margin: 1.8em 0;
+  font-family: var(--margins-font-read);
+  font-size: 1.12em;
+  font-style: italic;
+  line-height: 1.5;
+
+  cite {
+    font-style: italic;
+  }
+
+  :global(.mantine-Blockquote-cite) {
+    font-family: var(--margins-font-sans);
+    font-style: normal;
+    color: var(--mantine-color-text);
+  }
+}
+
+.pullquote {
+  clear: both;
+  margin: 1.8em 0;
+  padding: 0.8em 0 0.9em;
+  border-top: 3px solid var(--mantine-primary-color-filled);
+  border-bottom: 1px solid var(--mantine-color-border);
+
+  p {
+    margin: 0;
+    font-family: var(--margins-font-display);
+    font-size: 1.6em;
+    font-style: italic;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--mantine-color-bright);
+    text-wrap: balance;
+    hyphens: manual;
+  }
+
+  /* Tablets: the quote breaks out of the column on both sides */
+  @media (min-width: $mantine-breakpoint-sm) {
+    width: calc(100% + 10rem);
+    max-width: calc(100vw - 2 * var(--mantine-spacing-md));
+    margin-inline-start: 50%;
+    transform: translateX(-50%);
+    padding-block: 1em 1.1em;
+    text-align: center;
+
+    p {
+      font-size: 1.85em;
+    }
+  }
+
+  /* Wide screens: the quote runs into the notes margin */
+  @media (min-width: 75em) {
+    width: auto;
+    max-width: none;
+    margin-inline: 0 calc(-1 * (var(--notes) + var(--gap)));
+    transform: none;
+    text-align: start;
+
+    p {
+      font-size: 2em;
+    }
+  }
+}
+
+.pullquote + .h2 {
+  margin-top: 1.4em;
+}
+
+/* ---------- Figures ---------- */
+
+.figure {
+  margin: 2em 0;
+
+  &[data-layout='column'] {
+    clear: both;
+  }
+
+  &[data-layout='inset'] {
+    clear: left;
+
+    @media (min-width: $mantine-breakpoint-sm) {
+      float: left;
+      width: 46%;
+      margin: 0.35em 1.75rem 2em 0;
+    }
+  }
+
+  /* Wider than the text: centered on tablets, into the notes margin on wide screens */
+  &[data-layout='wide'] {
+    clear: both;
+    width: min(calc(100vw - 2 * var(--mantine-spacing-md)), 60rem);
+    margin-block: 2.5em;
+    margin-inline-start: 50%;
+    transform: translateX(-50%);
+
+    @media (min-width: 75em) {
+      width: auto;
+      margin-inline: 0 calc(-1 * (var(--notes) + var(--gap)));
+      transform: none;
+    }
+  }
+}
+
+/* ---------- Print: one column, notes listed at the end ---------- */
+
+@media print {
+  .layout {
+    display: block;
+    margin-top: 0;
+    padding-inline: 0;
+  }
+
+  .column {
+    max-width: none;
+    font-size: 11pt !important;
+    line-height: 1.5 !important;
+    color: #000;
+
+    p {
+      orphans: 3;
+      widows: 3;
+    }
+  }
+
+  .h2,
+  .h3 {
+    break-after: avoid;
+  }
+
+  .pullquote,
+  .figure[data-layout='wide'] {
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+    transform: none;
+    text-align: start;
+    break-inside: avoid;
+  }
+
+  .figure[data-layout='inset'] {
+    width: 40%;
+  }
+}

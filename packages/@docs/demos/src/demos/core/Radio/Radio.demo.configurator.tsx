@@ -40,7 +40,6 @@ export const configurator: MantineDemo = {
     },
     { prop: 'label', type: 'string', initialValue: 'I cannot be unchecked', libraryValue: '' },
     { prop: 'description', type: 'string', initialValue: '', libraryValue: '' },
-    { prop: 'error', type: 'string', initialValue: '', libraryValue: '' },
     { prop: 'size', type: 'size', initialValue: 'sm', libraryValue: 'sm' },
     { prop: 'color', type: 'color', initialValue: 'blue', libraryValue: 'blue' },
     {

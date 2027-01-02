@@ -1,4 +1,3 @@
-import 'dayjs/locale/ru';
 import { useState } from 'react';
 import { MonthYearSelect } from './MonthYearSelect';
 
@@ -16,35 +15,6 @@ export function Usage() {
         onYearChange={setYear}
         onMonthChange={setMonth}
       />
-    </div>
-  );
-}
-
-export function Radius() {
-  return (
-    <div style={{ padding: 40 }}>
-      <MonthYearSelect yearValue={2025} monthValue={10} popoverProps={{ opened: true }} />
-    </div>
-  );
-}
-
-export function Locale() {
-  return (
-    <div style={{ padding: 40 }}>
-      <MonthYearSelect
-        yearValue={2025}
-        monthValue={10}
-        popoverProps={{ opened: true }}
-        locale="ru"
-      />
-    </div>
-  );
-}
-
-export function WithoutMonths() {
-  return (
-    <div style={{ padding: 40 }}>
-      <MonthYearSelect yearValue={2025} withMonths={false} />
     </div>
   );
 }

@@ -56,10 +56,13 @@ describe('@mantine/schedule/MoreEvents', () => {
     expect(screen.getByText('+50 more')).toBeInTheDocument();
   });
 
-  it('opens popover with events on click', async () => {
-    render(<MoreEvents {...defaultProps} />);
-    await userEvent.click(screen.getByRole('button', { name: '+2 more' }));
-
+  it.each(['popover', 'modal'] as const)('opens the %s on mouse press', async (dropdownType) => {
+    const user = userEvent.setup();
+    render(<MoreEvents {...defaultProps} dropdownType={dropdownType} />);
+    const target = screen.getByRole('button', { name: '+2 more' });
+    await user.pointer({ target, keys: '[MouseLeft>]' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.pointer('[/MouseLeft]');
     events.forEach((event) => {
       expect(screen.getByText(event.title)).toBeInTheDocument();
     });

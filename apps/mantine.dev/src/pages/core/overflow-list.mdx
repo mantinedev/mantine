@@ -8,11 +8,32 @@ export default Layout(MDX_DATA.OverflowList);
 
 <Demo data={OverflowListDemos.usage} />
 
+## Width
+
+Give the parent a width so the list knows how many items fit. In a flex row, set `flex={1}` on the list:
+
+```tsx
+import { Badge, Button, Group, OverflowList } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Group wrap="nowrap" w={300}>
+      <OverflowList
+        flex={1}
+        data={['React', 'Vue', 'Angular', 'Svelte', 'Solid']}
+        renderItem={(item) => <Badge>{item}</Badge>}
+        renderOverflow={(items) => <Badge>+{items.length}</Badge>}
+      />
+      <Button>Add</Button>
+    </Group>
+  );
+}
+```
+
 ## Data type
 
-`OverflowList` data prop supports an array of any type. By default, `OverflowList` infers
-data type from the data array automatically. To specify data type explicitly, pass
-generic type argument to the component:
+`data` prop accepts an array of any type. By default, the type is inferred from the array.
+To set it explicitly, pass a generic type argument:
 
 ```tsx
 import { OverflowList } from '@mantine/core';
@@ -21,7 +42,7 @@ function Demo() {
   return (
     <OverflowList<{ value: string; label: string }>
       data={[{ value: '1', label: 'Item 1' }]}
-      renderItem={(item) => <div key={item.value}>{item.label}</div>}
+      renderItem={(item) => <div>{item.label}</div>}
       renderOverflow={(items) => <div>+{items.length} more</div>}
     />
   );
@@ -30,26 +51,45 @@ function Demo() {
 
 ## Max rows
 
-Use `maxRows` to limit visible rows count. By default, 1 row is visible.
+Set `maxRows` to change the number of visible rows, 1 by default:
 
 <Demo data={OverflowListDemos.maxRows} />
 
 ## Max visible items
 
-Use `maxVisibleItems` to limit visible items count. By default, there is no limit.
+Set `maxVisibleItems` to limit the number of visible items:
 
 <Demo data={OverflowListDemos.maxVisibleItems} />
+
+## Item keys
+
+The visible items are recalculated when `data` changes. For object items, set `getItemKey` to return a unique key, otherwise reordering items without changing the array length is not detected:
+
+```tsx
+import { OverflowList } from '@mantine/core';
+
+function Demo() {
+  return (
+    <OverflowList
+      data={[{ id: '1', label: 'Item 1' }]}
+      getItemKey={(item) => item.id}
+      renderItem={(item) => <div>{item.label}</div>}
+      renderOverflow={(items) => <div>+{items.length} more</div>}
+    />
+  );
+}
+```
 
 ## Collapse from
 
 By default, items are collapsed from the end. Set `collapseFrom="start"` to collapse
-items from the beginning, for example to keep the last items of breadcrumbs visible.
+items from the beginning, for example to keep the last breadcrumbs visible:
 
 <Demo data={OverflowListDemos.collapseFrom} />
 
 ## Example: overflow with hover card
 
-You can use any React components in `renderOverflow` function. Example
-of displaying collapsed items inside [HoverCard](/core/hover-card):
+`renderOverflow` can return any React node, for example a [HoverCard](/core/hover-card)
+with the collapsed items. Render the target as a button so keyboard users can reach the hidden items:
 
 <Demo data={OverflowListDemos.hoverCard} />

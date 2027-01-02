@@ -1,5 +1,5 @@
 import { renderWithAct, screen, userEvent } from '@mantine-tests/core';
-import type { LightboxSlideData } from '../lightbox.types';
+import { LightboxSlideData } from '../lightbox.types';
 import { LightboxWrapper } from '../test-utils';
 import { LightboxThumbnails } from './LightboxThumbnails';
 
@@ -43,6 +43,82 @@ describe('@mantine/lightbox/LightboxThumbnails', () => {
     );
     expect(screen.getByLabelText('Go to slide 1')).toHaveAttribute('aria-current', 'true');
     expect(screen.getByLabelText('Go to slide 2')).not.toHaveAttribute('aria-current');
+  });
+
+  it('describes the destination image when the focused thumbnail changes slides', async () => {
+    const red = { src: 'red.jpg', alt: 'Red circle' };
+    const blue = { src: 'blue.jpg', alt: 'Blue circle' };
+    const green = { src: 'green.jpg', alt: 'Green circle' };
+    const view = (slides: LightboxSlideData[]) => (
+      <LightboxWrapper slides={slides} withThumbnails>
+        <LightboxThumbnails />
+      </LightboxWrapper>
+    );
+    const { rerender } = await renderWithAct(view([red, blue, green]));
+    const thumbnail = screen.getByRole('button', { name: 'Go to slide 3' });
+    thumbnail.focus();
+    expect(thumbnail).toHaveAccessibleDescription('Green circle');
+    expect(thumbnail.querySelector('img')).toHaveAttribute('alt', '');
+    await userEvent.keyboard(' ');
+    expect(thumbnail).toHaveAttribute('aria-current', 'true');
+    expect(thumbnail).toHaveAccessibleDescription('Green circle');
+
+    rerender(view([green, red, blue]));
+    expect(thumbnail).toHaveFocus();
+    expect(thumbnail).toHaveAccessibleName('Go to slide 3');
+    expect(thumbnail).toHaveAccessibleDescription('Blue circle');
+
+    rerender(view([green, red, { src: 'blue.jpg', alt: ' ', caption: 'Caption' }]));
+    expect(thumbnail).not.toHaveAttribute('aria-description');
+  });
+
+  it('only uses the original image for a default thumbnail description', async () => {
+    const image = { src: 'red.jpg', alt: 'Red circle' };
+    const slides: LightboxSlideData[] = [
+      image,
+      { ...image, thumbSrc: 'preview.jpg' },
+      { ...image, renderThumb: () => 'Custom' },
+      { type: 'video', src: 'demo.mp4', poster: 'still.jpg', label: 'Demo' },
+      { ...image, alt: ' Go to  slide 5 ' },
+    ];
+    const { rerender } = await renderWithAct(
+      <LightboxWrapper withThumbnails slides={slides}>
+        <LightboxThumbnails />
+      </LightboxWrapper>
+    );
+    expect(screen.getByLabelText('Go to slide 1')).toHaveAccessibleDescription('Red circle');
+    for (const index of [2, 3, 4, 5]) {
+      expect(screen.getByLabelText(`Go to slide ${index}`)).not.toHaveAttribute('aria-description');
+    }
+
+    rerender(
+      <LightboxWrapper
+        withThumbnails
+        slides={slides}
+        labels={{ thumbnailLabel: (index) => `Photo ${index}` }}
+      >
+        <LightboxThumbnails />
+      </LightboxWrapper>
+    );
+    expect(screen.getByLabelText('Photo 1')).not.toHaveAttribute('aria-description');
+  });
+
+  it('preserves thumbnail help and restores the image description when help is removed', async () => {
+    const view = (title?: string) => (
+      <LightboxWrapper
+        withThumbnails
+        slides={[{ src: 'red.jpg', alt: 'Red circle' }]}
+        attributes={{ thumbnail: { title } }}
+      >
+        <LightboxThumbnails />
+      </LightboxWrapper>
+    );
+    const { rerender } = await renderWithAct(view('Choose a color'));
+    const thumbnail = screen.getByLabelText('Go to slide 1');
+    expect(thumbnail).toHaveAccessibleDescription('Choose a color');
+    expect(thumbnail).not.toHaveAttribute('aria-description');
+    rerender(view());
+    expect(thumbnail).toHaveAccessibleDescription('Red circle');
   });
 
   it('changes current slide when thumbnail is clicked', async () => {

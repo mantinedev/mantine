@@ -10,6 +10,7 @@ const cssCode = `.input {
 
 const code = `
 import { TextInput } from '@mantine/core';
+import classes from './Demo.module.css';
 
 function Demo() {
   return (

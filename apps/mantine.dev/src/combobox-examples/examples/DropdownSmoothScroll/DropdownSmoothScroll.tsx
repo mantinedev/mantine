@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Combobox, ScrollArea, TextInput, useCombobox } from '@mantine/core';
+import { Combobox, TextInput, useCombobox } from '@mantine/core';
 
 const groceries = [
   '🍎 Apples',
@@ -34,9 +34,9 @@ const groceries = [
 ];
 
 export function DropdownSmoothScroll() {
-  const combobox = useCombobox({
+  const store = useCombobox({
     scrollBehavior: 'smooth',
-    onDropdownClose: () => combobox.resetSelectedOption(),
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [value, setValue] = useState('');
@@ -55,33 +55,31 @@ export function DropdownSmoothScroll() {
     <Combobox
       onOptionSubmit={(optionValue) => {
         setValue(optionValue);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
-      store={combobox}
+      store={store}
       withinPortal={false}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <TextInput
           label="Pick value or type anything"
           placeholder="Pick value or type anything"
           value={value}
           onChange={(event) => {
             setValue(event.currentTarget.value);
-            combobox.openDropdown();
-            combobox.updateSelectedOptionIndex();
+            store.openDropdown();
+            store.updateSelectedOptionIndex();
           }}
-          onClick={() => combobox.openDropdown()}
-          onFocus={() => combobox.openDropdown()}
-          onBlur={() => combobox.closeDropdown()}
+          onBlur={() => store.closeDropdown()}
         />
       </Combobox.Target>
 
       <Combobox.Dropdown>
-        <Combobox.Options>
-          <ScrollArea.Autosize mah={200} type="scroll">
+        <Combobox.ScrollArea mah={200} viewportProps={{ tabIndex: -1 }}>
+          <Combobox.Options>
             {options.length === 0 ? <Combobox.Empty>Nothing found</Combobox.Empty> : options}
-          </ScrollArea.Autosize>
-        </Combobox.Options>
+          </Combobox.Options>
+        </Combobox.ScrollArea>
       </Combobox.Dropdown>
     </Combobox>
   );

@@ -9,6 +9,7 @@ export default Layout(MDX_DATA.TableOfContents);
 Use the `TableOfContents` component to display a table of contents like
 in the sidebar of mantine.dev documentation. The component tracks
 the scroll position and highlights the current heading in the list.
+Clicking a control scrolls the page to the associated heading.
 
 <Demo data={TableOfContentsDemos.usage} />
 
@@ -39,7 +40,8 @@ function Demo() {
 
 You can pass props down to controls rendered by the `TableOfContents` component
 with the `getControlProps` function. It accepts an object with `active` and `data`
-properties and should return a props object.
+properties and should return a props object. It replaces the default function that
+renders the heading value and scrolls to the heading on click.
 
 Example of changing controls to links:
 
@@ -89,13 +91,10 @@ Use the `minDepthToOffset` prop to set the minimum depth at which offset should 
 By default, `minDepthToOffset` is `1`, which means that first and second level headings
 will not be offset. Set it to `0` to apply offset to all headings.
 
-To control the offset value in px, set the `depthOffset` prop:
+By default, the offset value depends on `size` (`12px` for `size="sm"`) and is multiplied
+by the depth level. To control the offset value in px, set the `depthOffset` prop:
 
 <Demo data={TableOfContentsDemos.depthOffset} />
-
-<AutoContrast component="TableOfContents" />
-
-<Demo data={TableOfContentsDemos.autoContrast} />
 
 ## Styles API
 
@@ -113,7 +112,7 @@ to update headings data after the parent component has mounted, you can use
 import { useRef, useLayoutEffect } from 'react';
 import { TableOfContents } from '@mantine/core';
 
-function Demo({ dependency }) {
+function Demo({ dependency }: { dependency: string }) {
   const reinitializeRef = useRef(() => {});
 
   useLayoutEffect(() => {

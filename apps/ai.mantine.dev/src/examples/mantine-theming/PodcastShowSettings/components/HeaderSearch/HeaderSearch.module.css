@@ -1,0 +1,7 @@
+.trigger {
+  width: 280px;
+}
+
+.placeholder {
+  color: var(--mantine-color-placeholder);
+}

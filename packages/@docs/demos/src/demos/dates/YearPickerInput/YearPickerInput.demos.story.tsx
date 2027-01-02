@@ -23,9 +23,19 @@ export const Demo_configurator = {
   render: renderDemo(demos.configurator),
 };
 
-export const Demo_modal = {
-  name: '⭐ Demo: modal',
-  render: renderDemo(demos.modal),
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
+};
+
+export const Demo_dropdownType = {
+  name: '⭐ Demo: dropdownType',
+  render: renderDemo(demos.dropdownType),
+};
+
+export const Demo_applyOnSubmit = {
+  name: '⭐ Demo: applyOnSubmit',
+  render: renderDemo(demos.applyOnSubmit),
 };
 
 export const Demo_icon = {
@@ -66,4 +76,41 @@ export const Demo_presets = {
 export const Demo_presetsRange = {
   name: '⭐ Demo: presetsRange',
   render: renderDemo(demos.presetsRange),
+};
+
+export const Demo_controlProps = {
+  name: '⭐ Demo: controlProps',
+  render: renderDemo(demos.controlProps),
+};
+
+export const Demo_controller = {
+  name: '⭐ Demo: controller',
+  render: renderDemo(demos.controller),
+};
+
+export const Demo_pills = {
+  name: '⭐ Demo: pills',
+  render: renderDemo(demos.pills),
+};
+
+export const Demo_deselect = { name: '⭐ Demo: deselect', render: renderDemo(demos.deselect) };
+
+export const Demo_singleRange = {
+  name: '⭐ Demo: singleRange',
+  render: renderDemo(demos.singleRange),
+};
+
+export const Demo_defaultDate = {
+  name: '⭐ Demo: defaultDate',
+  render: renderDemo(demos.defaultDate),
+};
+
+export const Demo_controlledDate = {
+  name: '⭐ Demo: controlledDate',
+  render: renderDemo(demos.controlledDate),
+};
+
+export const Demo_numberOfColumns = {
+  name: '⭐ Demo: numberOfColumns',
+  render: renderDemo(demos.numberOfColumns),
 };

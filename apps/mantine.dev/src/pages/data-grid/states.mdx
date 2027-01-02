@@ -1,0 +1,41 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridStates);
+
+## Empty state
+
+Set `emptyState` to show content when no rows are visible. It occupies a full-width cell without padding and is hidden while loading.
+
+`emptyState` can be a React node or a function that receives the following object:
+
+```ts
+import type { RowData } from '@tanstack/react-table';
+import type { DataGridTable } from '@mantine/data-grid';
+
+interface DataGridEmptyStatePayload<TData extends RowData = any> {
+  /** Total rows before filtering. Server-side grids use the rowCount option. */
+  rowCount: number;
+
+  /** Number of rows left after filtering. */
+  filteredRowCount: number;
+
+  /** Whether a column or global filter is active. */
+  isFiltered: boolean;
+
+  /** Table instance, for example to clear filters. */
+  table: DataGridTable<TData>;
+}
+```
+
+<Demo data={DataGridDemos.emptyState} />
+
+## Loading
+
+Set the `loading` prop on `DataGrid` to display the loading state:
+
+- If the grid has no rows yet, skeleton rows are displayed
+- If the grid has rows, the `loadingVariant` prop defines what is displayed over them
+
+<Demo data={DataGridDemos.loadingVariants} />

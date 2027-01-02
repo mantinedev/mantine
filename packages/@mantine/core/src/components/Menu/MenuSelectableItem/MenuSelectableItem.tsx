@@ -1,15 +1,12 @@
 import { use, useRef } from 'react';
 import { useMergedRef } from '@mantine/hooks';
-import {
-  createEventHandler,
-  MantineColor,
-  parseThemeColor,
-  useDirection,
-  useMantineTheme,
-} from '../../../core';
+import { createEventHandler, MantineColor, useDirection, useMantineTheme } from '../../../core';
 import { UnstyledButton } from '../../UnstyledButton';
+import { getMenuArrowKeys } from '../get-menu-arrow-keys';
+import { getMenuItemActivation } from '../get-menu-item-activation';
+import { getMenuItemVars } from '../get-menu-item-vars';
 import { createMenuItemKeydownHandler } from '../menu-item-keydown';
-import { useMenuContext } from '../Menu.context';
+import { useMenuItemContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 
 export interface MenuSelectableItemProps {
@@ -49,21 +46,23 @@ export function MenuSelectableItem({
   buttonRef,
   others,
 }: MenuSelectableItemProps) {
-  const ctx = useMenuContext();
+  const ctx = useMenuItemContext();
   const subCtx = use(SubMenuContext);
   const theme = useMantineTheme();
   const { dir } = useDirection();
-  const closeKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
   const itemRef = useRef<HTMLButtonElement>(null);
 
-  const handleClick = createEventHandler<any>(others.onClick, () => {
-    if (dataDisabled) {
-      return;
-    }
-    onSelect();
-    if (closeMenuOnClick) {
-      ctx.closeDropdownImmediately();
-    }
+  const { isDisabled, handleClick } = getMenuItemActivation({
+    disabled,
+    dataDisabled,
+    ariaDisabled: others['aria-disabled'],
+    onClick: others.onClick,
+    onActivate: (event) => {
+      onSelect();
+      if (closeMenuOnClick) {
+        ctx.closeDropdownImmediately(event.nativeEvent);
+      }
+    },
   });
 
   const handleMouseMove = createEventHandler<any>(others.onMouseMove, () => {
@@ -82,14 +81,13 @@ export function MenuSelectableItem({
   });
 
   const handleKeydown = createEventHandler<any>(others.onKeyDown, (event) => {
-    if (event.key === closeKey && subCtx) {
+    if (event.key === getMenuArrowKeys(dir).back && subCtx) {
+      event.preventDefault();
       subCtx.close();
       subCtx.focusParentItem();
     }
   });
 
-  const colors = color ? theme.variantColorResolver({ color, theme, variant: 'light' }) : undefined;
-  const parsedThemeColor = color ? parseThemeColor({ color, theme }) : null;
   const renderIndicator = ctx.alignItemsLabels !== 'none' || checked;
 
   return (
@@ -98,7 +96,7 @@ export function MenuSelectableItem({
       {...others}
       unstyled={ctx.unstyled}
       tabIndex={ctx.menuItemTabIndex}
-      {...ctx.getStyles('item', { className, style, styles, classNames })}
+      {...ctx.getStyles('item', { className, style, styles, classNames, variant: ctx.variant })}
       ref={useMergedRef(itemRef, buttonRef)}
       role={role}
       aria-checked={checked}
@@ -113,16 +111,10 @@ export function MenuSelectableItem({
       onKeyDown={createMenuItemKeydownHandler({
         dir,
         loop: ctx.loop,
-        dataDisabled,
+        disabled: isDisabled,
         onKeyDown: handleKeydown,
       })}
-      __vars={{
-        '--menu-item-color':
-          parsedThemeColor?.isThemeColor && parsedThemeColor?.shade === undefined
-            ? `var(--mantine-color-${parsedThemeColor.color}-6)`
-            : colors?.color,
-        '--menu-item-hover': colors?.hover,
-      }}
+      __vars={getMenuItemVars({ theme, color, variant: ctx.variant })}
     >
       {renderIndicator && (
         <div

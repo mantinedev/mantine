@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
-import { useMergedRef, useUncontrolled } from '@mantine/hooks';
+import { use, useEffect, useId, useRef } from 'react';
+import { useDidUpdate, useMergedRef, useUncontrolled } from '@mantine/hooks';
 import {
   BoxProps,
   ElementProps,
   Factory,
   genericFactory,
+  PlaceholderPolymorphicProps,
   StylesApiProps,
   useProps,
   useResolvedStylesApi,
@@ -17,6 +18,7 @@ import {
   ClearSectionMode,
   Input,
   InputVariant,
+  InputWrapperContext,
 } from '../Input';
 import { InputBase } from '../InputBase/InputBase';
 
@@ -26,21 +28,22 @@ export interface FileInputProps<Multiple = false>
     __BaseInputProps,
     StylesApiProps<FileInputFactory>,
     ElementProps<'button', 'value' | 'defaultValue' | 'onChange' | 'placeholder'> {
+  /** Element or component rendered as the input, the input acts as a button that opens the file picker @default 'button' */
   component?: any;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (payload: Multiple extends true ? File[] : File | null) => void;
 
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: Multiple extends true ? File[] : File | null;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: Multiple extends true ? File[] : File | null;
 
-  /** If set, user can pick more than one file @default false */
+  /** If set, user can pick more than one file @default false @category state */
   multiple?: Multiple;
 
-  /** File input accept attribute, for example, `"image/png,image/jpeg"` */
+  /** File input accept attribute, for example, `"image/png,image/jpeg"` @category behavior */
   accept?: string;
 
   /** Input name attribute */
@@ -49,28 +52,28 @@ export interface FileInputProps<Multiple = false>
   /** Input form attribute */
   form?: string;
 
-  /** Value renderer. By default, displays file name. */
+  /** Value renderer. By default, displays file name. @category appearance */
   valueComponent?: React.FC<{ value: null | File | File[] }>;
 
-  /** If set, the clear button is displayed in the right section @default false */
+  /** If set, the clear button is displayed in the right section @default false @category behavior */
   clearable?: boolean;
 
-  /** Determines how the clear button and rightSection are rendered @default 'both' */
+  /** Determines how the clear button and rightSection are rendered @default 'both' @category appearance */
   clearSectionMode?: ClearSectionMode;
 
   /** Props passed down to the clear button */
   clearButtonProps?: React.ComponentProps<'button'>;
 
-  /** If set, the input value cannot be changed  */
+  /** If set, the input value cannot be changed @default false @category behavior */
   readOnly?: boolean;
 
-  /** Specifies that, optionally, a new file should be captured, and which device should be used to capture that new media of a type defined by the accept attribute. */
+  /** Specifies that, optionally, a new file should be captured, and which device should be used to capture that new media of a type defined by the accept attribute. @category behavior */
   capture?: boolean | 'user' | 'environment';
 
   /** Props passed down to the hidden `input[type="file"]` */
   fileInputProps?: React.ComponentProps<'input'>;
 
-  /** Input placeholder */
+  /** Input placeholder @category appearance */
   placeholder?: React.ReactNode;
 
   /** Reference of the function that should be called when value changes to null or empty array */
@@ -87,11 +90,67 @@ export type FileInputFactory = Factory<{
   ) => React.JSX.Element;
 }>;
 
-const DefaultValue: FileInputProps['valueComponent'] = ({ value }) => (
-  <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+const DefaultValue = ({ id, value }: { id?: string; value: File | File[] | null }) => (
+  <div id={id} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
     {Array.isArray(value) ? value.map((file) => file.name).join(', ') : value?.name}
   </div>
 );
+
+function FileInputButton({
+  inputComponent: Component,
+  renderButton,
+  fileValue,
+  valueComponent: ValueComponent,
+  descriptionIds,
+  wrapperIds,
+  children,
+  ...others
+}: React.ComponentProps<'button'> & {
+  inputComponent: React.ElementType;
+  renderButton?: PlaceholderPolymorphicProps['renderRoot'];
+  fileValue: File | File[] | null;
+  valueComponent: NonNullable<FileInputProps['valueComponent']>;
+  descriptionIds?: string;
+  wrapperIds: (string | undefined)[];
+}) {
+  const { inputId, labelId, describedBy } = use(InputWrapperContext);
+  const fallbackId = useId();
+  const defaultValueId = `${inputId}-value`;
+  const hasConflict =
+    labelId === defaultValueId ||
+    wrapperIds.includes(defaultValueId) ||
+    describedBy?.split(/\s+/).includes(defaultValueId);
+  const generatedValueId = hasConflict ? `${fallbackId}-value` : defaultValueId;
+  const valueId =
+    fileValue && (labelId || others['aria-label'] || others['aria-labelledby'])
+      ? generatedValueId
+      : undefined;
+  const ids = [valueId, describedBy, others['aria-describedby'], descriptionIds]
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean);
+
+  let content = children;
+  if (fileValue && ValueComponent === DefaultValue) {
+    content = <DefaultValue id={valueId} value={fileValue} />;
+  } else if (fileValue) {
+    content = <ValueComponent value={fileValue} />;
+    if (valueId) {
+      content = (
+        <div id={valueId} style={{ display: 'contents' }}>
+          {content}
+        </div>
+      );
+    }
+  }
+
+  const buttonProps = {
+    ...others,
+    'aria-describedby': Array.from(new Set(ids)).join(' ') || undefined,
+    children: content,
+  };
+  return renderButton ? renderButton(buttonProps) : <Component {...buttonProps} />;
+}
 
 const defaultProps = {
   valueComponent: DefaultValue,
@@ -115,20 +174,26 @@ export const FileInput = genericFactory<FileInputFactory>((_props) => {
     clearSectionMode,
     clearButtonProps,
     readOnly,
+    disabled,
     capture,
     fileInputProps,
     rightSection,
     size,
     placeholder,
     component,
+    renderRoot,
+    ref,
     resetRef: resetRefProp,
     classNames,
     styles,
     attributes,
     ...others
-  } = props;
+  }: typeof props & PlaceholderPolymorphicProps = props;
 
   const resetRef = useRef<() => void>(null);
+  const inputRef = useRef<HTMLButtonElement>(null);
+  const mergedInputRef = useMergedRef(inputRef, ref);
+  const pendingClearRef = useRef<HTMLButtonElement>(null);
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<FileInputFactory>({
     classNames,
     styles,
@@ -146,9 +211,25 @@ export const FileInput = genericFactory<FileInputFactory>((_props) => {
 
   const clearButton = (
     <CloseButton
+      __defaultLabel="Clear value"
       {...clearButtonProps}
+      {...(disabled && { 'aria-disabled': true, tabIndex: -1 })}
       variant="subtle"
-      onClick={() => setValue(multiple ? [] : null)}
+      onBlur={(event) => {
+        pendingClearRef.current = null;
+        clearButtonProps?.onBlur?.(event);
+      }}
+      onClick={(event) => {
+        if (disabled) {
+          event.preventDefault();
+          return;
+        }
+
+        const button = event.currentTarget;
+        pendingClearRef.current =
+          event.detail === 0 && button.ownerDocument.activeElement === button ? button : null;
+        setValue(multiple ? [] : null);
+      }}
       size={size}
       unstyled={unstyled}
     />
@@ -162,6 +243,21 @@ export const FileInput = genericFactory<FileInputFactory>((_props) => {
     }
   }, [_value]);
 
+  useDidUpdate(() => {
+    const button = pendingClearRef.current;
+    pendingClearRef.current = null;
+    if (
+      button &&
+      !hasValue &&
+      !disabled &&
+      !readOnly &&
+      !button.isConnected &&
+      button.ownerDocument.activeElement === button.ownerDocument.body
+    ) {
+      inputRef.current?.focus({ preventScroll: true });
+    }
+  }, [hasValue, clearable, clearSectionMode, disabled, readOnly]);
+
   return (
     <FileButton
       onChange={setValue}
@@ -170,13 +266,28 @@ export const FileInput = genericFactory<FileInputFactory>((_props) => {
       name={name}
       form={form}
       resetRef={useMergedRef(resetRef, resetRefProp)}
-      disabled={readOnly}
+      disabled={readOnly || disabled}
       capture={capture}
       inputProps={fileInputProps}
     >
       {(fileButtonProps) => (
         <InputBase
-          component={component || 'button'}
+          component={FileInputButton}
+          inputComponent={component || 'button'}
+          renderButton={renderRoot}
+          fileValue={hasValue ? _value : null}
+          valueComponent={ValueComponent}
+          descriptionIds={others['aria-describedby']}
+          wrapperIds={[
+            others.labelProps?.id,
+            others.descriptionProps?.id,
+            others.errorProps?.id,
+            others.warningProps?.id,
+            others.successProps?.id,
+          ]}
+          aria-disabled={readOnly || undefined}
+          disabled={disabled}
+          ref={mergedInputRef}
           rightSection={rightSection}
           __clearSection={clearButton}
           __clearable={_clearable}
@@ -194,18 +305,14 @@ export const FileInput = genericFactory<FileInputFactory>((_props) => {
           styles={styles}
           attributes={attributes}
         >
-          {!hasValue ? (
-            <Input.Placeholder
-              __staticSelector="FileInput"
-              classNames={resolvedClassNames}
-              styles={resolvedStyles}
-              attributes={attributes}
-            >
-              {placeholder}
-            </Input.Placeholder>
-          ) : (
-            <ValueComponent value={_value} />
-          )}
+          <Input.Placeholder
+            __staticSelector="FileInput"
+            classNames={resolvedClassNames}
+            styles={resolvedStyles}
+            attributes={attributes}
+          >
+            {placeholder}
+          </Input.Placeholder>
         </InputBase>
       )}
     </FileButton>

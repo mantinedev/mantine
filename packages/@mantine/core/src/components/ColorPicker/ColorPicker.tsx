@@ -8,8 +8,10 @@ import {
   ElementProps,
   factory,
   Factory,
+  getRadius,
   getSize,
   getSpacing,
+  MantineRadius,
   MantineSize,
   StylesApiProps,
   useProps,
@@ -34,9 +36,7 @@ export type ColorPickerStylesNames =
   | 'sliderOverlay'
   | 'thumb'
   | 'saturation'
-  | 'thumb'
   | 'saturationOverlay'
-  | 'thumb'
   | 'swatches'
   | 'swatch';
 
@@ -47,38 +47,39 @@ export type ColorPickerCssVariables = {
     | '--cp-body-spacing'
     | '--cp-swatch-size'
     | '--cp-thumb-size'
-    | '--cp-saturation-height';
+    | '--cp-saturation-height'
+    | '--cp-radius';
 };
 
 export interface __ColorPickerProps {
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: string;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: string;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: string) => void;
 
-  /** Called when the user stops dragging one of the sliders or changes the value with keyboard */
+  /** Called when the user stops dragging one of the sliders or changes the value with keyboard @category state */
   onChangeEnd?: (value: string) => void;
 
-  /** Color format. `hexa`, `rgba`, `hsla` values render alpha channel slider @default 'hex' */
+  /** Color format. `hexa`, `rgba`, `hsla` values render alpha channel slider @default 'hex' @category state */
   format?: ColorFormat;
 
-  /** If `false`, the component displays only swatches @default true */
+  /** If `false`, the component displays only swatches @default true @category appearance */
   withPicker?: boolean;
 
-  /** A list of colors used to display swatches list below the color picker */
+  /** A list of colors used to display swatches list below the color picker @category appearance */
   swatches?: string[];
 
-  /** Number of swatches per row @default 7 */
+  /** Number of swatches per row @default 10 @category appearance */
   swatchesPerRow?: number;
 
-  /** Component size @default 'md' */
+  /** Component size @default 'md' @category appearance */
   size?: MantineSize | (string & {});
 
-  /** If set, the component takes 100% width of its container @default false */
+  /** If set, the component takes 100% width of its container @default false @category appearance */
   fullWidth?: boolean;
 }
 
@@ -90,19 +91,22 @@ export interface ColorPickerProps
     ElementProps<'div', 'onChange' | 'value' | 'defaultValue'> {
   __staticSelector?: string;
 
-  /** If set, interactive elements (sliders thumbs and swatches) are focusable with keyboard @default true */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius` of saturation area, sliders, preview and swatches @default theme.defaultRadius @category appearance */
+  radius?: MantineRadius;
+
+  /** If set, interactive elements (sliders thumbs and swatches) are focusable with keyboard @default true @category behavior */
   focusable?: boolean;
 
-  /** Saturation slider `aria-label` */
+  /** Saturation slider `aria-label` @default 'Saturation and brightness' @category accessibility */
   saturationLabel?: string;
 
-  /** Hue slider `aria-label` */
+  /** Hue slider `aria-label` @default 'Hue' @category accessibility */
   hueLabel?: string;
 
-  /** Alpha slider `aria-label` */
+  /** Alpha slider `aria-label` @default 'Opacity' @category accessibility */
   alphaLabel?: string;
 
-  /** Called when one of the color swatches is clicked */
+  /** Called when one of the color swatches is clicked @category behavior */
   onColorSwatchClick?: (color: string) => void;
 
   /** Hidden input `name` attribute, if not set, the input will not be rendered */
@@ -120,23 +124,29 @@ export type ColorPickerFactory = Factory<{
 }>;
 
 const defaultProps = {
-  swatchesPerRow: 7,
+  swatchesPerRow: 10,
   withPicker: true,
+  saturationLabel: 'Saturation and brightness',
+  hueLabel: 'Hue',
+  alphaLabel: 'Opacity',
   focusable: true,
   size: 'md',
   __staticSelector: 'ColorPicker',
 } satisfies Partial<ColorPickerProps>;
 
-const varsResolver = createVarsResolver<ColorPickerFactory>((_, { size, swatchesPerRow }) => ({
-  wrapper: {
-    '--cp-preview-size': getSize(size, 'cp-preview-size'),
-    '--cp-width': getSize(size, 'cp-width'),
-    '--cp-body-spacing': getSpacing(size),
-    '--cp-swatch-size': `${100 / swatchesPerRow!}%`,
-    '--cp-thumb-size': getSize(size, 'cp-thumb-size'),
-    '--cp-saturation-height': getSize(size, 'cp-saturation-height'),
-  },
-}));
+const varsResolver = createVarsResolver<ColorPickerFactory>(
+  (_, { size, swatchesPerRow, radius }) => ({
+    wrapper: {
+      '--cp-preview-size': getSize(size, 'cp-preview-size'),
+      '--cp-width': getSize(size, 'cp-width'),
+      '--cp-body-spacing': getSpacing(size),
+      '--cp-swatch-size': `${100 / swatchesPerRow!}%`,
+      '--cp-thumb-size': getSize(size, 'cp-thumb-size'),
+      '--cp-saturation-height': getSize(size, 'cp-saturation-height'),
+      '--cp-radius': getRadius(radius),
+    },
+  })
+);
 
 export const ColorPicker = factory<ColorPickerFactory>((_props) => {
   const props = useProps('ColorPicker', defaultProps, _props);
@@ -154,6 +164,7 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
     onChangeEnd,
     withPicker,
     size,
+    radius,
     saturationLabel,
     hueLabel,
     alphaLabel,
@@ -197,7 +208,7 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
     onChange,
   });
 
-  const [parsed, setParsed] = useState<HsvaColor>(parseColor(_value));
+  const [parsed, setParsed] = useState<HsvaColor>(() => parseColor(_value));
   const parsedRef = useRef(parsed);
 
   const updateParsed = (color: HsvaColor) => {
@@ -223,16 +234,24 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
     setValue(convertHsvaTo(formatRef.current, next));
   };
 
+  const controlledValue = controlled ? _value : undefined;
+
   useDidUpdate(() => {
-    if (typeof value === 'string' && isColorValid(value) && !isScrubbingRef.current) {
-      updateParsed(parseColor(value));
+    if (
+      typeof controlledValue === 'string' &&
+      isColorValid(controlledValue) &&
+      !isScrubbingRef.current
+    ) {
+      updateParsed(parseColor(controlledValue));
     }
-  }, [value]);
+  }, [controlledValue]);
 
   useDidUpdate(() => {
     formatRef.current = format || 'hex';
     setValue(convertHsvaTo(formatRef.current, parsed));
   }, [format]);
+
+  const hasHiddenAlpha = !withAlpha && parsed.a !== 1 && _value === convertHsvaTo(format, parsed);
 
   return (
     <ColorPickerContext value={{ getStyles, unstyled }}>
@@ -247,7 +266,7 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
         {withPicker && (
           <>
             <Saturation
-              value={parsed}
+              value={hasHiddenAlpha ? { ...parsed, a: 1 } : parsed}
               onChange={handleChange}
               onChangeEnd={({ s, v }) =>
                 onChangeEnd?.(convertHsvaTo(formatRef.current, { ...parsed, s: s!, v: v! }))
@@ -295,7 +314,7 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
               {withAlpha && (
                 <ColorSwatch
                   color={_value}
-                  radius="sm"
+                  radius="var(--cp-radius)"
                   size="var(--cp-preview-size)"
                   {...getStyles('preview')}
                 />
@@ -312,11 +331,12 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
             setValue={setValue}
             value={_value}
             onChangeEnd={(color) => {
-              const convertedColor = convertHsvaTo(format, parseColor(color));
+              const parsedColor = parseColor(color);
+              const convertedColor = convertHsvaTo(format, parsedColor);
               onColorSwatchClick?.(convertedColor);
               onChangeEnd?.(convertedColor);
               if (!controlled) {
-                updateParsed(parseColor(color));
+                updateParsed(parsedColor);
               }
             }}
           />

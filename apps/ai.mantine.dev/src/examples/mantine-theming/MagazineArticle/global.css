@@ -1,0 +1,29 @@
+html {
+  /* Anchor jumps land below the fixed masthead bar */
+  scroll-padding-top: 5rem;
+}
+
+body {
+  /* Nothing may scroll the page sideways */
+  overflow-x: clip;
+}
+
+@media print {
+  html {
+    scroll-padding-top: 0;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  /* Everything that is not the article, its photos or the notes */
+  [data-print='hide'] {
+    display: none !important;
+  }
+
+  @page {
+    margin: 18mm 16mm;
+  }
+}

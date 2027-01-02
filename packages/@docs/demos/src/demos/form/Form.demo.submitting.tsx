@@ -13,7 +13,6 @@ const asyncSubmit = (values: any) =>
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { name: 'John' },
   });
 
@@ -39,7 +38,6 @@ function Demo() {
         withAsterisk
         label="Name"
         placeholder="Your name"
-        key={form.key('name')}
         disabled={form.submitting}
         {...form.getInputProps('name')}
       />
@@ -59,7 +57,6 @@ const asyncSubmit = (values: any) =>
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { name: 'John' },
   });
 
@@ -85,7 +82,6 @@ function Demo() {
         withAsterisk
         label="Name"
         placeholder="Your name"
-        key={form.key('name')}
         disabled={form.submitting}
         {...form.getInputProps('name')}
       />

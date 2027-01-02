@@ -11,6 +11,7 @@ function Demo() {
       placeholder="Your phone number"
       defaultCountry="us"
       onlyCountries={['us', 'gb', 'ca', 'au', 'de', 'fr']}
+      nothingFoundMessage="No countries found"
       renderFlag={(country) => (
         <img
           src={\`https://hatscripts.github.io/circle-flags/flags/\${country?.iso2 ?? 'xx'}.svg\`}
@@ -30,6 +31,7 @@ function Demo() {
       placeholder="Your phone number"
       defaultCountry="us"
       onlyCountries={['us', 'gb', 'ca', 'au', 'de', 'fr']}
+      nothingFoundMessage="No countries found"
       renderFlag={(country) => (
         <img
           src={`https://hatscripts.github.io/circle-flags/flags/${country?.iso2 ?? 'xx'}.svg`}

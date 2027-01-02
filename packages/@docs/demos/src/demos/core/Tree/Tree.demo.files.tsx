@@ -23,7 +23,7 @@ const cssCode = `.root {
   }
 
   &:hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+    background-color: var(--mantine-color-neutral-2);
     color: var(--mantine-color-bright);
   }
 }`;
@@ -33,7 +33,7 @@ import { FolderSimpleIcon, FolderOpenIcon } from '@phosphor-icons/react';
 import cx from 'clsx';
 import { Group, RenderTreeNodePayload, Tree } from '@mantine/core';
 import { CssIcon, NpmIcon, TypeScriptCircleIcon } from '@mantinex/dev-icons';
-import { data, dataCode } from './data';
+import { data } from './data';
 import classes from './Demo.module.css';
 
 interface FileIconProps {
@@ -57,9 +57,9 @@ function FileIcon({ name, isFolder, expanded }: FileIconProps) {
 
   if (isFolder) {
     return expanded ? (
-      <FolderOpenIcon color="var(--mantine-color-yellow-9)" size={14} />
+      <FolderOpenIcon color="var(--mantine-color-yellow-7)" size={14} />
     ) : (
-      <FolderSimpleIcon color="var(--mantine-color-yellow-9)" size={14} />
+      <FolderSimpleIcon color="var(--mantine-color-yellow-7)" size={14} />
     );
   }
 
@@ -110,9 +110,9 @@ function FileIcon({ name, isFolder, expanded }: FileIconProps) {
 
   if (isFolder) {
     return expanded ? (
-      <FolderOpenIcon color="var(--mantine-color-yellow-9)" size={14} />
+      <FolderOpenIcon color="var(--mantine-color-yellow-7)" size={14} />
     ) : (
-      <FolderSimpleIcon color="var(--mantine-color-yellow-9)" size={14} />
+      <FolderSimpleIcon color="var(--mantine-color-yellow-7)" size={14} />
     );
   }
 

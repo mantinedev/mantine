@@ -1,0 +1,72 @@
+.list {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.title {
+  display: block;
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.caption,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 120px 96px 36px;
+  gap: var(--mantine-spacing-xs);
+  align-items: start;
+}
+
+.caption {
+  margin-bottom: -4px;
+}
+
+.amountCaption {
+  text-align: end;
+}
+
+.rowLabel {
+  display: none;
+}
+
+.amount {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 560px) {
+  .caption {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: var(--mantine-spacing-sm);
+    border-bottom: 1px solid var(--mantine-color-border);
+  }
+
+  .row > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .rowLabel {
+    display: block;
+  }
+
+  .amount {
+    justify-content: flex-start;
+  }
+
+  .remove {
+    justify-self: end;
+  }
+}

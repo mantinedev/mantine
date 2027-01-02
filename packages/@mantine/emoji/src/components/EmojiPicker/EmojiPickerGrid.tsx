@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ScrollArea, ScrollAreaProps } from '@mantine/core';
 import { useIsomorphicEffect } from '@mantine/hooks';
-import type { FlattenedRowItem } from '../../types';
+import { FlattenedRowItem } from '../../types';
 import { EmojiButton } from './EmojiButton';
 import { useEmojiPickerContext } from './EmojiPicker.context';
 
@@ -13,13 +13,16 @@ interface EmojiPickerGridProps {
   itemOffsets: number[];
   columns: number;
   skinTone: number;
-  focusedIndex: number;
-  focusedItemIndex: number;
+  activeIndex: number;
+  activeItemIndex: number;
+  keyboardActive: boolean;
   idPrefix: string;
   gridId: string;
   onActiveDescendantChange: (id: string | undefined) => void;
   emojiSize: number;
   emptyContent: React.ReactNode;
+  emptyId?: string;
+  describeViewport: boolean;
   onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
   onPointerIndex: (index: number) => void;
   onEmojiClick: (index: number) => void;
@@ -40,13 +43,16 @@ export function EmojiPickerGrid({
   itemOffsets,
   columns,
   skinTone,
-  focusedIndex,
-  focusedItemIndex,
+  activeIndex,
+  activeItemIndex,
+  keyboardActive,
   idPrefix,
   gridId,
   onActiveDescendantChange,
   emojiSize,
   emptyContent,
+  emptyId,
+  describeViewport,
   onKeyDown,
   onPointerIndex,
   onEmojiClick,
@@ -56,6 +62,7 @@ export function EmojiPickerGrid({
   const ctx = useEmojiPickerContext();
   const viewportRef = useRef<HTMLDivElement>(null);
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
+  const [showEntryTarget, setShowEntryTarget] = useState(false);
 
   const virtualizer = useVirtualizer({
     count: items.length,
@@ -75,15 +82,18 @@ export function EmojiPickerGrid({
   }, [virtualizer, scrollToItemRef]);
 
   const virtualItems = virtualizer.getVirtualItems();
-  const focusedItemMounted =
-    focusedIndex !== -1 && virtualItems.some((item) => item.index === focusedItemIndex);
   const hasEmojis = items.length > 0;
   const activeDescendant =
-    hasEmojis && focusedItemMounted ? `${idPrefix}-${focusedIndex}` : undefined;
+    (keyboardActive || showEntryTarget) &&
+    activeIndex !== -1 &&
+    virtualItems.some((item) => item.index === activeItemIndex)
+      ? `${idPrefix}-${activeIndex}`
+      : undefined;
+  const searchActiveDescendant = keyboardActive ? activeDescendant : undefined;
 
   useIsomorphicEffect(() => {
-    onActiveDescendantChange(activeDescendant);
-  }, [activeDescendant, onActiveDescendantChange]);
+    onActiveDescendantChange(searchActiveDescendant);
+  }, [searchActiveDescendant, onActiveDescendantChange]);
 
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
     const last = lastPointerRef.current;
@@ -93,6 +103,7 @@ export function EmojiPickerGrid({
     lastPointerRef.current = { x: event.clientX, y: event.clientY };
     const index = getEmojiIndexFromEvent(event);
     if (index !== -1) {
+      setShowEntryTarget(false);
       onPointerIndex(index);
     }
   };
@@ -106,20 +117,67 @@ export function EmojiPickerGrid({
   const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
     const index = getEmojiIndexFromEvent(event);
     if (index !== -1) {
+      setShowEntryTarget(false);
       onEmojiClick(index);
     }
   };
+
+  let attributes = scrollAreaProps?.attributes;
+  let viewportProps = scrollAreaProps?.viewportProps;
+  const descriptionText =
+    (attributes?.viewport?.['aria-description'] ?? viewportProps?.['aria-description']) ||
+    (attributes?.viewport?.title ?? viewportProps?.title);
+
+  if (describeViewport && emptyId && !descriptionText) {
+    const ids = [
+      viewportProps?.['aria-describedby'],
+      attributes?.viewport?.['aria-describedby'],
+      emptyId,
+    ]
+      .join(' ')
+      .split(/\s+/)
+      .filter(Boolean);
+    const description = { 'aria-describedby': Array.from(new Set(ids)).join(' ') };
+    if (attributes?.viewport) {
+      attributes = { ...attributes, viewport: { ...attributes.viewport, ...description } };
+    } else {
+      viewportProps = { ...viewportProps, ...description };
+    }
+  }
 
   return (
     <ScrollArea
       scrollbars="y"
       {...scrollAreaProps}
+      attributes={attributes}
       {...ctx.getStyles('content', {
         style: { height: DEFAULT_SCROLL_AREA_HEIGHT, ...scrollAreaProps?.style },
       })}
+      renderRoot={({ children, ...props }) => (
+        <div {...props}>
+          {children}
+          <div
+            aria-live="polite"
+            aria-atomic="true"
+            style={hasEmojis ? { display: 'flex' } : undefined}
+            {...(!hasEmojis && ctx.getStyles('empty'))}
+            {...(emptyId && { id: emptyId })}
+          >
+            {!hasEmojis && emptyContent}
+          </div>
+        </div>
+      )}
       viewportRef={viewportRef}
       viewportProps={{
-        ...scrollAreaProps?.viewportProps,
+        ...viewportProps,
+        onFocus: (event) => {
+          setShowEntryTarget(event.target === event.currentTarget);
+          viewportProps?.onFocus?.(event);
+        },
+        onBlur: (event) => {
+          setShowEntryTarget(false);
+          viewportProps?.onBlur?.(event);
+        },
         ...(hasEmojis
           ? {
               id: gridId,
@@ -137,7 +195,7 @@ export function EmojiPickerGrid({
           : { tabIndex: -1 }),
       }}
     >
-      {hasEmojis ? (
+      {hasEmojis && (
         <div style={{ height: virtualizer.getTotalSize(), width: '100%', position: 'relative' }}>
           {virtualItems.map((virtualItem) => {
             const item = items[virtualItem.index];
@@ -159,7 +217,7 @@ export function EmojiPickerGrid({
                   {...ctx.getStyles('categoryLabel', { style: positionStyle })}
                   data-category={item.categoryId}
                 >
-                  <span role="columnheader" aria-colspan={columns}>
+                  <span role="gridcell" aria-colspan={columns}>
                     {item.label}
                   </span>
                 </div>
@@ -183,7 +241,7 @@ export function EmojiPickerGrid({
                       emoji={emoji}
                       skinTone={skinTone}
                       emojiIndex={emojiIndex}
-                      focused={emojiIndex === focusedIndex}
+                      focused={keyboardActive && emojiIndex === activeIndex}
                       id={`${idPrefix}-${emojiIndex}`}
                     />
                   );
@@ -192,8 +250,6 @@ export function EmojiPickerGrid({
             );
           })}
         </div>
-      ) : (
-        <div {...ctx.getStyles('empty')}>{emptyContent}</div>
       )}
     </ScrollArea>
   );

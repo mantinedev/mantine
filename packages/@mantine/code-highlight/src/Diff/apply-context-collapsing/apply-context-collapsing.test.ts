@@ -1,4 +1,4 @@
-import type { ChangeBlock, DiffRow, LineRow } from '../group-change-blocks/group-change-blocks';
+import { ChangeBlock, DiffRow, LineRow } from '../group-change-blocks/group-change-blocks';
 import { applyContextCollapsing } from './apply-context-collapsing';
 
 function equalLine(n: number): LineRow {

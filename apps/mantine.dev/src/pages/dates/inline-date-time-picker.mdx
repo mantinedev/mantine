@@ -4,15 +4,9 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.InlineDateTimePicker);
 
-## DatePicker props
-
-`InlineDateTimePicker` supports most of the [DatePicker](/dates/date-picker/) props.
-Read through the [DatePicker](/dates/date-picker/) documentation to learn about all component features that are not listed on this page.
-
 ## Usage
 
-`InlineDateTimePicker` renders a calendar with a time picker inline, without a dropdown.
-It combines [DatePicker](/dates/date-picker/) and [TimePicker](/dates/time-picker/) components:
+The picker applies the date and time on submit. Set `submitButtonLabel` here or in [DatesProvider](/dates/getting-started/#datesprovider) to change the button text:
 
 <Demo data={InlineDateTimePickerDemos.usage} />
 
@@ -24,18 +18,253 @@ Set `withSeconds` prop to display seconds input in the time picker:
 
 ## Range
 
-Set `type="range"` to allow selecting a date and time range. In range mode,
-two time inputs are rendered side by side, and a range summary is displayed
-below the time inputs:
+Set `type="range"` to allow selecting a date and time range.
+Two time inputs are rendered side by side with a range summary below them:
 
 <Demo data={InlineDateTimePickerDemos.range} />
 
 ## Controlled range
 
+Pass a pair of date and time strings to `value`. Use `null` for either end until it is selected:
+
 <Demo data={InlineDateTimePickerDemos.rangeControlled} />
+
+## Single date in range
+
+Set `allowSingleDateInRange` to select the same day twice.
+Use the two time inputs to set different start and end times on that day:
+
+<Demo data={InlineDateTimePickerDemos.singleRange} />
+
+## Presets
+
+Use `presets` to offer a list of dates with specific times:
+
+<Demo data={InlineDateTimePickerDemos.presets} />
+
+For `type="range"`, give each preset a pair of `YYYY-MM-DD HH:mm:ss` strings:
+
+<Demo data={InlineDateTimePickerDemos.presetsRange} />
+
+## Default date
+
+Use `defaultDate` to set the initial month without selecting a date.
+An initial value takes precedence over `defaultDate`:
+
+<Demo data={InlineDateTimePickerDemos.defaultDate} />
+
+## Controlled date
+
+Use `date` and `onDateChange` to control the displayed month independently of the selected value.
+Navigate with the header buttons to update the displayed date:
+
+<Demo data={InlineDateTimePickerDemos.controlledDate} />
+
+## Controlling with useInlineDateTimePicker
+
+Use `useInlineDateTimePicker` as a [controller](/guides/controllers) for the calendar and time inputs. `getTime()` returns the entered time even before a date is selected:
+
+<Demo data={InlineDateTimePickerDemos.controller} />
+
+With `type="range"`, set the start and end times separately:
+
+```ts
+import type { InlineDateTimePickerController } from '@mantine/dates';
+
+function setWorkingHours(controller: InlineDateTimePickerController) {
+  controller.setTime('09:00');
+  controller.setEndTime('18:00');
+  controller.focusEndTime('minutes');
+}
+```
 
 ## Value format
 
 Use `valueFormat` prop to change the [dayjs format](https://day.js.org/docs/en/display/format) of the range preview:
 
 <Demo data={InlineDateTimePickerDemos.format} />
+
+## Min and max dates
+
+Set `minDate` and `maxDate` to limit the available dates.
+Include a time to restrict the hours and minutes on the first and last days:
+
+<Demo data={InlineDateTimePickerDemos.minMax} />
+
+## Default level
+
+Use `defaultLevel` to start at the month, year or decade level.
+Set it to `year` to show the list of months first:
+
+<Demo data={InlineDateTimePickerDemos.defaultLevel} />
+
+## Max level
+
+Set `maxLevel="year"` to let users switch months without opening the decade view:
+
+<Demo data={InlineDateTimePickerDemos.maxLevel} />
+
+## Control props
+
+Use `getDayProps`, `getMonthControlProps` and `getYearControlProps` to customize individual calendar buttons.
+This example underlines Fridays and disables the June and 2027 buttons.
+Users can still reach those dates with the navigation arrows:
+
+<Demo data={InlineDateTimePickerDemos.controlProps} />
+
+## Exclude dates
+
+Return `true` from `excludeDate` to disable a date. This example disables weekends:
+
+<Demo data={InlineDateTimePickerDemos.excludeDate} />
+
+## Hide outside dates
+
+Set `hideOutsideDates` to hide days from the previous and next months:
+
+<Demo data={InlineDateTimePickerDemos.hideOutsideDates} />
+
+## Hide weekdays
+
+Set `hideWeekdays` to hide the row of weekday names:
+
+<Demo data={InlineDateTimePickerDemos.hideWeekdays} />
+
+## Weekend days
+
+Use `weekendDays` to highlight different weekdays as weekends.
+Weekday indices run from `0` (Sunday) to `6` (Saturday). The default is `[0, 6]`:
+
+<Demo data={InlineDateTimePickerDemos.weekendDays} />
+
+## First day of week
+
+Weeks start on Monday by default. Set `firstDayOfWeek` to an index from `0` (Sunday) to `6` (Saturday):
+
+<Demo data={InlineDateTimePickerDemos.firstDayOfWeek} />
+
+## Label format
+
+Use `monthLabelFormat`, `yearLabelFormat` and `decadeLabelFormat` to format the calendar header with [dayjs tokens](https://day.js.org/docs/en/display/format):
+
+<Demo data={InlineDateTimePickerDemos.labelFormat} />
+
+## List format
+
+Use `monthsListFormat` and `yearsListFormat` to format the buttons in the month and year lists:
+
+<Demo data={InlineDateTimePickerDemos.listFormat} />
+
+## With week numbers
+
+Set `withWeekNumbers` to display a week number next to each row:
+
+<Demo data={InlineDateTimePickerDemos.withWeekNumbers} />
+
+## Render day
+
+Use `renderDay` to customize the contents of each day button.
+This example marks the 16th of every month with an indicator:
+
+<Demo data={InlineDateTimePickerDemos.renderDay} />
+
+## Header controls order
+
+Use `headerControlsOrder` to place the navigation buttons after the calendar label:
+
+<Demo data={InlineDateTimePickerDemos.headerControlsOrder} />
+
+## Number of columns
+
+Use `numberOfColumns` to show multiple months side by side.
+Set `columnsToScroll={1}` to move one month at a time with the navigation buttons.
+This example switches to a single column on small screens:
+
+<Demo data={InlineDateTimePickerDemos.numberOfColumns} />
+
+## Full width
+
+The calendar fills its container by default. Set `fullWidth={false}` to size it to its contents:
+
+<Demo data={InlineDateTimePickerDemos.fullWidth} />
+
+## Size
+
+Use `size` to change the size of the calendar and time controls:
+
+<Demo data={InlineDateTimePickerDemos.sizeConfigurator} />
+
+## Localization
+
+Import the dayjs locale and set `locale` to override the [DatesProvider](/dates/getting-started/#datesprovider) setting for this picker.
+This example displays month names in Russian:
+
+<Demo data={InlineDateTimePickerDemos.locale} />
+
+## Native level select
+
+Set `withNativeLevelSelect` to choose the month and year with native select elements in the header:
+
+<Demo data={InlineDateTimePickerDemos.nativeLevelSelect} />
+
+## Accessibility
+
+For a range, give the start and end time fields distinct labels for screen readers:
+
+```tsx
+import { InlineDateTimePicker } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <InlineDateTimePicker
+      type="range"
+      timePickerProps={{ hoursInputLabel: 'Start hours', minutesInputLabel: 'Start minutes' }}
+      endTimePickerProps={{ hoursInputLabel: 'End hours', minutesInputLabel: 'End minutes' }}
+    />
+  );
+}
+```
+
+## Keyboard interactions
+
+<KeyboardEventsTable
+  data={[
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available date',
+      condition: 'Day',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the same weekday in the previous or next week',
+      condition: 'Day',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused date', condition: 'Day' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Moves focus between time fields',
+      condition: 'Time input',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Increases or decreases the focused value',
+      condition: 'Time input',
+    },
+    {
+      key: 'Tab',
+      description: 'Moves focus to the next control after the time input',
+      condition: 'Time input',
+    },
+    {
+      key: 'Enter',
+      description: 'Submits the selection if the submit button is enabled',
+      condition: 'Time input',
+    },
+  ]}
+/>

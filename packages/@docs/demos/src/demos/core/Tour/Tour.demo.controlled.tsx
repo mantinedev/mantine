@@ -13,13 +13,19 @@ function Demo() {
   return (
     <>
       <Group>
-        <Button id="controlled-target-1">First target</Button>
+        <Button id="controlled-target-1" variant="default">
+          First target
+        </Button>
         <TextInput id="controlled-target-2" placeholder="Second target" />
       </Group>
 
       <Group mt="md">
-        <Button onClick={() => { setStep(0); setActive(true); }}>Go to step 1</Button>
-        <Button onClick={() => { setStep(1); setActive(true); }}>Go to step 2</Button>
+        <Button variant="default" onClick={() => { setStep(0); setActive(true); }}>
+          Go to step 1
+        </Button>
+        <Button variant="default" onClick={() => { setStep(1); setActive(true); }}>
+          Go to step 2
+        </Button>
       </Group>
 
       <Tour active={active} step={step} onStepChange={setStep} onClose={() => setActive(false)}>
@@ -42,12 +48,15 @@ function Demo() {
   return (
     <>
       <Group>
-        <Button id="controlled-target-1">First target</Button>
+        <Button id="controlled-target-1" variant="default">
+          First target
+        </Button>
         <TextInput id="controlled-target-2" placeholder="Second target" />
       </Group>
 
       <Group mt="md">
         <Button
+          variant="default"
           onClick={() => {
             setStep(0);
             setActive(true);
@@ -56,6 +65,7 @@ function Demo() {
           Go to step 1
         </Button>
         <Button
+          variant="default"
           onClick={() => {
             setStep(1);
             setActive(true);

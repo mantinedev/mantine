@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { useId, useUncontrolled } from '@mantine/hooks';
+import { useEffect, useMemo } from 'react';
+import { useId } from '@mantine/hooks';
 import {
   BoxProps,
   ElementProps,
@@ -7,6 +7,7 @@ import {
   Factory,
   Primitive,
   StylesApiProps,
+  useController,
   useProps,
   useResolvedStylesApi,
 } from '../../core';
@@ -21,7 +22,6 @@ import {
   getParsedComboboxData,
   OptionsDropdown,
   OptionsFilter,
-  useCombobox,
 } from '../Combobox';
 import { getComboboxAriaLabel } from '../Combobox/get-combobox-aria-label/get-combobox-aria-label';
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
@@ -34,6 +34,7 @@ import {
 } from '../Input';
 import { InputBase } from '../InputBase';
 import { ScrollAreaProps } from '../ScrollArea';
+import { AutocompleteStore, useAutocomplete } from './use-autocomplete/use-autocomplete';
 
 export type RenderAutocompleteOption = (
   input: ComboboxLikeRenderOptionInput<ComboboxGenericItem>
@@ -48,41 +49,44 @@ export interface AutocompleteProps
     Omit<ComboboxLikeProps, 'data'>,
     StylesApiProps<AutocompleteFactory>,
     ElementProps<'input', 'onChange' | 'size'> {
-  /** Data used to display options. Values must be unique. */
+  /** Data used to display options. Values must be unique. @category appearance */
   data?: ComboboxGenericData;
 
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: string;
 
-  /** Default value for uncontrolled component */
+  /** Default value for uncontrolled component @category state */
   defaultValue?: string;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: string) => void;
 
-  /** Function to render custom option content */
+  /** Function to render custom option content @category appearance */
   renderOption?: RenderAutocompleteOption;
 
   /** Props passed to the underlying `ScrollArea` component in the dropdown */
   scrollAreaProps?: ScrollAreaProps;
 
-  /** Called when the clear button is clicked */
+  /** Called when the clear button is clicked @category behavior */
   onClear?: () => void;
 
   /** Props passed down to the clear button */
   clearButtonProps?: InputClearButtonProps;
 
-  /** If set, the clear button is displayed when the component has a value @default false */
+  /** If set, the clear button is displayed when the component has a value @default false @category behavior */
   clearable?: boolean;
 
-  /** Determines how the clear button and rightSection are rendered @default 'both' */
+  /** Determines how the clear button and rightSection are rendered @default 'both' @category appearance */
   clearSectionMode?: ClearSectionMode;
 
-  /** If set, the highlighted option is selected when the input loses focus @default false */
+  /** If set, the highlighted option is selected when the input loses focus @default false @category behavior */
   autoSelectOnBlur?: boolean;
 
-  /** If set, the dropdown opens when the input receives focus @default true */
+  /** If set, the dropdown opens when the input receives focus @default true @category behavior */
   openOnFocus?: boolean;
+
+  /** Store returned by the `useAutocomplete` hook. When provided, value and dropdown state are owned by the store and `value`, `defaultValue`, `onChange`, `dropdownOpened`, `defaultDropdownOpened`, `onDropdownOpen`, `onDropdownClose` and `scrollBehavior` props are ignored. The store is also passed to the underlying `Combobox`. A `store` passed in `comboboxProps` is always ignored @category state */
+  store?: AutocompleteStore;
 }
 
 export type AutocompleteFactory = Factory<{
@@ -95,7 +99,7 @@ export type AutocompleteFactory = Factory<{
 export const Autocomplete = factory<AutocompleteFactory>((_props) => {
   const props = useProps(
     ['Input', 'InputWrapper', 'Autocomplete'],
-    { size: 'sm' } satisfies Partial<AutocompleteProps>,
+    { size: 'sm', openOnFocus: true } satisfies Partial<AutocompleteProps>,
     _props
   );
   const {
@@ -107,9 +111,7 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
     defaultDropdownOpened,
     onDropdownClose,
     onDropdownOpen,
-    onFocus,
     onBlur,
-    onClick,
     onChange,
     data,
     value,
@@ -123,8 +125,10 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
     filter,
     limit,
     withScrollArea,
+    virtualizer,
     maxDropdownHeight,
     floatingHeight,
+    scrollBehavior,
     size,
     id,
     renderOption,
@@ -137,8 +141,9 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
     clearSectionMode,
     rightSection,
     autoSelectOnBlur,
-    openOnFocus = true,
+    openOnFocus,
     attributes,
+    store: storeProp,
     ...others
   } = props;
 
@@ -149,35 +154,36 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
     labelProps: others.labelProps,
     inputWrapperOrder: others.inputWrapperOrder,
   });
-  const parsedData = getParsedComboboxData(data);
-  const optionsLockup = getOptionsLockup(parsedData);
+  const parsedData = useMemo(() => getParsedComboboxData(data), [data]);
+  const optionsLockup = useMemo(() => getOptionsLockup(parsedData), [parsedData]);
 
-  const [_value, setValue] = useUncontrolled({
+  const store = useController(useAutocomplete, storeProp, {
     value,
     defaultValue,
-    finalValue: '',
     onChange,
+    dropdownOpened,
+    defaultDropdownOpened,
+    onDropdownOpen,
+    onDropdownClose,
+    scrollBehavior,
   });
 
-  const combobox = useCombobox({
-    opened: dropdownOpened,
-    defaultOpened: defaultDropdownOpened,
-    onDropdownOpen: () => {
-      onDropdownOpen?.();
+  store.registerDropdownCallbacks({
+    onOpen: () => {
       if (selectFirstOptionOnDropdownOpen) {
-        combobox.selectFirstOption();
+        store.selectFirstOption();
       }
     },
-    onDropdownClose: () => {
-      onDropdownClose?.();
-      // Required for autoSelectOnBlur to work correctly
-      setTimeout(combobox.resetSelectedOption, 0);
+    onClose: () => {
+      setTimeout(store.resetSelectedOption, 0);
     },
   });
 
+  const _value = store.value;
+
   const handleValueChange = (value: string) => {
-    setValue(value);
-    combobox.resetSelectedOption();
+    store.setValue(value);
+    store.resetSelectedOption();
   };
 
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<AutocompleteFactory>({
@@ -188,7 +194,7 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
 
   useEffect(() => {
     if (selectFirstOptionOnChange) {
-      combobox.selectFirstOption();
+      store.selectFirstOption();
     }
   }, [selectFirstOptionOnChange, _value]);
 
@@ -206,7 +212,6 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
 
   return (
     <Combobox
-      store={combobox}
       __staticSelector="Autocomplete"
       classNames={resolvedClassNames}
       styles={resolvedStyles}
@@ -219,11 +224,17 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
       onOptionSubmit={(val) => {
         onOptionSubmit?.(val);
         handleValueChange(optionsLockup[val].label);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
       {...comboboxProps}
+      store={store}
     >
-      <Combobox.Target autoComplete={autoComplete} withExpandedAttribute>
+      <Combobox.Target
+        autoComplete={autoComplete}
+        openOnPress={canInteract}
+        openOnFocus={openOnFocus && canInteract}
+        withExpandedAttribute
+      >
         <InputBase
           {...others}
           size={size}
@@ -236,26 +247,30 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
           readOnly={readOnly}
           value={_value}
           error={error}
+          onKeyDown={(event) => {
+            others.onKeyDown?.(event);
+            if (
+              canInteract &&
+              store.dropdownOpened &&
+              !event.defaultPrevented &&
+              !event.nativeEvent.isComposing &&
+              (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+            ) {
+              store.resetSelectedOption();
+            }
+          }}
           onChange={(event) => {
             handleValueChange(event.currentTarget.value);
-            combobox.openDropdown();
-            selectFirstOptionOnChange && combobox.selectFirstOption();
-          }}
-          onFocus={(event) => {
-            openOnFocus && canInteract && combobox.openDropdown();
-            onFocus?.(event);
+            store.openDropdown();
+            selectFirstOptionOnChange && store.selectFirstOption();
           }}
           onBlur={(event) => {
             if (autoSelectOnBlur) {
-              combobox.clickSelectedOption();
+              store.clickSelectedOption();
             }
 
-            combobox.closeDropdown();
+            store.closeDropdown();
             onBlur?.(event);
-          }}
-          onClick={(event) => {
-            canInteract && combobox.openDropdown();
-            onClick?.(event);
           }}
           classNames={resolvedClassNames}
           styles={resolvedStyles}
@@ -272,6 +287,7 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
         limit={limit}
         hiddenWhenEmpty
         withScrollArea={withScrollArea}
+        virtualizer={virtualizer}
         maxDropdownHeight={maxDropdownHeight}
         unstyled={unstyled}
         {...getComboboxAriaLabel({

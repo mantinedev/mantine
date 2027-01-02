@@ -1,0 +1,18 @@
+.root {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--mantine-spacing-4xl);
+  max-width: calc(var(--nb-max) + 2 * var(--nb-gutter));
+  margin-inline: auto;
+  padding: var(--nb-block) var(--nb-gutter);
+
+  @mixin smaller-than 62em {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mantine-spacing-xl);
+  }
+}
+
+.contact {
+  margin-top: var(--mantine-spacing-lg);
+}

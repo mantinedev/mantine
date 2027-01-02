@@ -1,0 +1,104 @@
+.root {
+  padding-block: var(--hp-block-spacing);
+}
+
+.projects {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--mantine-spacing-lg);
+  list-style: none;
+  padding: 0;
+  margin: 48px 0 0;
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: var(--mantine-spacing-xl);
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.project {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-md);
+  height: 100%;
+  padding: var(--mantine-spacing-lg);
+  color: var(--mantine-color-bright);
+  text-decoration: none;
+  background-color: var(--mantine-color-surface-panel);
+  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  border-radius: var(--mantine-radius-lg);
+
+  @mixin hover {
+    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 4px;
+  }
+}
+
+.logo {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  padding: 6px;
+  background-color: var(--mantine-color-white);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  flex: 1;
+  min-width: 0;
+}
+
+.projectHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.name {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.externalIcon {
+  flex-shrink: 0;
+}
+
+.description {
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+  margin-top: 4px;
+  color: var(--mantine-color-text);
+}
+
+.stars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-text);
+}
+
+.starIcon {
+  color: var(--mantine-color-yellow-6);
+}

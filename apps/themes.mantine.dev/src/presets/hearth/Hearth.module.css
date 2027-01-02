@@ -1,0 +1,43 @@
+.root {
+  position: relative;
+  height: 820px;
+  overflow: hidden;
+  background: var(--mantine-color-surface-page);
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.5;
+  color: var(--mantine-color-text);
+}
+
+.desk {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 280px;
+  height: 100%;
+
+  @container preset (max-width: 1000px) {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+
+  @container preset (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    &[data-show-thread] > :first-child {
+      display: none;
+    }
+
+    &:not([data-show-thread]) > main {
+      display: none;
+    }
+  }
+}
+
+.scrim {
+  --overlay-bg: light-dark(rgba(14, 18, 22, 0.35), rgba(0, 0, 0, 0.55));
+}
+
+.snackbarRoot[data-position] {
+  position: absolute;
+
+  &[data-position='bottom-center'] {
+    bottom: var(--mantine-spacing-lg);
+  }
+}

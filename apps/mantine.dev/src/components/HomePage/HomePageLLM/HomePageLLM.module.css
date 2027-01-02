@@ -1,16 +1,47 @@
-.root {
-  padding-block: var(--hp-block-spacing);
+.description {
+  max-width: 600px;
 }
 
-.main {
-  position: sticky;
-  top: 120px;
+.agents {
+  margin-top: var(--mantine-spacing-xl);
 }
 
-.column {
-  max-width: var(--hp-column-max-width);
+.agentsLabel {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
 }
 
-.code {
-  max-width: calc(100vw - 42px);
+.agentsList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.agent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--mantine-color-bright);
+  min-height: 32px;
+}
+
+.actions {
+  display: flex;
+  gap: var(--mantine-spacing-md);
+  margin-top: var(--mantine-spacing-xl);
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    flex-direction: column;
+  }
+}
+
+.primaryAction {
+  background: var(--hp-primary-bg);
+  box-shadow: var(--hp-primary-shadow);
+  border-bottom: var(--hp-primary-border);
 }

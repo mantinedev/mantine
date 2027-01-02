@@ -33,6 +33,11 @@ export const Demo_eventForm = {
   render: renderDemo(demos.eventForm),
 };
 
+export const Demo_dayCells = {
+  name: '⭐ Demo: dayCells',
+  render: renderDemo(demos.dayCells),
+};
+
 export const Demo_renderEvent = {
   name: '⭐ Demo: renderEvent',
   render: renderDemo(demos.renderEvent),

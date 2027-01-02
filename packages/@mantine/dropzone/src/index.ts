@@ -16,6 +16,7 @@ import type {
   DropzoneAcceptProps,
   DropzoneIdleProps,
   DropzoneRejectProps,
+  DropzoneUploadingProps,
 } from './DropzoneStatus.js';
 
 _Dropzone.FullScreen = DropzoneFullScreen;
@@ -23,7 +24,12 @@ export const Dropzone = _Dropzone;
 
 export { ErrorCode, type FileRejection, type FileWithPath } from 'react-dropzone';
 export { DropzoneFullScreen };
-export { DropzoneAccept, DropzoneIdle, DropzoneReject } from './DropzoneStatus.js';
+export {
+  DropzoneAccept,
+  DropzoneIdle,
+  DropzoneReject,
+  DropzoneUploading,
+} from './DropzoneStatus.js';
 export * from './mime-types.js';
 
 export type {
@@ -38,4 +44,5 @@ export type {
   DropzoneAcceptProps,
   DropzoneRejectProps,
   DropzoneIdleProps,
+  DropzoneUploadingProps,
 };

@@ -9,7 +9,6 @@ import { isNotEmpty, useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { terms: false },
     validate: {
       terms: isNotEmpty('You must accept terms and conditions'),
@@ -20,7 +19,6 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Checkbox
         label="I accept the terms and conditions"
-        key={form.key('terms')}
         {...form.getInputProps('terms', { type: 'checkbox' })}
       />
 
@@ -34,7 +32,6 @@ function Demo() {
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { terms: false },
     validate: {
       terms: isNotEmpty('You must accept terms and conditions'),
@@ -45,7 +42,6 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Checkbox
         label="I accept the terms and conditions"
-        key={form.key('terms')}
         {...form.getInputProps('terms', { type: 'checkbox' })}
       />
 

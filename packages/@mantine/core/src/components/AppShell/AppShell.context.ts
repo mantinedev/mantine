@@ -1,6 +1,14 @@
+import { createContext } from 'react';
 import { createSafeContext, GetStylesApi } from '../../core';
 import type { AppShellFactory } from './AppShell';
-import type { AppShellResizeController, AppShellResizeSection } from './AppShell.types';
+import { AppShellResizeController, AppShellResizeSection } from './AppShell.types';
+
+type StaticPanels = Record<
+  'navbar' | 'aside',
+  { breakpoint: string | number | undefined; collapsed: boolean | undefined }
+>;
+
+export const AppShellStaticPanelsContext = createContext<StaticPanels | null>(null);
 
 export interface AppShellContextValue {
   getStyles: GetStylesApi<AppShellFactory>;

@@ -7,7 +7,7 @@ import { RangeSlider, Text } from '@mantine/core';
 import { useState } from 'react';
 
 function Demo() {
-  const [value, setValue] = useState<[number, number]>([20, 80]);
+  const [value, setValue] = useState<[number, number]>([20, 70]);
 
   return (
     <>
@@ -28,7 +28,7 @@ function Demo() {
 `;
 
 function Demo() {
-  const [value, setValue] = useState<[number, number]>([20, 80]);
+  const [value, setValue] = useState<[number, number]>([20, 70]);
 
   return (
     <>

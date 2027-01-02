@@ -1,0 +1,31 @@
+import { UseThrottledEffectDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.useThrottledEffect);
+
+## Usage
+
+`use-throttled-effect` runs at most once per `wait` milliseconds while its dependencies keep changing:
+
+<Demo data={UseThrottledEffectDemos.usage} />
+
+## Difference from useEffect
+
+The effect runs immediately on mount and on the first change. Changes during the next `wait`
+milliseconds run it once more at the end of that time with the latest values.
+
+The effect may return a cleanup function. It is called before the next run and on unmount.
+A pending run is canceled on unmount.
+
+Unlike [use-debounced-effect](/hooks/use-debounced-effect), the hook has no `leading` and `maxWait` options.
+
+## Definition
+
+```tsx
+function useThrottledEffect(
+  effect: React.EffectCallback,
+  deps: React.DependencyList,
+  wait: number
+): void;
+```

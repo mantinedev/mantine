@@ -8,36 +8,32 @@ export default Layout(MDX_DATA.Spotlight);
 
 <InstallScript packages="@mantine/spotlight" />
 
-After installation import package styles at the root of your application:
+Import Spotlight styles after core styles at the root of your application:
 
 ```tsx
 import '@mantine/core/styles.css';
-// ‼️ import spotlight styles after core package styles
 import '@mantine/spotlight/styles.css';
 ```
 
 ## Usage
 
-The `Spotlight` component can be used as a search or as a command center for your application.
-It is used as a search on the mantine.dev website; you can trigger it with the `Ctrl + K` shortcut.
-`Spotlight` is based on the [Modal](/core/modal) component and supports most of its props.
+Use `Spotlight` for search or as a command palette. It supports most [Modal](/core/modal/) props:
 
 <Demo data={SpotlightDemos.usage} />
 
 ## Actions
 
-The `@mantine/spotlight` package exports an object with actions that can be used to control the spotlight:
+Call these actions anywhere, including outside React components:
 
 ```tsx
 import { spotlight } from '@mantine/spotlight';
 
-spotlight.open(); // -> opens spotlight
-spotlight.close(); // -> closes spotlight
-spotlight.toggle(); // -> toggles spotlight opened state
+spotlight.open();
+spotlight.close();
+spotlight.toggle();
 ```
 
-These actions can be passed to event listeners or used anywhere in your application
-(not limited to React components):
+You can pass actions directly to event handlers:
 
 ```tsx
 import { Button } from '@mantine/core';
@@ -48,7 +44,7 @@ function Demo() {
 }
 ```
 
-You can also import actions directly from the `@mantine/spotlight` package if you prefer this syntax:
+Each action also has a named export:
 
 ```tsx
 import {
@@ -64,16 +60,12 @@ toggleSpotlight(); // same as spotlight.toggle()
 
 ## Spotlight store
 
-The `spotlight` object documented above uses the default store; it works fine if you have only one spotlight
-in your application. In case you need multiple spotlights, you need to create your own store for each of them:
+`spotlight` controls the default store. Use `createSpotlight` to control multiple spotlights independently:
 
 ```tsx
 import { Button } from '@mantine/core';
 import { createSpotlight, Spotlight } from '@mantine/spotlight';
 
-// You can import `firstSpotlight` and `secondSpotlight` anywhere
-// in your application and use `open`, `close` and `toggle` actions
-// to control spotlight the same way as with default `spotlight` object
 export const [firstStore, firstSpotlight] = createSpotlight();
 export const [secondStore, secondSpotlight] = createSpotlight();
 
@@ -96,9 +88,8 @@ function Demo() {
 
 ## Keyboard shortcuts
 
-`Spotlight` uses the [use-hotkeys](/hooks/use-hotkeys) hook to handle keyboard shortcuts.
-By default, `Ctrl + K` and `Cmd + K` shortcuts are used to open spotlight; you can change them
-with the `shortcut` prop:
+`Ctrl + K` or `Cmd + K` opens Spotlight by default.
+Use `shortcut` to change the [key combination](/hooks/use-hotkeys/) or pass `null` to disable it:
 
 ```tsx
 import { Spotlight } from '@mantine/spotlight';
@@ -122,21 +113,15 @@ function NoShortcut() {
 
 ## Limit prop
 
-Use the `limit` prop to limit the maximum number of actions that can be displayed at a time.
-Usually, 5–7 actions is a good number. The `limit` prop is crucial for performance in case
-you have a lot of actions; it will prevent the spotlight from rendering all of them at once.
-
-The example below renders 3000 actions, but only 7 of them are displayed at a time:
+Use `limit` to cap the number of results rendered for each search.
+This example searches 3,000 actions and displays up to 7:
 
 <Demo data={SpotlightDemos.limit} />
 
 ## Custom filter function
 
-By default, `Spotlight` uses a simple filter that matches actions by `label`, `description`, and `keywords`.
-You can customize the filtering logic by providing a custom `filter` function. The `filter` function
-receives the search query and actions array, and should return filtered actions.
-
-The custom `filter` function signature:
+By default, `Spotlight` matches `label`, `description` and `keywords`.
+Pass a `filter` function to choose which actions to display and in what order:
 
 ```tsx
 type SpotlightFilterFunction = (
@@ -147,61 +132,45 @@ type SpotlightFilterFunction = (
 
 ## Fuzzy search with fuse.js
 
-You can implement fuzzy search using [fuse.js](https://fusejs.io/) library. This is useful if you want
-to match actions even with typos or partial matches:
+Use [Fuse.js](https://fusejs.io/) to match actions even when the query contains typos:
 
 <Demo data={SpotlightDemos.fuzzySearch} />
 
-
-
 ## Scrollable actions list
 
-By default, the `Spotlight` actions list is not scrollable. If you have a lot of actions that
-you need to display at a time, set the `scrollable` and `maxHeight` props. Note that there are
-caveats with both approaches:
-
-- When the `scrollable` prop is not set, the actions list height is not limited and the spotlight
-  body will grow to fit all actions. This can result in a very long spotlight body that will
-  overflow the viewport. To prevent this, use the `limit` prop to define the maximum number of actions
-  that can be displayed at a time. Usually, 5–7 actions is a good number.
-- When the `scrollable` prop is set, the actions list height will always equal the value of the `maxHeight` prop
-  (it will not shrink if there are not enough actions to fill the space). When there are more
-  actions than can fit into the list, it will become scrollable. Scrolling logic is handled
-  by the [ScrollArea](/core/scroll-area) component.
-
-In other words, if you want the actions list to shrink, do not set the `scrollable` prop and use the `limit`
-prop. If you want the actions list to always have a fixed height, set the `scrollable` and `maxHeight` props.
+By default, the list grows and shrinks with the results. Use `limit` to keep it short.
+Set `scrollable` and `maxHeight` for a fixed height, even when only a few actions match:
 
 <Demo data={SpotlightDemos.scrollable} />
 
 ## Actions groups
 
-`Spotlight` supports action groups; you can use them to group actions by category:
+Group related actions under a shared label:
 
 <Demo data={SpotlightDemos.groups} />
 
 ## Compound components
 
-If you need more control over spotlight rendering and logic, use compound components.
-Available components:
-
-- `Spotlight.Root` – root component, should be used as a wrapper for all other components, accepts all props to customize logic
-- `Spotlight.Search` – search input
-- `Spotlight.ActionsList` – list of actions, required to wrap all actions and actions groups
-- `Spotlight.Action` – action button
-- `Spotlight.ActionsGroup` - group of actions
-- `Spotlight.Empty` – empty state (nothing found)
+Use `Spotlight.Root` to build a custom layout.
+Wrap actions and groups in `Spotlight.ActionsList`:
 
 <Demo data={SpotlightDemos.compound} />
 
-For example, with the compound components pattern, you can customize action contents:
+Pass children to `Spotlight.Action` to customize its contents:
 
 <Demo data={SpotlightDemos.customAction} />
 
+## Virtualization
+
+Set `totalActionsCount` on `Spotlight.ActionsList` so arrow keys can reach unrendered actions.
+Read the selected index with `useSpotlight`, scroll to it and mark the matching action as `selected`.
+Use `viewportRef` to pass the scroll element to [TanStack Virtual](https://tanstack.com/virtual/latest):
+
+<Demo data={SpotlightDemos.virtualized} />
+
 ## Fixed elements offset
 
-The `Spotlight` component uses the [react-remove-scroll](https://github.com/theKashey/react-remove-scroll)
-package to lock scroll. To properly size these `elements`, add a `className` to them ([documentation](https://github.com/theKashey/react-remove-scroll#positionfixed-elements)):
+Use [react-remove-scroll classes](https://github.com/theKashey/react-remove-scroll#positionfixed-elements) to keep fixed elements in place when Spotlight locks page scrolling:
 
 ```tsx
 import { RemoveScroll } from '@mantine/core';
@@ -216,6 +185,23 @@ function Demo() {
         right: 0
       </div>
     </>
+  );
+}
+```
+
+## Accessibility
+
+Use `getResultsAnnouncement` to translate the number of results announced as the user types:
+
+```tsx
+import { Spotlight } from '@mantine/spotlight';
+
+function Demo() {
+  return (
+    <Spotlight
+      actions={[]}
+      getResultsAnnouncement={(count) => `${count} résultats`}
+    />
   );
 }
 ```

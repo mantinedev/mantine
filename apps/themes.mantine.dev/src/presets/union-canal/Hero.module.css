@@ -1,0 +1,299 @@
+.root {
+  padding: var(--mantine-spacing-3xl) var(--mantine-spacing-3xl)
+    calc((var(--mantine-spacing-3xl) + var(--mantine-spacing-4xl)) / 2);
+  background: var(--uc-ground);
+  color: var(--uc-ground-ink);
+
+  @container preset (max-width: 980px) {
+    padding-inline: var(--mantine-spacing-xl);
+  }
+
+  @container preset (max-width: 520px) {
+    padding-inline: var(--mantine-spacing-md);
+  }
+}
+
+.photo {
+  margin: 0 0 var(--mantine-spacing-lg);
+  padding: calc(var(--mantine-spacing-xs) * 0.75);
+  border: 2px solid var(--uc-chrome);
+  border-radius: 4px;
+}
+
+.photoFrame {
+  position: relative;
+  aspect-ratio: 1080 / 300;
+  overflow: hidden;
+  border-radius: 2px;
+
+  & figcaption {
+    position: absolute;
+    left: var(--mantine-spacing-sm);
+    bottom: var(--mantine-spacing-sm);
+    padding: calc(var(--mantine-spacing-xs) / 2) var(--mantine-spacing-sm);
+    border-radius: 3px;
+    background: var(--uc-ground);
+    color: var(--uc-ground-ink);
+    font-size: var(--mantine-font-size-xs);
+  }
+
+  @container preset (max-width: 780px) {
+    aspect-ratio: 16 / 7;
+  }
+}
+
+.panel {
+  position: relative;
+  padding: calc(var(--mantine-spacing-xs) * 0.75);
+  border: 2px solid var(--uc-chrome);
+  border-radius: 4px;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: -8px;
+    width: 12px;
+    height: 12px;
+    background: var(--uc-ground);
+    border: 2px solid var(--uc-chrome);
+    transform: rotate(45deg);
+  }
+
+  &::before {
+    left: 28px;
+  }
+
+  &::after {
+    right: 28px;
+  }
+}
+
+.panelInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  gap: var(--mantine-spacing-3xl);
+  align-items: start;
+  padding: var(--mantine-spacing-2xl);
+  border: 1px solid var(--uc-chrome);
+  border-radius: 2px;
+
+  @container preset (max-width: 980px) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--mantine-spacing-xl);
+  }
+
+  @container preset (max-width: 520px) {
+    padding: var(--mantine-spacing-lg) var(--mantine-spacing-md);
+  }
+}
+
+.title {
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--mantine-h1-font-size);
+  font-weight: 400;
+  line-height: 1.02;
+  text-wrap: balance;
+  color: var(--uc-ground-ink);
+
+  @container preset (max-width: 780px) {
+    font-size: calc(var(--mantine-h2-font-size) * 1.1);
+  }
+
+  @container preset (max-width: 520px) {
+    font-size: calc(var(--mantine-h2-font-size) * 0.9);
+  }
+}
+
+.story {
+  max-width: 31em;
+  margin: var(--mantine-spacing-md) 0 0;
+  font-size: var(--mantine-font-size-lg);
+  line-height: 1.55;
+}
+
+.progressBlock {
+  margin-top: var(--mantine-spacing-xl);
+}
+
+.raised {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+
+  & b {
+    font-family: var(--uc-font-slab);
+    font-size: calc(var(--mantine-h2-font-size) * 1.1);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--uc-chrome);
+    font-variant-numeric: tabular-nums;
+
+    @container preset (max-width: 520px) {
+      font-size: calc(var(--mantine-h2-font-size) * 0.9);
+    }
+  }
+}
+
+.bar {
+  margin-top: var(--mantine-spacing-sm);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.barSection {
+  background: var(--uc-chrome);
+  border-radius: 7px;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc((var(--mantine-spacing-lg) + var(--mantine-spacing-xl)) / 2);
+  margin-top: var(--mantine-spacing-sm);
+  font-size: calc(var(--mantine-font-size-sm) * 1.067);
+
+  & b {
+    margin-right: calc(var(--mantine-spacing-xs) / 2);
+    font-family: var(--uc-font-slab);
+    font-size: calc(var(--mantine-font-size-lg) * 1.053);
+    font-weight: 700;
+    color: var(--uc-ground-ink);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.donate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-lg);
+  color: var(--mantine-color-text);
+  scroll-margin-top: var(--mantine-spacing-md);
+
+  @container preset (max-width: 980px) {
+    max-width: 460px;
+  }
+}
+
+.donateTitle {
+  font-family: var(--uc-font-slab);
+  font-size: calc(var(--mantine-h3-font-size) * 1.1);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--mantine-spacing-xs);
+
+  @container preset (max-width: 520px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.amounts .chip {
+  padding-inline: 4px;
+  font-family: var(--uc-font-slab);
+  font-size: calc(var(--mantine-font-size-md) * 1.059);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  &:where([data-variant='default']) {
+    color: var(--mantine-color-bright);
+
+    @mixin hover {
+      background: var(--mantine-color-surface-panel);
+      border-color: var(--mantine-color-bright);
+    }
+  }
+}
+
+.other {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.amounts .otherChip {
+  flex: none;
+  width: 92px;
+  font-family: var(--mantine-font-family);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.money {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.moneySign {
+  justify-content: flex-end;
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.error {
+  font-size: calc(var(--mantine-font-size-xs) * 1.077);
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-error);
+}
+
+.pays {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-surface-muted);
+  font-size: var(--mantine-font-size-sm);
+
+  & b {
+    color: var(--mantine-color-bright);
+  }
+}
+
+.paysIcon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--uc-good);
+}
+
+.bright {
+  color: var(--mantine-color-bright);
+}
+
+.secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--mantine-spacing-xs) / 2);
+}
+
+.thanks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+
+  & p {
+    margin: 0;
+  }
+
+  & > button {
+    align-self: stretch;
+  }
+}
+
+.seal {
+  color: var(--uc-chrome-ink);
+}
+
+.thanksTitle {
+  font-size: calc(var(--mantine-h2-font-size) * 0.75);
+  line-height: 1.1;
+}

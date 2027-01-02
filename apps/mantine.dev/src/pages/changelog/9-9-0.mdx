@@ -36,10 +36,8 @@ and can be used with uncontrolled forms:
 
 ## CompareSlider component
 
-New [CompareSlider](/core/compare-slider) component – a before/after reveal slider. It stacks two
-layers of content and clips the top one with a draggable divider to reveal the layer underneath.
-The two sides can be any React nodes (images, videos, charts, plain markup), it supports vertical
-orientation, custom handle, hover tracking and is fully keyboard accessible:
+The new [CompareSlider](/core/compare-slider) shows each layer on its own side of a divider.
+Drag the divider or move it with the keyboard to compare the content:
 
 <Demo data={CompareSliderDemos.usage} />
 
@@ -64,10 +62,9 @@ does not drift, as the remaining time is always computed from a stored end times
 
 ## Large step keyboard stepping
 
-[NumberInput](/core/number-input), [Slider](/core/slider) and [RangeSlider](/core/slider) now support
-`largeStep` prop to move by a larger amount from the keyboard. Press `Shift` + Arrow or
-`PageUp`/`PageDown` to step by `largeStep` (`10 × step` by default). `NumberInput` additionally
-supports `smallStep` prop for finer stepping with `Alt` + Arrow:
+[Slider](/core/slider) and [RangeSlider](/core/range-slider) now move by `largeStep` with Shift + Arrow or PageUp/PageDown.
+
+[NumberInput](/core/number-input) supports the same shortcuts and adds `smallStep` for finer control with Alt + Arrow:
 
 <Demo data={NumberInputDemos.keyboardStepping} />
 

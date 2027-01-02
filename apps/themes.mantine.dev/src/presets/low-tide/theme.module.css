@@ -1,0 +1,98 @@
+.button {
+  font-weight: var(--mantine-font-weight-bold);
+}
+
+.input {
+  &:focus,
+  &:focus-within {
+    box-shadow: 0 0 0 1px var(--mantine-primary-color-filled);
+  }
+}
+
+.title {
+  color: var(--mantine-color-bright);
+}
+
+.anchor {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+
+  @mixin hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+.avatarPlaceholder {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-bold);
+}
+
+.badgeLabel {
+  font-weight: var(--mantine-font-weight-bold);
+}
+
+.alertTitle {
+  font-size: calc(var(--mantine-font-size-lg) * 0.941);
+  font-weight: var(--mantine-font-weight-bold);
+}
+
+.alertMessage {
+  overflow: visible;
+}
+
+.segmented {
+  padding: 3px;
+  background-color: var(--mantine-color-surface-muted);
+}
+
+.segmentedLabel {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  min-width: 38px;
+  font-weight: var(--mantine-font-weight-regular);
+  color: var(--mantine-color-text);
+}
+
+.tocControl {
+  padding: var(--mantine-spacing-2xs) 0 var(--mantine-spacing-2xs) var(--mantine-spacing-sm);
+  line-height: 1.35;
+  color: var(--mantine-color-text);
+  text-decoration: none;
+
+  @mixin hover {
+    background-color: transparent;
+    color: var(--mantine-color-bright);
+  }
+
+  &:where([data-active]) {
+    background-color: transparent;
+    color: var(--mantine-color-bright);
+    font-weight: var(--mantine-font-weight-bold);
+  }
+}
+
+.th {
+  line-height: 1.25;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-medium);
+  white-space: nowrap;
+  padding-block: var(--mantine-spacing-xs);
+}
+
+.td {
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.caption {
+  text-align: left;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) var(--mantine-spacing-2xs);
+  font-size: var(--mantine-font-size-md);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+
+  &:where([data-side='top']) {
+    margin-bottom: 0;
+  }
+}

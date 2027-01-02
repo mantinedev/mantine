@@ -30,8 +30,8 @@ export const arrow: MantineDemo = {
     {
       type: 'segmented',
       prop: 'arrowPosition',
-      initialValue: 'center',
-      libraryValue: 'center',
+      initialValue: 'side',
+      libraryValue: 'side',
       data: ['center', 'side', 'merge'],
     },
     {

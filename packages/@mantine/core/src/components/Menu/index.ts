@@ -1,12 +1,14 @@
-import type { MenuFactory, MenuProps, MenuStylesNames } from './Menu';
+import type { MenuFactory, MenuProps, MenuStylesNames, MenuVariant } from './Menu';
 import type { MenuContextValue } from './Menu.context';
 import type { MenuCheckboxGroupProps } from './MenuCheckboxGroup/MenuCheckboxGroup';
 import type { MenuCheckboxItemProps } from './MenuCheckboxItem/MenuCheckboxItem';
 import type { MenuContextMenuProps } from './MenuContextMenu/MenuContextMenu';
 import type { MenuDividerProps } from './MenuDivider/MenuDivider';
 import type { MenuDropdownProps } from './MenuDropdown/MenuDropdown';
+import type { MenuEmptyProps } from './MenuEmpty/MenuEmpty';
 import type { MenuItemProps } from './MenuItem/MenuItem';
 import type { MenuLabelProps } from './MenuLabel/MenuLabel';
+import type { MenuLoadMoreProps } from './MenuLoadMore/MenuLoadMore';
 import type { MenuRadioGroupProps } from './MenuRadioGroup/MenuRadioGroup';
 import type { MenuRadioItemProps } from './MenuRadioItem/MenuRadioItem';
 import type { MenuSearchProps } from './MenuSearch/MenuSearch';
@@ -17,12 +19,15 @@ import type { MenuSubTargetProps } from './MenuSubTarget/MenuSubTarget';
 import type { MenuTargetProps } from './MenuTarget/MenuTarget';
 
 export { Menu } from './Menu';
+export { PopoverGroup as MenuGroup, type PopoverGroupProps as MenuGroupProps } from '../Popover';
 export { MenuDivider } from './MenuDivider/MenuDivider';
 export { MenuItem } from './MenuItem/MenuItem';
 export { MenuLabel } from './MenuLabel/MenuLabel';
 export { MenuDropdown } from './MenuDropdown/MenuDropdown';
 export { MenuTarget } from './MenuTarget/MenuTarget';
 export { MenuSearch } from './MenuSearch/MenuSearch';
+export { MenuEmpty } from './MenuEmpty/MenuEmpty';
+export { MenuLoadMore } from './MenuLoadMore/MenuLoadMore';
 export { MenuCheckboxItem } from './MenuCheckboxItem/MenuCheckboxItem';
 export { MenuCheckboxGroup } from './MenuCheckboxGroup/MenuCheckboxGroup';
 export { MenuRadioItem } from './MenuRadioItem/MenuRadioItem';
@@ -37,6 +42,7 @@ export { MenuSubTarget } from './MenuSubTarget/MenuSubTarget';
 export type {
   MenuProps,
   MenuStylesNames,
+  MenuVariant,
   MenuFactory,
   MenuDividerProps,
   MenuItemProps,
@@ -44,6 +50,8 @@ export type {
   MenuDropdownProps,
   MenuTargetProps,
   MenuSearchProps,
+  MenuEmptyProps,
+  MenuLoadMoreProps,
   MenuCheckboxItemProps,
   MenuCheckboxGroupProps,
   MenuRadioItemProps,

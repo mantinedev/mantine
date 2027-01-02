@@ -42,6 +42,23 @@ describe('@mantine/core/Heatmap', () => {
     filledRects.forEach((rect) => expect(rect.getAttribute('fill')).toBeTruthy());
   });
 
+  it('paints all-equal values with the lowest palette color', () => {
+    const { container } = render(
+      <Heatmap
+        data={{ '2024-06-01': 5, '2024-06-02': 5, '2024-06-03': 5 }}
+        startDate="2024-06-01"
+        endDate="2024-06-03"
+        colors={['low', 'mid', 'high']}
+      />
+    );
+
+    const fills = Array.from(
+      container.querySelectorAll('[data-id="week"] rect:not([data-empty])')
+    ).map((rect) => rect.getAttribute('fill'));
+
+    expect(fills).toStrictEqual(['low', 'low', 'low']);
+  });
+
   it('adds extra column between months when splitMonths is set', () => {
     const commonProps: HeatmapProps = {
       data: {},
@@ -74,6 +91,19 @@ describe('@mantine/core/Heatmap', () => {
     expect(labels[0]).toHaveTextContent('Feb');
     expect(labels[12]).toHaveTextContent('Feb');
     expect(positions).toEqual([...new Set(positions)].sort((a, b) => a - b));
+  });
+
+  it('keeps the last split month label inside the chart when only two weeks are shown', () => {
+    const { container } = render(
+      <Heatmap data={{}} startDate="2024-09-10" endDate="2025-09-10" withMonthLabels splitMonths />
+    );
+    const svg = container.querySelector('svg')!;
+    const labels = svg.querySelectorAll('.mantine-Heatmap-monthLabel');
+    const last = labels[labels.length - 1];
+
+    expect(last).toHaveTextContent('Sep');
+    expect(last).toHaveAttribute('text-anchor', 'end');
+    expect(Number(last.getAttribute('x'))).toBeLessThan(Number(svg.getAttribute('width')));
   });
 
   it('does not render legend by default', () => {

@@ -1,0 +1,20 @@
+{
+  "scale": 0.46,
+  "left": 100,
+  "gap": 20,
+  "tiles": {
+    "conference": { "width": 1000, "height": 540 },
+    "shiftRota": { "width": 1000, "height": 620 },
+    "budget": { "width": 1000, "height": 600 },
+    "contentCalendar": { "width": 1000, "height": 640 },
+    "logs": { "width": 1000, "height": 700, "trim": 28 },
+    "revenue": { "width": 1000, "height": 880 },
+    "flow": { "width": 1000, "height": 760 },
+    "training": { "width": 1000, "height": 700 }
+  },
+  "columns": [
+    { "offset": -120, "tiles": ["conference", "shiftRota", "budget"] },
+    { "offset": 59, "tiles": ["contentCalendar", "logs"] },
+    { "offset": -230, "tiles": ["revenue", "flow", "training"] }
+  ]
+}

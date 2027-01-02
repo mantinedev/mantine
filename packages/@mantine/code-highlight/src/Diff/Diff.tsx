@@ -20,13 +20,9 @@ import {
   type ProcessedRow,
   type RevealedLineRow,
 } from './apply-context-collapsing/apply-context-collapsing';
-import { type DiffResult, diffLines } from './diff-algorithm';
-import {
-  type DiffRow,
-  type LineRow,
-  groupChangeBlocks,
-} from './group-change-blocks/group-change-blocks';
-import { type LineEntry, splitIntoLines } from './split-into-lines/split-into-lines';
+import { DiffResult, diffLines } from './diff-algorithm';
+import { DiffRow, LineRow, groupChangeBlocks } from './group-change-blocks/group-change-blocks';
+import { LineEntry, splitIntoLines } from './split-into-lines/split-into-lines';
 import classes from './Diff.module.css';
 
 export type DiffStylesNames =

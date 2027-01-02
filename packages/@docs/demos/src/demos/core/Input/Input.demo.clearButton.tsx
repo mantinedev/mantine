@@ -3,6 +3,7 @@ import { Input } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = (props: any) => `
+import { useState } from 'react';
 import { Input } from '@mantine/core';
 
 function Demo(){

@@ -6,107 +6,204 @@ export default Layout(MDX_DATA.Drawer);
 
 ## Usage
 
+Control the drawer with `opened` and `onClose`:
+
 <Demo data={DrawerDemos.usage} />
+
+## useDrawer hook
+
+Pass props to `useDrawer` and override them with `drawer.open(props)`.
+To access [application context](/core/modal/#access-application-context), place `Drawer.Outlet` inside the provider:
+
+<Demo data={DrawerDemos.useDrawerHook} />
 
 ## Position
 
-Drawer can be placed on `left` (default), `top`, `right` and `bottom`. Control the drawer position with the `position` prop,
-for example `<Drawer position="top" />`.
+Use `position` to open the drawer from a different edge. The default is `left`:
 
 <Demo data={DrawerDemos.positions} />
 
 ## Offset
 
-Set the `offset` prop to change the drawer offset from the edge of the viewport:
+Set `offset` to leave a gap between the drawer and the viewport edges:
 
 <Demo data={DrawerDemos.offset} />
 
 ## Customize overlay
 
-`Drawer` uses the [Overlay](/core/overlay/) component. You can set any props that [Overlay](/core/overlay/)
-supports with `overlayProps`:
+Pass [Overlay](/core/overlay/) props to `overlayProps`:
 
 <Demo data={DrawerDemos.overlay} />
 
 ## Sizes
 
-You can change the drawer width/height (depends on `position`) by setting the `size` prop to a predefined size or any valid width,
-for example, `size="55%"` or `size={200}`:
+`size` sets the width of side drawers and the height of top and bottom drawers.
+Use a preset, a CSS length or a number of pixels:
+
+<Demo data={DrawerDemos.sizes} />
+
+## Auto size
+
+Set `size="auto"` to fit the content. Content that exceeds the viewport scrolls inside the drawer:
+
+<Demo data={DrawerDemos.autoSize} />
+
+## Full screen
+
+Use `fullScreen` at all widths or `fullScreenBelow="sm"` only below the `sm` breakpoint.
+`snapPoints` take precedence over fullscreen settings:
+
+<Demo data={DrawerDemos.fullScreenBelow} />
+
+## Remove header
+
+Omit `title` and set `withCloseButton={false}` to remove the header. Give the drawer an accessible name with `aria-label`:
+
+<Demo data={DrawerDemos.header} />
+
+## Footer
+
+`Drawer.Footer` keeps actions at the bottom even when the content is short:
+
+<Demo data={DrawerDemos.footer} />
+
+## Sticky header and footer
+
+Set `stickyHeader={false}` or `stickyFooter={false}` to let that section scroll with the body:
+
+<Demo data={DrawerDemos.stickySections} />
+
+## Drawer with scroll
+
+Long content scrolls inside the drawer by default:
+
+<Demo data={DrawerDemos.overflow} />
+
+## Usage with ScrollArea
+
+Set `scrollAreaComponent={ScrollArea.Autosize}` to replace native scrollbars:
+
+<Demo data={DrawerDemos.scrollarea} />
+
+## Swipe to dismiss
+
+Swipe toward the viewport edge to close the drawer. Set `withSwipe={false}` to disable this gesture:
+
+<Demo data={DrawerDemos.swipe} />
+
+`swipeThreshold` sets the drag distance as a fraction of the drawer size.
+This example raises the threshold from 25% to 50%:
 
 ```tsx
 import { Drawer } from '@mantine/core';
 
 function Demo() {
   return (
-    <Drawer position="right" size="xl" opened onClose={() => {}}>
+    <Drawer title="Search filters" swipeThreshold={0.5} opened onClose={() => {}}>
       {/* Drawer content */}
     </Drawer>
   );
 }
 ```
 
-<Demo data={DrawerDemos.sizes} />
+## Disable swipe on specific elements
 
-## Remove header
+Add `data-drawer-no-swipe` to a draggable widget to ignore swipes starting on it or its children:
 
-To remove the header, set `withCloseButton={false}`
+<Demo data={DrawerDemos.noSwipe} />
 
-<Demo data={DrawerDemos.header} />
+## Drag handle
 
-## Drawer with scroll
+Set `withHandle` to show that the drawer is draggable:
 
-<Demo data={DrawerDemos.overflow} />
+<Demo data={DrawerDemos.handle} />
 
-## Usage with ScrollArea
+## Drag handle position
 
-<Demo data={DrawerDemos.scrollarea} />
+The handle sits outside the drawer by default. Set `dragHandlePosition="inside"` to place it inside the drawer:
+
+<Demo data={DrawerDemos.dragHandlePosition} />
+
+## Snap points
+
+Set `snapPoints` to let users drag between sizes.
+Use viewport fractions (`0.4`), pixels (`300` or `'300px'`) or percentages (`'40%'`):
+
+<Demo data={DrawerDemos.snapPoints} />
+
+An uncontrolled drawer opens at `defaultActiveSnapPoint` each time, or at the largest snap point if omitted.
+Use `activeSnapPoint` and `onSnapPointChange` to control it:
+
+```tsx
+import { useState } from 'react';
+import { Drawer } from '@mantine/core';
+
+function Demo() {
+  const [activeSnapPoint, setActiveSnapPoint] = useState<number | string>(0.4);
+
+  return (
+    <Drawer
+      title="Search filters"
+      position="bottom"
+      snapPoints={[0.4, 0.75, 1]}
+      activeSnapPoint={activeSnapPoint}
+      onSnapPointChange={setActiveSnapPoint}
+      opened
+      onClose={() => {}}
+    >
+      {/* Drawer content */}
+    </Drawer>
+  );
+}
+```
 
 ## Change transition
 
-`Drawer` is built with the [Transition](/core/transition/) component. Use the `transitionProps`
-prop to customize any [Transition](/core/transition/) properties:
+Pass [Transition](/core/transition/) props to `transitionProps`:
 
 <Demo data={DrawerDemos.transitions} />
 
 ## onExitTransitionEnd and onEnterTransitionEnd
 
-The `onExitTransitionEnd` and `onEnterTransitionEnd` props can be used to run code after
-the exit/enter transition is finished. For example, this is useful when you want to clear
-data after the drawer is closed:
+Use `onExitTransitionEnd` to clear data after the drawer slides out.
+`onEnterTransitionEnd` runs after the opening transition:
 
 <Demo data={DrawerDemos.transitionEnd} />
 
 ## Initial focus
 
-`Drawer` uses [FocusTrap](/core/focus-trap/) to trap focus. Add the `data-autofocus`
-attribute to the element that should receive initial focus.
+By default, the first focusable element receives focus, usually the close button.
+Add `data-autofocus` to focus a different element:
 
 <Demo data={DrawerDemos.initialFocus} />
 
-If you do not want to focus any elements when the drawer is opened, use the `FocusTrap.InitialFocus`
-component to create a visually hidden element that will receive initial focus:
+Use [FocusTrap.InitialFocus](/core/focus-trap/) to focus a visually hidden element instead:
 
 <Demo data={DrawerDemos.initialFocusTrap} />
 
-If you do not add the `data-autofocus` attribute and do not use `FocusTrap.InitialFocus`,
-the drawer will focus the first focusable element inside it which is usually the close button.
+## Close guard
 
-## Control behavior
+Use `useDrawerCloseGuard` to block dismissal by close button, `Escape`, overlay click or swipe.
+Calling `drawer.close()` or changing `opened` directly bypasses the guard.
+Use the returned function to run the guard from a custom button:
 
-The following props can be used to control `Drawer` behavior.
-In most cases it is not recommended to turn these features off –
-it will make the component less accessible.
+```tsx
+import { Button, useDrawerCloseGuard } from '@mantine/core';
 
-- `trapFocus` – determines whether focus should be trapped inside drawer
-- `closeOnEscape` – determines whether the drawer should be closed when `Escape` key is pressed
-- `closeOnClickOutside` – determines whether the drawer should be closed when user clicks on the overlay
-- `returnFocus` – determines whether focus should be returned to the element that was focused before the drawer was opened
+function DrawerContent({ submitting }: { submitting: boolean }) {
+  const closeDrawer = useDrawerCloseGuard(() => !submitting);
+
+  return (
+    <Button variant="default" onClick={closeDrawer}>
+      Cancel
+    </Button>
+  );
+}
+```
 
 ## react-remove-scroll settings
 
-`Drawer` uses [react-remove-scroll](https://github.com/theKashey/react-remove-scroll)
-package to lock scroll. You can pass props down to the `RemoveScroll` component
-with `removeScrollProps`:
+Configure scroll locking with `removeScrollProps`. It accepts [react-remove-scroll](https://github.com/theKashey/react-remove-scroll) props:
 
 ```tsx
 import { Drawer } from '@mantine/core';
@@ -114,6 +211,7 @@ import { Drawer } from '@mantine/core';
 function Demo() {
   return (
     <Drawer
+      title="Search filters"
       removeScrollProps={{ allowPinchZoom: true }}
       opened
       onClose={() => {}}
@@ -126,65 +224,42 @@ function Demo() {
 
 ## Change close icon
 
-Use `closeButtonProps` to customize close button:
+Use `closeButtonProps` to customize the close button:
 
 <Demo data={DrawerDemos.closeIcon} />
 
 ## Compound components
 
-You can use the following compound components to have full control over the `Drawer` rendering:
-
-- `Drawer.Root` – context provider
-- `Drawer.Overlay` – render [Overlay](/core/overlay/)
-- `Drawer.Content` – main drawer element, should include all drawer content
-- `Drawer.Header` – sticky header, usually contains `Drawer.Title` and `Drawer.CloseButton`
-- `Drawer.Title` – `h2` element, `aria-labelledby` of `Drawer.Content` is pointing to this element, usually is rendered inside `Drawer.Header`
-- `Drawer.CloseButton` – close button, usually rendered inside `Drawer.Header`
-- `Drawer.Body` – a place for main content, `aria-describedby` of `Drawer.Content` is pointing to this element
+Use `Drawer.Root` to build a custom layout.
+`Drawer.Title` and `Drawer.Body` provide the accessible name and description for `Drawer.Content`:
 
 <Demo data={DrawerDemos.composition} />
 
 ## Drawer.Stack
 
-Use `Drawer.Stack` component to render multiple drawers at the same time.
-`Drawer.Stack` keeps track of opened drawers, manages z-index values, focus trapping
-and `closeOnEscape` behavior. `Drawer.Stack` is designed to be used with `useDrawersStack` hook.
+`Drawer.Stack` displays drawers in opening order above one overlay.
+Only the top drawer receives focus, pointer events and `Escape`.
 
-Differences from using multiple `Drawer` components:
+- `maxDepth` limits how many drawers remain visible behind the top one (default `5`).
+- `withStackTransform={false}` hides all but the top drawer.
+- With `withinPortal={false}`, render drawers as siblings. Nested drawers inherit the covered drawer's `inert` state.
 
-- `Drawer.Stack` manages z-index values – drawers that are opened later will always have higher z-index value disregarding their order in the DOM
-- `Drawer.Stack` disables focus trap and `Escape` key handling for all drawers except the one that is currently opened
-- Drawers that are not currently opened are present in the DOM but are hidden with `opacity: 0` and `pointer-events: none`
-- Only one overlay is rendered at a time
+Use `Drawer` inside the stack. `Drawer.Root` does not support stacking:
 
 <Demo data={DrawerDemos.stack} />
 
-Note that `Drawer.Stack` can only be used with `Drawer` component. Components built with `Drawer.Root`
-and other compound components are not compatible with `Drawer.Stack`.
-
 ## useDrawersStack hook
 
-`useDrawersStack` hook provides an easy way to control multiple drawers at the same time.
-It accepts an array of unique drawers ids and returns an object with the following properties:
+Pass unique IDs to `useDrawersStack` and spread `stack.register(id)` onto each drawer.
+The hook manages open state with or without `Drawer.Stack`:
 
 ```tsx
 interface UseDrawersStackReturnType<T extends string> {
-  // Current opened state of each drawer
   state: Record<T, boolean>;
-
-  // Opens drawer with the given id
   open: (id: T) => void;
-
-  // Closes drawer with the given id
   close: (id: T) => void;
-
-  // Toggles drawer with the given id
   toggle: (id: T) => void;
-
-  // Closes all drawers within the stack
   closeAll: () => void;
-
-  // Returns props for drawer with the given id
   register: (id: T) => {
     opened: boolean;
     onClose: () => void;
@@ -193,28 +268,21 @@ interface UseDrawersStackReturnType<T extends string> {
 }
 ```
 
-Example of using `useDrawersStack` with `Drawer` component:
+## Shared stack
 
-```tsx
-import { Drawer, useDrawersStack } from '@mantine/core';
+Set `overlayStack: true` in your theme to stack drawers without a wrapper or `stackId`.
+[Modals](/core/modal/#shared-stack) stack separately. Only the topmost drawer or modal traps focus and handles `Escape`.
 
-function Demo() {
-  const stack = useDrawersStack(['first', 'second']);
+To customize the stack, pass an object like `overlayStack: { maxDepth: 3 }` instead.
+Theme settings override `Drawer.Stack` props.
 
-  return (
-    <>
-      <Drawer {...stack.register('first')}>First</Drawer>
-      <Drawer {...stack.register('second')}>Second</Drawer>
-      <Button onClick={() => stack.open('first')}>Open first</Button>
-    </>
-  );
-}
-```
+`useDrawerStackContext` controls the nearest `Drawer.Stack` or the shared stack if there is no wrapper:
+
+<Demo data={DrawerDemos.overlayStack} />
 
 ## Fixed elements offset
 
-`Drawer` component uses [react-remove-scroll](https://github.com/theKashey/react-remove-scroll)
-package to lock scroll. To properly size these `elements` add a `className` to them ([documentation](https://github.com/theKashey/react-remove-scroll#positionfixed-elements)):
+Use [react-remove-scroll classes](https://github.com/theKashey/react-remove-scroll#positionfixed-elements) to prevent fixed elements from shifting when the scrollbar disappears:
 
 ```tsx
 import { RemoveScroll } from '@mantine/core';
@@ -235,29 +303,18 @@ function Demo() {
 
 ## Accessibility
 
-`Drawer` component follows [WAI-ARIA recommendations](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/dialog) on accessibility.
-
-Set `title` props to make component accessible, will add `aria-labelledby` to the content element:
+Use `title` to name the drawer and `closeButtonProps` to label its close button:
 
 ```tsx
 import { Drawer } from '@mantine/core';
 
-function Demo() {
-  return <Drawer title="Drawer label" opened onClose={() => {}} />;
-}
-```
-
-To set close button `aria-label` use `closeButtonProps`:
-
-```tsx
-import { Drawer } from '@mantine/core';
-
-function Demo() {
+function Demo({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   return (
     <Drawer
-      closeButtonProps={{ 'aria-label': 'Close drawer' }}
-      opened
-      onClose={() => {}}
+      opened={opened}
+      onClose={onClose}
+      title="Search filters"
+      closeButtonProps={{ 'aria-label': 'Close search filters' }}
     />
   );
 }

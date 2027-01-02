@@ -114,7 +114,6 @@ export function useFullscreenElement<
     refElement.current = node;
     prevNodeRef.current = node;
 
-    // Listeners are removed before the browser exits fullscreen for a detached node
     setFullscreen(node !== null && node === getFullscreenElement());
   }, []);
 

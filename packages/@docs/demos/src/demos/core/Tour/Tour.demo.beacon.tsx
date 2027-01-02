@@ -12,14 +12,16 @@ function Demo() {
   return (
     <>
       <Group>
-        <Button id="beacon-target-1">First target</Button>
+        <Button id="beacon-target-1" variant="default">
+          First target
+        </Button>
         <TextInput id="beacon-target-2" placeholder="Second target" />
-        <Button id="beacon-target-3" variant="outline">
+        <Button id="beacon-target-3" variant="default">
           Third target
         </Button>
       </Group>
 
-      <Button mt="md" onClick={() => setActive((current) => !current)}>
+      <Button variant="default" mt="md" onClick={() => setActive((current) => !current)}>
         {active ? 'End beacon tour' : 'Start beacon tour'}
       </Button>
 
@@ -45,14 +47,16 @@ function Demo() {
   return (
     <>
       <Group>
-        <Button id="beacon-target-1">First target</Button>
+        <Button id="beacon-target-1" variant="default">
+          First target
+        </Button>
         <TextInput id="beacon-target-2" placeholder="Second target" />
-        <Button id="beacon-target-3" variant="outline">
+        <Button id="beacon-target-3" variant="default">
           Third target
         </Button>
       </Group>
 
-      <Button mt="md" onClick={() => setActive((current) => !current)}>
+      <Button variant="default" mt="md" onClick={() => setActive((current) => !current)}>
         {active ? 'End beacon tour' : 'Start beacon tour'}
       </Button>
 

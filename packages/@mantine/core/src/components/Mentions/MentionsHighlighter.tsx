@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
-import type { GetStylesApi } from '../../core';
-import type { HighlightMentionSegment, HighlightSegment } from './highlight-segments';
+import { GetStylesApi } from '../../core';
+import { HighlightMentionSegment, HighlightSegment } from './highlight-segments';
 import type { MentionsFactory } from './Mentions';
 import type { MentionsRenderMentionInput } from './Mentions.types';
 

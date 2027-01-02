@@ -1,0 +1,121 @@
+.items {
+  flex: 1;
+  min-height: 0;
+}
+
+.itemsList {
+  padding: var(--mantine-spacing-xs) calc(var(--mantine-spacing-md) * 1.1);
+}
+
+.empty {
+  padding: calc(var(--mantine-spacing-md) * 1.9) 0;
+  text-align: center;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: calc(var(--mantine-spacing-md) * 0.8) 0;
+  border-bottom: 1px solid var(--mantine-color-border);
+}
+
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: var(--hc-stage);
+
+  & i {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--mantine-color-ember-1), var(--hc-glow-edge));
+    box-shadow: 0 10px 0 -4px var(--hc-body);
+  }
+}
+
+.itemName {
+  display: block;
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}
+
+.sub {
+  font-size: var(--mantine-font-size-sm);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  margin-top: var(--mantine-spacing-xs);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+
+  & output {
+    min-width: 26px;
+    text-align: center;
+    font-weight: var(--mantine-font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    color: var(--mantine-color-bright);
+  }
+}
+
+.stepperButton {
+  width: 34px;
+  height: 32px;
+  border-radius: 999px;
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+  color: var(--mantine-color-bright);
+
+  @mixin hover {
+    background: var(--hc-surface-2);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+.remove {
+  margin-left: var(--mantine-spacing-sm);
+  padding: calc(var(--mantine-spacing-xs) / 2) 0;
+  font-size: calc(var(--mantine-font-size-sm) * 0.929);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--mantine-color-text);
+}
+
+.linePrice {
+  align-self: start;
+  font-weight: var(--mantine-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-bright);
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: calc(var(--mantine-spacing-md) * 1.1);
+  border-top: 1px solid var(--mantine-color-border);
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: var(--mantine-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-bright);
+}
+
+.note {
+  font-size: var(--mantine-font-size-sm);
+}

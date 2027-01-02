@@ -4,14 +4,18 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.DatePickerInput);
 
-## DatePicker props
-
-`DatePickerInput` supports most of the [DatePicker](/dates/date-picker/) props.
-Read through the [DatePicker](/dates/date-picker/) documentation to learn about all component features that are not listed on this page.
-
 ## Usage
 
+`DatePickerInput` returns the selected date as a `YYYY-MM-DD` string:
+
 <Demo data={DatePickerInputDemos.usage} />
+
+## Allow deselect
+
+Set `allowDeselect` to clear the value by selecting the same date again.
+In single selection mode, clearing the value calls `onChange` with `null`:
+
+<Demo data={DatePickerInputDemos.deselect} />
 
 ## Multiple dates
 
@@ -19,11 +23,23 @@ Set `type="multiple"` to allow users to pick multiple dates:
 
 <Demo data={DatePickerInputDemos.multiple} />
 
+Set `valueDisplay="pills"` to show every selected date as a pill with a remove button,
+the same way `MultiSelect` shows its values. Backspace in the input removes the last date:
+
+<Demo data={DatePickerInputDemos.pills} />
+
 ## Dates range
 
 Set `type="range"` to allow users to pick a date range:
 
 <Demo data={DatePickerInputDemos.range} />
+
+## Single date in range
+
+By default, selecting the same date twice clears the range.
+Set `allowSingleDateInRange` to use that date as both ends of the range:
+
+<Demo data={DatePickerInputDemos.singleRange} />
 
 ## Presets
 
@@ -35,18 +51,79 @@ To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={DatePickerInputDemos.presetsRange} />
 
-## Keyboard interactions
+## Default date
 
-The dropdown supports the same keyboard interactions as [DatePicker](/dates/date-picker/#keyboard-interactions).
-When the dropdown is closed after a keyboard interaction (for example, a date is selected with `Enter`),
-focus is returned to the input.
+Use `defaultDate` to set the initial month without selecting a date.
+If the input has a value, the dropdown opens at the first selected date instead:
 
-## Open picker in modal
+<Demo data={DatePickerInputDemos.defaultDate} />
 
-By default, [DatePicker](/dates/date-picker/) is rendered inside [Popover](/core/popover/).
-You can change that to [Modal](/core/modal/) by setting `dropdownType="modal"`:
+## Controlled date
 
-<Demo data={DatePickerInputDemos.modal} />
+Use `date` and `onDateChange` to control the displayed month independently of the selected value.
+In this example, the dropdown remembers the last month you viewed:
+
+<Demo data={DatePickerInputDemos.controlledDate} />
+
+## Controlling with useDatePickerInput
+
+Use `useDatePickerInput` as a [controller](/guides/controllers) for the dropdown and calendar. Keep the selected value on the input.
+
+Call `setDate()` or `setLevel()` after `openDropdown()` to override the initial view:
+
+<Demo data={DatePickerInputDemos.controller} />
+
+To control the dropdown with React state, pass `dropdownOpened` and `onDropdownOpenedChange` to the hook:
+
+```tsx
+import { useState } from 'react';
+import { DatePickerInput, useDatePickerInput } from '@mantine/dates';
+
+function Demo() {
+  const [opened, setOpened] = useState(false);
+  const controller = useDatePickerInput({
+    dropdownOpened: opened,
+    onDropdownOpenedChange: setOpened,
+  });
+
+  return <DatePickerInput label="Pick date" controller={controller} />;
+}
+```
+
+Without a controller, use `popoverProps` for all dropdown types:
+
+```tsx
+import { useState } from 'react';
+import { DatePickerInput } from '@mantine/dates';
+
+function Demo() {
+  const [opened, setOpened] = useState(false);
+  return <DatePickerInput label="Pick date" popoverProps={{ opened, onChange: setOpened }} />;
+}
+```
+
+## Dropdown type
+
+By default, the dropdown opens in a [Drawer](/core/drawer/) below `theme.breakpoints.sm` and a popover at larger widths.
+Set `dropdownType` to `'popover'`, `'modal'`, `'drawer'` or an object with breakpoints.
+Use theme breakpoint names or pixel values as keys, for example `{ base: 'drawer', 600: 'popover' }`.
+
+Pass props to the dropdown with `popoverProps`, `modalProps` or `drawerProps`.
+Switching dropdown types at a breakpoint discards any unapplied selection:
+
+<Demo data={DatePickerInputDemos.dropdownType} />
+
+## Submit button
+
+In `drawer` and `modal` dropdowns, the value is applied only when the submit button is pressed, and
+closing the dropdown discards the selection. Set `applyOnSubmit={false}` to apply the value on selection.
+
+- The label is `Save` by default – change it with the `submitButtonLabel` prop or the `submitButtonLabel`
+  setting of [DatesProvider](/dates/getting-started/#datesprovider)
+- `submitButtonProps` are passed down to the [Button](/core/button/)
+- With `type="range"`, the button is disabled when only the start date is selected
+
+<Demo data={DatePickerInputDemos.applyOnSubmit} />
 
 ## Value format
 
@@ -65,17 +142,6 @@ Example of using a custom formatter function with `type="multiple"`:
 
 <Demo data={DatePickerInputDemos.valueFormatter} />
 
-## Clearable
-
-Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
-prop, the clear button will not be displayed.
-
-<Demo data={DatePickerInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={DatePickerInputDemos.clearSectionMode} />
-
 ## Disabled state
 
 <Demo data={DatePickerInputDemos.disabled} />
@@ -89,21 +155,23 @@ You can specify `minDate` and `maxDate` as `Date` objects:
 
 ## Default level
 
-`defaultLevel` prop allows setting the initial level of the picker.
-Allowed values are `month`, `year` and `decade`.
+The calendar opens at the `month` level by default.
+Set `defaultLevel` to `year` to show months or `decade` to show years:
 
 <Demo data={DatePickerInputDemos.defaultLevel} />
 
 ## Max level
 
-`maxLevel` prop allows to set the maximum level that can be reached by clicking on the label in the header.
+Set `maxLevel="month"` to keep the day grid open.
+Use `maxLevel="year"` to let users switch months without opening the decade view:
 
 <Demo data={DatePickerInputDemos.maxLevel} />
 
 ## Control props
 
-`getDayProps`, `getYearControlProps` and `getMonthControlProps` props allow passing props to the control component based on the date.
-It is useful for disabling specific dates or customising styles/className.
+Use `getDayProps`, `getMonthControlProps` and `getYearControlProps` to customize individual calendar buttons.
+This example underlines Fridays and disables the June and 2027 buttons.
+Users can still reach those dates with the navigation arrows:
 
 <Demo data={DatePickerInputDemos.controlProps} />
 
@@ -137,9 +205,8 @@ By default, `[0, 6]` are used.
 
 ## First day of week
 
-`firstDayOfWeek` prop allows changing the first day of the week.
-It accepts a weekday index (0-6). 0 is Sunday, 6 is Saturday.
-By default, `1` (Monday) is used.
+Weeks start on Monday by default.
+Set `firstDayOfWeek` to `0` for Sunday or `6` for Saturday:
 
 <Demo data={DatePickerInputDemos.firstDayOfWeek} />
 
@@ -177,11 +244,34 @@ Styles of the controls can be customised with `styles` prop.
 
 <Demo data={DatePickerInputDemos.headerControlsOrder} />
 
+## Number of columns
+
+Use `numberOfColumns` to show multiple months side by side.
+Set `columnsToScroll={1}` to move one month at a time with the navigation buttons.
+The drawer always shows a single column:
+
+<Demo data={DatePickerInputDemos.numberOfColumns} />
+
+## Localization
+
+Import the dayjs locale and set `locale` to override the [DatesProvider](/dates/getting-started/#datesprovider) setting for this picker.
+This example displays month names in Russian:
+
+<Demo data={DatePickerInputDemos.locale} />
+
 ## Input props
 
 <InputFeatures component="DatePickerInput" element="button" />
 
 <Demo data={DatePickerInputDemos.configurator} />
+
+## Error, warning and success states
+
+Set `error`, `warning` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input.
+Set `withStateTextColor` to match the text color to the state:
+
+<Demo data={DatePickerInputDemos.validationStates} />
 
 ## With icon
 
@@ -189,7 +279,20 @@ Styles of the controls can be customised with `styles` prop.
 
 ## Native level select
 
+Set `withNativeLevelSelect` to choose the month and year with native select controls in the header:
+
 <Demo data={DatePickerInputDemos.nativeLevelSelect} />
+
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
+prop, the clear button will not be displayed.
+
+<Demo data={DatePickerInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={DatePickerInputDemos.clearSectionMode} />
 
 <GetElementRef
   component="DatePickerInput"
@@ -197,7 +300,74 @@ Styles of the controls can be customised with `styles` prop.
   package="@mantine/dates"
 />
 
+## DatePickerInput with uncontrolled forms
+
+Set `name` to include the selection in `FormData`. A range submits one string with an en dash between the dates:
+
+```tsx
+import { DatePickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('stay'));
+      }}
+    >
+      <DatePickerInput
+        name="stay"
+        label="Stay"
+        type="range"
+        defaultValue={['2025-05-12', '2025-05-16']}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 <InputAccessibility
   component="DatePickerInput"
-  packageName="@mantine/dates"
+  package="@mantine/dates"
+/>
+
+## Keyboard interactions
+
+The calendar also supports [DatePicker keyboard shortcuts](/dates/date-picker/#keyboard-interactions).
+
+<KeyboardEventsTable
+  data={[
+    { key: 'Enter/Space', description: 'Opens the dropdown', condition: 'Input' },
+    { key: 'ArrowDown', description: 'Opens the dropdown', condition: 'Pills input' },
+    { key: 'Backspace', description: 'Removes the last pill', condition: 'Pills input' },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available date',
+      condition: 'Day',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the same weekday in the previous or next week',
+      condition: 'Day',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused date', condition: 'Day' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in popover or modal',
+    },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in drawer',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    {
+      key: 'Escape',
+      description: 'Closes the dropdown and returns focus to the input',
+      condition: 'Dropdown',
+    },
+  ]}
 />

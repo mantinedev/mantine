@@ -2,6 +2,7 @@ import { AtIcon } from '@phosphor-icons/react';
 import { NumberInput } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { NumberInputStylesApi } from '@docs/styles-api';
+import { inputSelectors } from '../../../shared/styles-api';
 
 const code = `
 import { AtIcon } from '@phosphor-icons/react';
@@ -13,7 +14,6 @@ function Demo() {
       label="Label"
       placeholder="NumberInput"
       description="Description"
-      error="Error"
       withAsterisk
       leftSection={<AtIcon size={18} />}
       {{props}}
@@ -28,7 +28,6 @@ function Demo(props: any) {
       label="Label"
       placeholder="NumberInput"
       description="Description"
-      error="Error"
       withAsterisk
       leftSection={<AtIcon size={18} />}
       {...props}
@@ -39,6 +38,7 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: NumberInputStylesApi,
+  selectors: [...inputSelectors, 'controls', 'control'],
   component: Demo,
   code,
   centered: true,

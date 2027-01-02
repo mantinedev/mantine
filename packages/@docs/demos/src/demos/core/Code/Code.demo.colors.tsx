@@ -7,10 +7,14 @@ import { Code, Group } from '@mantine/core';
 function Demo() {
   return (
     <Group justify="center">
-      <Code color="blue.9" c="white">
-        React.createElement()
-      </Code>
-      <Code color="var(--mantine-color-blue-light)">React.createElement()</Code>
+      <span>
+        <Code color="blue.9" c="white">
+          React.createElement()
+        </Code>
+      </span>
+      <span>
+        <Code color="var(--mantine-color-blue-light)">React.createElement()</Code>
+      </span>
     </Group>
   );
 }
@@ -19,10 +23,14 @@ function Demo() {
 function Demo() {
   return (
     <Group justify="center">
-      <Code color="blue.9" c="white">
-        React.createElement()
-      </Code>
-      <Code color="var(--mantine-color-blue-light)">React.createElement()</Code>
+      <span>
+        <Code color="blue.9" c="white">
+          React.createElement()
+        </Code>
+      </span>
+      <span>
+        <Code color="var(--mantine-color-blue-light)">React.createElement()</Code>
+      </span>
     </Group>
   );
 }

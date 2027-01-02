@@ -24,15 +24,8 @@
   z-index: 1;
   box-sizing: border-box;
 
-  @mixin where-light {
-    background-color: var(--mantine-color-white);
-    border: 1px solid var(--mantine-color-gray-3);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-7);
-    border: 1px solid var(--mantine-color-dark-4);
-  }
+  border: 1px solid var(--mantine-color-border);
+  background-color: var(--mantine-color-surface-page);
 
   &:where([data-centered]) {
     position: fixed;
@@ -74,14 +67,7 @@
 
 .stepCounter {
   font-size: var(--mantine-font-size-sm);
-
-  @mixin where-light {
-    color: var(--mantine-color-gray-6);
-  }
-
-  @mixin where-dark {
-    color: var(--mantine-color-dark-2);
-  }
+  color: var(--mantine-color-dimmed);
 }
 
 .beacon {

@@ -6,13 +6,12 @@ export default Layout(MDX_DATA.formErrors);
 
 ## Errors object
 
-`form.errors` is an object of React nodes that contains validation errors:
+`form.errors` contains the errors for the current render. To read new errors in the handler that runs validation, use the result of `form.validate()`:
 
 ```tsx
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: { firstName: '', lastName: '' },
   validate: {
     firstName: (value) =>
@@ -25,11 +24,8 @@ const form = useForm({
 // The errors object is empty by default
 form.errors; // -> {}
 
-// Errors will be filled when you call form.validate manually
-// or automatically with the form.onSubmit handler
-await form.validate();
-
-form.errors; // ->
+const { errors } = await form.validate();
+// errors:
 // {
 //   firstName: 'First name is too short',
 //   lastName: 'Last name is too short'
@@ -44,7 +40,6 @@ Same as with [initial values](/form/values/) you can set initial form errors:
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: { firstName: '', lastName: '' },
   initialErrors: {
     firstName: 'First name is too short',
@@ -55,14 +50,14 @@ const form = useForm({
 
 ## setErrors handler
 
+The `form.setErrors` handler replaces all errors. Use it to display
+[errors returned from the backend](/form/submission/#server-errors):
+
 ```tsx
 import { useForm } from '@mantine/form';
 
-const form = useForm({ mode: 'uncontrolled' });
+const form = useForm();
 form.setErrors({ firstName: 'Too short', email: 'Invalid email' });
-
-form.errors;
-// -> { firstName: 'Too short', email: 'Invalid email' }
 ```
 
 ## setFieldError handler
@@ -73,13 +68,10 @@ The `form.setFieldError` handler sets the error for the given field:
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: { name: '', email: '' },
 });
 
 form.setFieldError('email', 'Invalid email');
-
-form.errors; // -> { email: 'Invalid email' }
 ```
 
 ## clearErrors handler
@@ -90,13 +82,10 @@ The `form.clearErrors` handler clears all form errors:
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialErrors: { name: 'Too short', email: 'Invalid email' },
 });
 
 form.clearErrors();
-
-form.errors; // -> {}
 ```
 
 ## clearFieldError handler
@@ -107,12 +96,9 @@ The `form.clearFieldError` handler clears the error for the given field:
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialErrors: { name: 'Too short', email: 'Invalid email' },
 });
 form.clearFieldError('name');
-
-form.errors; // -> { email: 'Invalid email' }
 ```
 
 ## Errors as React node
@@ -123,7 +109,6 @@ You can use any React node as an error message:
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: { name: '', email: '' },
   initialErrors: {
     name: <p>Paragraph error</p>, // -> error as a react element
@@ -138,7 +123,6 @@ Note that errors that are `false`, `null` or `undefined` will be automatically r
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialErrors: { name: 'name-error', email: null },
 });
 
@@ -158,7 +142,7 @@ You can also get the type directly from the `form` instance:
 ```tsx
 import { useForm } from '@mantine/form';
 
-const form = useForm({ mode: 'uncontrolled' });
+const form = useForm();
 
 const handleErrors = (errors: typeof form.errors) => {};
 ```

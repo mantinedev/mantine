@@ -4,9 +4,9 @@ import { CheckIcon, Combobox, Group, Pill, PillsInput, useCombobox } from '@mant
 const groceries = ['🍎 Apples', '🍌 Bananas', '🥦 Broccoli', '🥕 Carrots', '🍫 Chocolate'];
 
 export function SearchableMultiSelect() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
-    onDropdownOpen: () => combobox.updateSelectedOptionIndex('active'),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
+    onDropdownOpen: () => store.updateSelectedOptionIndex('active'),
   });
 
   const [search, setSearch] = useState('');
@@ -38,20 +38,21 @@ export function SearchableMultiSelect() {
     ));
 
   return (
-    <Combobox store={combobox} onOptionSubmit={handleValueSelect} withinPortal={false}>
-      <Combobox.DropdownTarget>
-        <PillsInput onClick={() => combobox.openDropdown()}>
+    <Combobox store={store} onOptionSubmit={handleValueSelect} withinPortal={false}>
+      <Combobox.DropdownTarget openOnPress openOnFocus>
+        <PillsInput>
           <Pill.Group>
             {values}
 
             <Combobox.EventsTarget>
               <PillsInput.Field
-                onFocus={() => combobox.openDropdown()}
-                onBlur={() => combobox.closeDropdown()}
+                onBlur={() => store.closeDropdown()}
                 value={search}
                 placeholder="Search values"
+                aria-label="Search values"
                 onChange={(event) => {
-                  combobox.updateSelectedOptionIndex();
+                  store.openDropdown();
+                  store.updateSelectedOptionIndex();
                   setSearch(event.currentTarget.value);
                 }}
                 onKeyDown={(event) => {
@@ -67,8 +68,8 @@ export function SearchableMultiSelect() {
       </Combobox.DropdownTarget>
 
       <Combobox.Dropdown>
-        <Combobox.Options>
-          {options.length > 0 ? options : <Combobox.Empty>Nothing found...</Combobox.Empty>}
+        <Combobox.Options aria-multiselectable>
+          {options.length > 0 ? options : <Combobox.Empty>Nothing found</Combobox.Empty>}
         </Combobox.Options>
       </Combobox.Dropdown>
     </Combobox>

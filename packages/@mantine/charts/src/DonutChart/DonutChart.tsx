@@ -30,6 +30,7 @@ import { ChartAnnouncer } from '../ChartAnnouncer/ChartAnnouncer';
 import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip/ChartTooltip';
 import { getLegendPosition, getPieChartData } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from './DonutChart.module.css';
 
 export interface DonutChartCell {
@@ -49,19 +50,19 @@ export type DonutChartCssVariables = {
 
 export interface DonutChartProps
   extends BoxProps, StylesApiProps<DonutChartFactory>, ElementProps<'div'> {
-  /** Data used to render chart */
+  /** Data used to render chart @category appearance */
   data: DonutChartCell[];
 
-  /** Determines whether the tooltip should be displayed when one of the section is hovered @default true */
+  /** Determines whether the tooltip should be displayed when one of the section is hovered @default true @category appearance */
   withTooltip?: boolean;
 
-  /** Determines whether the legend should be displayed @default false */
+  /** Determines whether the legend should be displayed @default false @category appearance */
   withLegend?: boolean;
 
   /** Props passed down to recharts `Legend` component */
   legendProps?: Omit<LegendProps, 'ref'>;
 
-  /** Tooltip animation duration in ms @default 0 */
+  /** Tooltip animation duration in ms @default 0 @category appearance */
   tooltipAnimationDuration?: number;
 
   /** Props passed down to `Tooltip` recharts component */
@@ -70,52 +71,52 @@ export interface DonutChartProps
   /** Props passed down to recharts `Pie` component */
   pieProps?: Partial<Omit<PieProps, 'ref'>>;
 
-  /** Controls color of the segments stroke, by default depends on color scheme */
+  /** Controls color of the segments stroke, by default depends on color scheme @category appearance */
   strokeColor?: MantineColor;
 
-  /** Controls text color of all labels, by default depends on color scheme */
+  /** Controls text color of all labels, by default depends on color scheme @category appearance */
   labelColor?: MantineColor;
 
-  /** Controls padding between segments @default 0 */
+  /** Controls padding between segments @default 0 @category appearance */
   paddingAngle?: number;
 
-  /** Determines whether each segment should have associated label @default false */
+  /** Determines whether each segment should have associated label @default false @category appearance */
   withLabels?: boolean;
 
-  /** Determines whether segments labels should have lines that connect the segment with the label @default true */
+  /** Determines whether segments labels should have lines that connect the segment with the label @default true @category appearance */
   withLabelsLine?: boolean;
 
-  /** Controls thickness of the chart segments @default 20 */
+  /** Controls thickness of the chart segments @default 20 @category appearance */
   thickness?: number;
 
-  /** Controls chart width and height, height is increased by 40 if `withLabels` prop is set. Cannot be less than `thickness`. @default 160 */
+  /** Controls chart width and height, height is increased by 40 if `withLabels` prop is set. Cannot be less than `thickness`. @default 160 @category appearance */
   size?: number;
 
-  /** Controls width of segments stroke @default 1 */
+  /** Controls width of segments stroke @default 1 @category appearance */
   strokeWidth?: number;
 
-  /** Controls angle at which chart starts. Set to `180` to render the chart as semicircle. @default 0 */
+  /** Controls angle at which chart starts. Set to `180` to render the chart as semicircle. @default 0 @category appearance */
   startAngle?: number;
 
-  /** Controls angle at which charts ends. Set to `0` to render the chart as semicircle. @default 360 */
+  /** Controls angle at which charts ends. Set to `0` to render the chart as semicircle. @default 360 @category appearance */
   endAngle?: number;
 
-  /** Determines which data is displayed in the tooltip. `'all'` – display all values, `'segment'` – display only hovered segment. @default 'all' */
+  /** Determines which data is displayed in the tooltip. `'all'` – display all values, `'segment'` – display only hovered segment. @default 'all' @category appearance */
   tooltipDataSource?: 'segment' | 'all';
 
-  /** Chart label, displayed in the center of the chart */
+  /** Chart label, displayed in the center of the chart @category appearance */
   chartLabel?: string | number;
 
-  /** Additional elements rendered inside `PieChart` component */
+  /** Additional elements rendered inside `PieChart` component @category appearance */
   children?: React.ReactNode;
 
   /** Props passed down to recharts `PieChart` component */
   pieChartProps?: React.ComponentProps<typeof ReChartsPieChart>;
 
-  /** Type of labels to display, `'value'` by default */
+  /** Type of labels to display, `'value'` by default @category appearance */
   labelsType?: 'value' | 'percent' | 'name';
 
-  /** A function to format values inside the tooltip */
+  /** A function to format values inside the tooltip @category appearance */
   valueFormatter?: (value: number) => string;
 
   /** Props passed down to each segment of the chart */
@@ -123,7 +124,7 @@ export interface DonutChartProps
     | ((series: DonutChartCell) => Partial<Omit<React.SVGProps<SVGElement>, 'ref'>>)
     | Partial<Omit<React.SVGProps<SVGElement>, 'ref'>>;
 
-  /** Determines whether the chart should be keyboard-navigable with the recharts accessibility layer, `true` by default */
+  /** Determines whether the chart should be keyboard-navigable with the recharts accessibility layer, `true` by default @category accessibility */
   accessibilityLayer?: boolean;
 }
 
@@ -264,11 +265,19 @@ export const DonutChart = factory<DonutChartFactory>((_props) => {
 
   const pieData = getPieChartData({ data, theme, strokeWidth, highlightedIndex, cellProps });
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    root: { size, ...getStyles('root'), ...others },
+    props: others,
+    chart: pieChartProps,
+    accessibilityLayer,
+    children,
+  });
+
   return (
-    <Box size={size} {...getStyles('root')} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer>
-        <ReChartsPieChart accessibilityLayer={accessibilityLayer} {...pieChartProps}>
-          {(pieChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+        <ReChartsPieChart {...pieChartProps} {...chartProps} accessibilityLayer={enabled}>
+          {enabled && (
             <ChartAnnouncer
               labelKey="name"
               series={[{ name: 'value' }]}
@@ -311,7 +320,7 @@ export const DonutChart = factory<DonutChartFactory>((_props) => {
           {withTooltip && (
             <Tooltip
               animationDuration={tooltipAnimationDuration}
-              isAnimationActive={false}
+              isAnimationActive={!!tooltipAnimationDuration}
               content={({ payload }) => (
                 <ChartTooltip
                   payload={data}

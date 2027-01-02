@@ -17,14 +17,14 @@
   }
 
   &[data-active] {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+    background-color: var(--mantine-color-surface-muted);
     color: var(--mantine-color-bright);
   }
 }
 
 .code {
   margin-top: 0;
-  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-8));
+  background-color: var(--mantine-color-surface-muted);
   border-radius: var(--mantine-radius-md);
 
   &[data-without-radius] {

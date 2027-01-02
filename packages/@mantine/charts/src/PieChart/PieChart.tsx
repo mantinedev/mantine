@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import {
   Legend,
   LegendProps,
@@ -9,6 +9,7 @@ import {
   ResponsiveContainer,
   Tooltip,
   TooltipProps,
+  useActiveTooltipDataPoints,
 } from 'recharts';
 import {
   Box,
@@ -26,10 +27,12 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
+import { useId } from '@mantine/hooks';
 import { ChartAnnouncer } from '../ChartAnnouncer/ChartAnnouncer';
 import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip/ChartTooltip';
 import { getLegendPosition, getPieChartData } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from './PieChart.module.css';
 
 export interface PieChartCell {
@@ -46,19 +49,19 @@ export type PieChartCssVariables = {
 
 export interface PieChartProps
   extends BoxProps, StylesApiProps<PieChartFactory>, ElementProps<'div'> {
-  /** Data used to render chart */
+  /** Data used to render chart @category appearance */
   data: PieChartCell[];
 
-  /** Determines whether the tooltip should be displayed when one of the section is hovered @default false */
+  /** Determines whether the tooltip should be displayed when one of the section is hovered @default false @category appearance */
   withTooltip?: boolean;
 
-  /** Determines whether the legend should be displayed @default false */
+  /** Determines whether the legend should be displayed @default false @category appearance */
   withLegend?: boolean;
 
   /** Props passed down to recharts `Legend` component */
   legendProps?: Omit<LegendProps, 'ref'>;
 
-  /** Tooltip animation duration in ms @default 0 */
+  /** Tooltip animation duration in ms @default 0 @category appearance */
   tooltipAnimationDuration?: number;
 
   /** Props passed down to `Tooltip` recharts component */
@@ -67,49 +70,49 @@ export interface PieChartProps
   /** Props passed down to recharts `Pie` component */
   pieProps?: Partial<Omit<PieProps, 'ref'>>;
 
-  /** Controls color of the segments stroke, by default depends on color scheme */
+  /** Controls color of the segments stroke, by default depends on color scheme @category appearance */
   strokeColor?: MantineColor;
 
-  /** Controls text color of all labels, white by default */
+  /** Controls text color of all labels, white by default @category appearance */
   labelColor?: MantineColor;
 
-  /** Controls padding between segments @default 0 */
+  /** Controls padding between segments @default 0 @category appearance */
   paddingAngle?: number;
 
-  /** Determines whether each segment should have associated label @default false */
+  /** Determines whether each segment should have associated label @default false @category appearance */
   withLabels?: boolean;
 
-  /** Determines whether segments labels should have lines that connect the segment with the label @default true */
+  /** Determines whether segments labels should have lines that connect the segment with the label @default true @category appearance */
   withLabelsLine?: boolean;
 
-  /** Controls chart width and height, height is increased by 40 if `withLabels` prop is set. Cannot be less than `thickness`. @default 160 */
+  /** Controls chart width and height, height is increased by 40 if `withLabels` prop is set. Cannot be less than `thickness`. @default 160 @category appearance */
   size?: number;
 
-  /** Controls width of segments stroke @default 1 */
+  /** Controls width of segments stroke @default 1 @category appearance */
   strokeWidth?: number;
 
-  /** Controls angle at which chart starts. Set to `180` to render the chart as semicircle. @default 0 */
+  /** Controls angle at which chart starts. Set to `180` to render the chart as semicircle. @default 0 @category appearance */
   startAngle?: number;
 
-  /** Controls angle at which charts ends. Set to `0` to render the chart as semicircle. @default 360 */
+  /** Controls angle at which charts ends. Set to `0` to render the chart as semicircle. @default 360 @category appearance */
   endAngle?: number;
 
-  /** Determines which data is displayed in the tooltip. `'all'` – display all values, `'segment'` – display only hovered segment. @default 'all' */
+  /** Determines which data is displayed in the tooltip. `'all'` – display all values, `'segment'` – display only hovered segment. @default 'all' @category appearance */
   tooltipDataSource?: 'segment' | 'all';
 
-  /** Additional elements rendered inside `PieChart` component */
+  /** Additional elements rendered inside `PieChart` component @category appearance */
   children?: React.ReactNode;
 
   /** Props passed down to recharts `PieChart` component */
   pieChartProps?: React.ComponentProps<typeof ReChartsPieChart>;
 
-  /** Controls labels position relative to the segment @default 'outside' */
+  /** Controls labels position relative to the segment @default 'outside' @category appearance */
   labelsPosition?: 'inside' | 'outside';
 
-  /** Type of labels to display @default 'value' */
+  /** Type of labels to display @default 'value' @category appearance */
   labelsType?: 'value' | 'percent' | 'name';
 
-  /** A function to format values inside the tooltip */
+  /** A function to format values inside the tooltip @category appearance */
   valueFormatter?: (value: number) => string;
 
   /** Props passed down to each segment of the chart */
@@ -117,7 +120,7 @@ export interface PieChartProps
     | ((series: PieChartCell) => Partial<Omit<React.SVGProps<SVGElement>, 'ref'>>)
     | Partial<Omit<React.SVGProps<SVGElement>, 'ref'>>;
 
-  /** Determines whether the chart should be keyboard-navigable with the recharts accessibility layer, `true` by default */
+  /** Determines whether the chart should be keyboard-navigable with the recharts accessibility layer, `true` by default @category accessibility */
   accessibilityLayer?: boolean;
 }
 
@@ -176,12 +179,89 @@ const getLabelValue = (
   return value;
 };
 
+function createPercentageLabels() {
+  const labels = new WeakMap<object, string>();
+  const listeners = new WeakMap<object, () => void>();
+
+  return {
+    labels,
+    listeners,
+    getRef(payload: unknown, percent: number | undefined) {
+      if (!payload || typeof payload !== 'object' || !Number.isFinite(Number(percent))) {
+        return undefined;
+      }
+
+      return (node: SVGTextElement | null) => {
+        if (!node?.textContent) {
+          return undefined;
+        }
+
+        labels.set(payload, node.textContent);
+        listeners.get(payload)?.();
+        return () => {
+          labels.delete(payload);
+          listeners.get(payload)?.();
+        };
+      };
+    },
+  };
+}
+
+type PercentageLabels = ReturnType<typeof createPercentageLabels>;
+
+function PieChartAnnouncer({
+  percentages,
+  valueFormatter,
+}: {
+  percentages: PercentageLabels;
+  valueFormatter?: PieChartProps['valueFormatter'];
+}) {
+  const active = useActiveTooltipDataPoints<Record<string, unknown>>()?.[0];
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      if (active && typeof active === 'object') {
+        percentages.listeners.set(active, listener);
+      }
+
+      return () => {
+        if (active) {
+          percentages.listeners.delete(active);
+        }
+      };
+    },
+    [active, percentages]
+  );
+  const percentage = useSyncExternalStore(
+    subscribe,
+    () => active && percentages.labels.get(active),
+    () => undefined
+  );
+
+  return (
+    <ChartAnnouncer
+      labelKey="name"
+      series={(point) => [
+        {
+          name: 'value',
+          valueFormatter: (value) => {
+            const formatted = valueFormatter ? valueFormatter(value) : String(value);
+            return point === active && percentage && percentage !== formatted
+              ? `${formatted} (${percentage})`
+              : formatted;
+          },
+        },
+      ]}
+    />
+  );
+}
+
 const getInsideLabel =
   (
     labelsType: 'value' | 'percent' | 'name',
-    valueFormatter?: PieChartProps['valueFormatter']
+    valueFormatter?: PieChartProps['valueFormatter'],
+    percentages?: PercentageLabels
   ): PieLabel =>
-  ({ cx, cy, midAngle, innerRadius, outerRadius, value, percent, name }) => {
+  ({ cx, cy, midAngle, innerRadius, outerRadius, value, percent, name, payload }) => {
     const RADIAN = Math.PI / 180;
     const radius = Number(innerRadius) + (Number(outerRadius) - Number(innerRadius)) * 0.5;
     const x = Number(cx) + radius * Math.cos(-(midAngle || 0) * RADIAN);
@@ -189,6 +269,7 @@ const getInsideLabel =
 
     return (
       <text
+        ref={percentages?.getRef(payload, percent)}
         x={x}
         y={y}
         textAnchor={x > Number(cx) ? 'start' : 'end'}
@@ -203,10 +284,12 @@ const getInsideLabel =
 const getOutsideLabel =
   (
     labelsType: 'value' | 'percent' | 'name',
-    valueFormatter?: PieChartProps['valueFormatter']
+    valueFormatter?: PieChartProps['valueFormatter'],
+    percentages?: PercentageLabels
   ): PieLabel =>
-  ({ x, y, cx, cy, percent, value, name }) => (
+  ({ x, y, cx, cy, percent, value, name, payload }) => (
     <text
+      ref={percentages?.getRef(payload, percent)}
       x={x}
       y={y}
       cx={cx}
@@ -259,7 +342,9 @@ export const PieChart = factory<PieChartFactory>((_props) => {
   } = props;
 
   const theme = useMantineTheme();
+  const id = useId();
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
+  const [percentages] = useState(createPercentageLabels);
 
   const getStyles = useStyles<PieChartFactory>({
     name: 'PieChart',
@@ -282,17 +367,28 @@ export const PieChart = factory<PieChartFactory>((_props) => {
   });
 
   const pieData = getPieChartData({ data, theme, strokeWidth, highlightedIndex, cellProps });
+  const { rootProps, chartProps, enabled, chartChildren } = getChartAccessibilityProps({
+    id,
+    root: { ...getStyles('root'), ...others },
+    props: others,
+    chart: pieChartProps,
+    accessibilityLayer,
+    children,
+  });
+  const percentageLabels =
+    enabled &&
+    labelsType === 'percent' &&
+    (pieProps?.nameKey ?? 'name') === 'name' &&
+    (pieProps?.dataKey ?? 'value') === 'value'
+      ? percentages
+      : undefined;
 
   return (
-    <Box size={size} {...getStyles('root')} {...others}>
+    <Box size={size} {...rootProps}>
       <ResponsiveContainer>
-        <ReChartsPieChart accessibilityLayer={accessibilityLayer} {...pieChartProps}>
-          {(pieChartProps?.accessibilityLayer ?? accessibilityLayer) && (
-            <ChartAnnouncer
-              labelKey="name"
-              series={[{ name: 'value' }]}
-              valueFormatter={valueFormatter}
-            />
+        <ReChartsPieChart {...pieChartProps} {...chartProps} accessibilityLayer={enabled}>
+          {enabled && (
+            <PieChartAnnouncer percentages={percentages} valueFormatter={valueFormatter} />
           )}
           <Pie
             data={pieData as any}
@@ -306,8 +402,8 @@ export const PieChart = factory<PieChartFactory>((_props) => {
             label={
               withLabels
                 ? labelsPosition === 'inside'
-                  ? getInsideLabel(labelsType || 'value', valueFormatter)
-                  : getOutsideLabel(labelsType || 'value', valueFormatter)
+                  ? getInsideLabel(labelsType || 'value', valueFormatter, percentageLabels)
+                  : getOutsideLabel(labelsType || 'value', valueFormatter, percentageLabels)
                 : false
             }
             labelLine={
@@ -324,7 +420,7 @@ export const PieChart = factory<PieChartFactory>((_props) => {
           {withTooltip && (
             <Tooltip
               animationDuration={tooltipAnimationDuration}
-              isAnimationActive={false}
+              isAnimationActive={!!tooltipAnimationDuration}
               content={({ payload }) => (
                 <ChartTooltip
                   payload={data}
@@ -368,7 +464,7 @@ export const PieChart = factory<PieChartFactory>((_props) => {
             />
           )}
 
-          {children}
+          {chartChildren}
         </ReChartsPieChart>
       </ResponsiveContainer>
     </Box>

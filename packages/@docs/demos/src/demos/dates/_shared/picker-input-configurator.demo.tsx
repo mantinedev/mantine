@@ -35,12 +35,6 @@ export function getPickerInputConfiguratorDemo(Component: React.FC<any>): Mantin
         libraryValue: '',
       },
       {
-        prop: 'error',
-        type: 'string',
-        initialValue: '',
-        libraryValue: '',
-      },
-      {
         prop: 'variant',
         type: 'select',
         data: [

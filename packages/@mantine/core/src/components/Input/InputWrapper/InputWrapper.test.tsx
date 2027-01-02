@@ -89,14 +89,51 @@ describe('@mantine/core/InputWrapper', () => {
     expect(inputWrapperQueries.getSuccess(successContainer).tagName).toBe('DIV');
   });
 
-  it('renders success message when success prop is set', () => {
-    const { container } = render(<InputWrapper {...successProps} />);
-    expect(inputWrapperQueries.getSuccess(container).textContent).toBe('test-success');
+  it('links the active warning and description to the input', () => {
+    const { container, rerender } = render(
+      <InputWrapper {...successProps} warning="Check spelling" warningProps={{ id: 'spelling' }}>
+        <Input />
+      </InputWrapper>
+    );
+    const input = container.querySelector('input');
+    expect(inputWrapperQueries.getWarning(container)).toHaveAttribute('id', 'spelling');
+    expect(inputWrapperQueries.getSuccess(container)).toBeNull();
+    expect(input).toHaveAttribute('aria-describedby', 'spelling test-id-description');
+    expect(container.querySelector('.mantine-InputWrapper-root')).toHaveAttribute('data-warning');
+
+    rerender(
+      <InputWrapper {...successProps} warning>
+        <Input />
+      </InputWrapper>
+    );
+    expect(inputWrapperQueries.getWarning(container)).toBeNull();
+    expect(inputWrapperQueries.getSuccess(container)).toBeNull();
+    expect(input).toHaveAttribute('aria-describedby', 'test-id-description');
+
+    rerender(
+      <InputWrapper {...defaultProps} warning="Check spelling">
+        <Input />
+      </InputWrapper>
+    );
+    expect(inputWrapperQueries.getWarning(container)).toBeNull();
+    expect(input).toHaveAttribute('aria-describedby', 'test-id-error test-id-description');
   });
 
   it('does not render success if success prop is boolean', () => {
     const { container } = render(<InputWrapper {...successProps} success />);
     expect(inputWrapperQueries.getSuccess(container)).toBe(null);
+  });
+
+  it('uses the warning size override instead of the input size', () => {
+    const { container } = render(
+      <InputWrapper size="sm" warning="Check spelling" warningProps={{ size: 'xl' }}>
+        <Input />
+      </InputWrapper>
+    );
+    const warning = inputWrapperQueries.getWarning(container);
+    expect(warning.style.getPropertyValue('--input-warning-size')).toContain(
+      '--mantine-font-size-xl'
+    );
   });
 
   it('does not render success when error is also set', () => {
@@ -169,5 +206,38 @@ describe('@mantine/core/InputWrapper', () => {
     const describedBy = input.getAttribute('aria-describedby') || '';
     expect(describedBy).toContain('test-id-success');
     expect(describedBy).toContain('test-id-description');
+  });
+
+  it('renders children inside a block container with withBlockChildren prop', () => {
+    const { container } = render(
+      <InputWrapper {...defaultProps} withBlockChildren>
+        <button type="button">child</button>
+      </InputWrapper>
+    );
+    const wrapper = container.querySelector('.mantine-InputWrapper-childrenWrapper')!;
+    expect(wrapper.tagName).toBe('DIV');
+    expect(wrapper.querySelector('button')).toBeInTheDocument();
+    expect(wrapper).toHaveAttribute('data-offset-top');
+    expect(wrapper).toHaveAttribute('data-offset-bottom');
+    expect(wrapper.previousElementSibling).toHaveClass('mantine-InputWrapper-description');
+    expect(wrapper.nextElementSibling).toHaveClass('mantine-InputWrapper-error');
+  });
+
+  it('does not set offset attributes on the children container without description and error', () => {
+    const { container } = render(
+      <InputWrapper label="test-label" withBlockChildren>
+        <button type="button">child</button>
+      </InputWrapper>
+    );
+    const wrapper = container.querySelector('.mantine-InputWrapper-childrenWrapper')!;
+    expect(wrapper).not.toHaveAttribute('data-offset-top');
+    expect(wrapper).not.toHaveAttribute('data-offset-bottom');
+  });
+
+  it('does not render the children container without withBlockChildren prop', () => {
+    const { container } = render(<InputWrapper {...defaultProps} />);
+    expect(
+      container.querySelector('.mantine-InputWrapper-childrenWrapper')
+    ).not.toBeInTheDocument();
   });
 });

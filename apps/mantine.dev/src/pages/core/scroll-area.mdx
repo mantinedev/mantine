@@ -6,98 +6,73 @@ export default Layout(MDX_DATA.ScrollArea);
 
 ## Usage
 
-The `ScrollArea` component supports the following props:
+Give `ScrollArea` a height and use `type` to choose when scrollbars appear:
 
-- `type` defines scrollbars behavior:
-  - `hover` – scrollbars are visible on hover
-  - `scroll` – scrollbars are visible on scroll
-  - `auto` – similar to `overflow: auto` – scrollbars are always visible when the content is overflowing
-  - `always` – same as `auto`, but scrollbars are always visible regardless of whether the content is overflowing
-  - `never` – scrollbars are always hidden
-- `offsetScrollbars` – adds padding to offset scrollbars with the following options:
-  - `true` – adds padding to offset both scrollbars
-  - `x` – adds padding to offset horizontal scrollbar only
-  - `y` – adds padding to offset vertical scrollbar only
-  - `present` – adds padding only when scrollbars are visible
-- `scrollbarSize` – scrollbar size, controls scrollbar and thumb width/height
-- `scrollHideDelay` – delay in ms to hide scrollbars, applicable only when type is `hover` or `scroll`
-- `overscrollBehavior` – controls [overscroll-behavior](https://developer.mozilla.org/en-US/docs/Web/CSS/overscroll-behavior) of the viewport
+- `hover` (default) or `scroll` – show on hover or while scrolling, then hide after `scrollHideDelay` milliseconds
+- `auto` – show only when content overflows
+- `always` or `never` – show or hide regardless of overflow
 
 <Demo data={ScrollAreaDemos.usage} />
 
 ## Offset size
 
-By default, `offsetScrollbars` reserves a gap equal to `scrollbarSize`. To change the gap without changing the scrollbar size, set the `--scrollarea-offset-size` CSS variable with the `style` or `vars` prop. The gap stays on the scrollbar side, including in RTL and with `verticalScrollbarPosition`:
+Set `offsetScrollbars` to reserve space for both scrollbars, or pass `x` or `y` for one axis.
+Use `present` to reserve space only when content overflows.
+The gap defaults to `scrollbarSize`. Override it with `--scrollarea-offset-size`:
 
 <Demo data={ScrollAreaDemos.offsetSize} />
 
 ## Horizontal scrollbars
 
+Set a width on the content that exceeds the viewport width to enable horizontal scrolling:
+
 <Demo data={ScrollAreaDemos.horizontal} />
 
 ## Disable horizontal scrollbars
 
-To disable horizontal scrollbars, set the `scrollbars="y"` prop:
+Set `scrollbars="y"` to show only the vertical scrollbar:
 
 <Demo data={ScrollAreaDemos.scrollbars} />
 
 ## Edge fade
 
-Set the `scrollFade` prop to fade out content at the scrollable edges. The fade is a visual affordance
-that signals there is more content to scroll – it is shown at an edge only when there is hidden content
-past it and disappears once that edge is reached:
+Set `scrollFade` to fade edges where more content is available. The fade disappears when you reach an edge:
 
 <Demo data={ScrollAreaDemos.scrollFade} />
 
-`scrollFade` prop accepts the following values:
-
-- `true` – fades both axes, bounded by the `scrollbars` prop
-- `'x'` – fades the horizontal (left/right) edges only
-- `'y'` – fades the vertical (top/bottom) edges only
-
-Use the `scrollFadeSize` prop to change the length of the fade gradient (`2rem` by default), numbers are
-converted to rem. The example below restricts the fade to the horizontal axis with a larger fade length:
+Use `scrollFade="x"` or `scrollFade="y"` to fade one axis.
+Set `scrollFadeSize` to change the gradient length (default `2rem`):
 
 <Demo data={ScrollAreaDemos.scrollFadeHorizontal} />
 
 ## Vertical scrollbar position
 
-By default, the vertical scrollbar follows the inline-end edge: it is rendered on the right side
-in LTR and on the left side in RTL. Set the `verticalScrollbarPosition` prop to `left` or `right`
-to pin the vertical scrollbar to a physical side regardless of direction.
-
-This is useful for RTL applications where users expect the vertical scrollbar to stay on the right,
-matching the behavior of most desktop software (Windows, Office, Gmail, etc.). The prop also
-realigns the offset padding, the corner and the horizontal scrollbar gap, so it works correctly
-with `offsetScrollbars` and `scrollbars="xy"`. When the prop is omitted, the default
-direction-based behavior is preserved.
+The vertical scrollbar appears on the right in LTR and on the left in RTL.
+Set `verticalScrollbarPosition` to `left` or `right` to keep it on the same side in both directions:
 
 <Demo data={ScrollAreaDemos.verticalScrollbarPosition} />
 
 ## Subscribe to scroll position changes
 
-Set the `onScrollPositionChange` function to subscribe to scroll position changes.
-It will be called each time the user scrolls with x and y coordinates:
+`onScrollPositionChange` receives the current `x` and `y` coordinates on each scroll:
 
 <Demo data={ScrollAreaDemos.scrollPosition} />
 
 ## Scroll boundary callbacks
 
-`ScrollArea` component supports callbacks that are triggered when scrolling reaches boundaries:
+Use boundary callbacks to detect when the user scrolls to an edge:
 
 <Demo data={ScrollAreaDemos.boundaries} />
 
 ## Scroll to position
 
-To programmatically scroll to any position,
-get the viewport element ref with the `viewportRef` prop and call the `scrollTo` method:
+Use `viewportRef` to call `scrollTo` on the viewport element:
 
 <Demo data={ScrollAreaDemos.scrollTo} />
 
 ## Start scroll position
 
-Use the `startScrollPosition` prop to set the initial scroll position when the component mounts.
-Unlike using `viewportRef` with `useEffect`, this approach avoids the flash of content at position (0, 0):
+Set `startScrollPosition` to scroll on mount without briefly showing the start of the content:
 
 <Demo data={ScrollAreaDemos.startScrollPosition} />
 
@@ -107,17 +82,26 @@ Unlike using `viewportRef` with `useEffect`, this approach avoids the flash of c
 
 ## Scroll element into view
 
+Call `scrollIntoView({ block: 'nearest' })` to keep the highlighted item visible during keyboard navigation:
+
 <Demo data={ScrollAreaDemos.scrollIntoView} />
+
+## Virtualization
+
+Use `viewportRef` to pass the scroll element to [TanStack Virtual](https://tanstack.com/virtual/latest):
+
+<Demo data={ScrollAreaDemos.virtualized} />
 
 ## ScrollArea.Autosize
 
-`ScrollArea.Autosize` component allows to create scrollable containers when given max-height is reached.
-It also supports a callback for detecting when vertical overflow occurs:
-
-- onOverflowChange – triggered when content exceeds max-height, making the container scrollable or not
+`ScrollArea.Autosize` grows with its content up to the maximum height.
+`onOverflowChange` reports whether the content overflows vertically:
 
 <Demo data={ScrollAreaDemos.maxHeight} />
 
 ## ScrollArea.Autosize with Popover
+
+Use [Popover.ScrollArea](/core/popover/#scroll-area) inside dropdowns. It places the scrollbar
+at the dropdown edge:
 
 <Demo data={ScrollAreaDemos.autosizePopover} />

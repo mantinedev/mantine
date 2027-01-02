@@ -1,16 +1,21 @@
 .demo {
   flex: 1;
+  min-width: 0;
   position: relative;
   z-index: 3;
   border-top-left-radius: calc(var(--mantine-radius-md) - 1px);
   border-top-right-radius: calc(var(--mantine-radius-md) - 1px);
+
+  &:has(:global(.mantine-Popover-overlay)) {
+    z-index: auto;
+  }
 
   &:where([data-with-padding]) {
     padding: var(--mantine-spacing-md);
   }
 
   &[data-dimmed] {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-9));
   }
 
   &[data-centered] {

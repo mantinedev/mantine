@@ -1,3 +1,5 @@
+import { useCallback, useRef } from 'react';
+import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -10,7 +12,7 @@ import {
 } from '../../../core';
 import { UnstyledButton } from '../../UnstyledButton';
 import { useAccordionContext } from '../Accordion.context';
-import { useAccordionItemContext } from '../AccordionItem.context';
+import { useAccordionItemContext, useAccordionPanelContext } from '../AccordionItem.context';
 import classes from '../Accordion.module.css';
 
 export type AccordionControlStylesNames = 'control' | 'chevron' | 'label' | 'itemTitle' | 'icon';
@@ -51,6 +53,7 @@ export const AccordionControl = factory<AccordionControlFactory>((props) => {
     children,
     disabled,
     mod,
+    ref,
     ...others
   } = useProps('AccordionControl', null, props);
 
@@ -59,10 +62,42 @@ export const AccordionControl = factory<AccordionControlFactory>((props) => {
   const isActive = ctx.isItemActive(value);
   const shouldWrapWithHeading = typeof ctx.order === 'number';
   const Heading = `h${ctx.order!}` as const;
+  const resolvedChevron = chevron === undefined ? ctx.chevron : chevron;
+  const cannotCollapse = ctx.disableCollapse && isActive;
+  const regionId = ctx.getRegionId(value);
+  const controlRef = useRef<HTMLButtonElement>(null);
+  const mergedRef = useMergedRef(ref, controlRef);
+  const { panelMounted, setPanelMounted } = useAccordionPanelContext();
+
+  const syncPanel = useCallback(() => {
+    const root = controlRef.current?.getRootNode() as Document | ShadowRoot | undefined;
+    const mounted = !!root?.getElementById?.(regionId);
+    if (mounted !== panelMounted && (mounted || panelMounted !== 'pending')) {
+      setPanelMounted(mounted);
+    }
+  }, [regionId, panelMounted, setPanelMounted]);
+
+  useIsomorphicEffect(syncPanel);
+
+  useIsomorphicEffect(() => {
+    const control = controlRef.current;
+    const target =
+      panelMounted === 'pending'
+        ? control?.getRootNode()
+        : control?.closest('[data-accordion-item]');
+    if (!target) {
+      return;
+    }
+
+    const observer = new MutationObserver(syncPanel);
+    observer.observe(target, { childList: true, subtree: true, attributeFilter: ['id'] });
+    return () => observer.disconnect();
+  }, [syncPanel, panelMounted]);
 
   const content = (
     <UnstyledButton
       {...ctx.getStyles('control', { className, classNames, style, styles, variant: ctx.variant })}
+      ref={mergedRef}
       unstyled={ctx.unstyled}
       mod={[
         'accordion-control',
@@ -76,8 +111,8 @@ export const AccordionControl = factory<AccordionControlFactory>((props) => {
       type="button"
       disabled={disabled}
       aria-expanded={isActive}
-      aria-controls={ctx.getRegionId(value)}
-      id={ctx.getControlId(value)}
+      aria-disabled={cannotCollapse || undefined}
+      aria-controls={panelMounted === true ? regionId : undefined}
       onKeyDown={createScopedKeydownHandler({
         siblingSelector: '[data-accordion-control]',
         parentSelector: '[data-accordion]',
@@ -87,14 +122,21 @@ export const AccordionControl = factory<AccordionControlFactory>((props) => {
         onKeyDown,
       })}
       {...others}
+      id={ctx.getControlId(value)}
     >
-      <Box
-        component="span"
-        mod={{ rotate: !ctx.disableChevronRotation && isActive, position: ctx.chevronPosition }}
-        {...ctx.getStyles('chevron', { classNames, styles })}
-      >
-        {chevron || ctx.chevron}
-      </Box>
+      {resolvedChevron != null && resolvedChevron !== false && (
+        <Box
+          component="span"
+          mod={{
+            rotate: !ctx.disableChevronRotation && isActive,
+            position: ctx.chevronPosition,
+            'reduce-motion': true,
+          }}
+          {...ctx.getStyles('chevron', { classNames, styles })}
+        >
+          {resolvedChevron}
+        </Box>
+      )}
       <span {...ctx.getStyles('label', { classNames, styles })}>{children}</span>
       {icon && (
         <Box

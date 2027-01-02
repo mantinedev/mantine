@@ -16,6 +16,7 @@ import {
 import { useTourState } from './use-tour-state';
 
 export interface UseTourInput {
+  tourId: string;
   active?: boolean;
   onClose?: () => void;
   step?: number;
@@ -50,10 +51,12 @@ export interface UseTourReturn {
   constrainedWidth: number;
   stepMoving: boolean;
   showTooltip: boolean;
+  missingStep: boolean;
   clearExitedTarget: () => void;
 }
 
 export function useTour({
+  tourId,
   active,
   onClose,
   step: stepProp,
@@ -79,16 +82,19 @@ export function useTour({
   });
 
   const { dir } = useDirection();
+  const previousStep = useRef<TourStepProps | null>(null);
 
   const {
     setStep,
     beaconOpenStep,
     openBeaconStep,
     showTooltip,
+    missingStep,
     displayStepIndex,
     close,
     targetRef,
   } = useTourState({
+    tourId,
     active,
     onClose,
     step: stepProp,
@@ -100,7 +106,7 @@ export function useTour({
     },
     onStepClose: (index) => {
       onStepClose?.(index);
-      steps[index]?.onStepClose?.();
+      (steps[index] ?? previousStep.current)?.onStepClose?.();
     },
     mode: mode!,
     stepsCount: steps.length,
@@ -109,10 +115,14 @@ export function useTour({
   });
 
   const displayStep = steps[displayStepIndex] || null;
+  useEffect(() => {
+    previousStep.current = displayStep;
+  });
+
   const activeTarget = showTooltip ? displayStep?.target : undefined;
 
   const lastActiveTargetRef = useRef<TourTarget>(undefined);
-  if (showTooltip) {
+  if (showTooltip || missingStep) {
     lastActiveTargetRef.current = activeTarget;
   }
 
@@ -256,6 +266,7 @@ export function useTour({
     constrainedWidth,
     stepMoving: hasPositioned && stepMoving,
     showTooltip,
+    missingStep,
     clearExitedTarget,
   };
 }

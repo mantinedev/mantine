@@ -6,15 +6,7 @@ export default Layout(MDX_DATA.ActionBar);
 
 ## Usage
 
-`ActionBar` is a fixed-position bottom bar that appears when items are selected,
-providing contextual bulk actions. It is built using [Affix](/core/affix), [Transition](/core/transition)
-and [Paper](/core/paper) components.
-
-`ActionBar` content can be any React node. Use `ActionBar.Divider` to
-add a vertical divider and `ActionBar.CloseButton` to add a close button that
-calls `onClose`.
-
-`ActionBar` root has `role="group"`. Set `aria-label` to describe what the actions apply to.
+Use `ActionBar` for actions that apply to the current selection:
 
 <Demo data={ActionBarDemos.usage} />
 
@@ -24,24 +16,20 @@ calls `onClose`.
 
 ## Placement
 
-By default, `ActionBar` is centered at the bottom of the screen. You can change
-the position with the `position` prop. When using non-centered positions, set
-`styles={{ root: { marginInline: 0 } }}` to remove the auto centering.
+Use `position` to move the bar from the bottom center. For off-center positions, also set `styles={{ root: { marginInline: 0 } }}`:
 
 <Demo data={ActionBarDemos.placement} />
 
 ## Close on Escape
 
-By default, `ActionBar` does not close when `Escape` key is pressed. Set `closeOnEscape`
-to enable this behavior:
+Set `closeOnEscape` to close the bar with the `Escape` key. `Escape` pressed inside
+a modal or an opened dropdown does not close the bar:
 
 <Demo data={ActionBarDemos.closeOnEscape} />
 
 ## Transitions
 
-`ActionBar` is animated with the [Transition](/core/transition) component,
-`{ transition: 'pop', duration: 200 }` by default. Use `transitionProps` to change
-the transition, its duration and timing function:
+Use `transitionProps` to change the [transition](/core/transition), its duration and timing function:
 
 ```tsx
 import { ActionBar, Button } from '@mantine/core';
@@ -58,8 +46,7 @@ function Demo() {
 ## keepMounted
 
 By default, the action bar is removed from the DOM when it is closed. Set `keepMounted`
-to keep it mounted, for example to preserve form state inside the bar. The hidden bar is wrapped
-in React `Activity`. To hide it with `display: none` instead, set `transitionProps={{ keepMountedMode: 'display-none' }}`:
+to keep it mounted, for example to preserve form state inside the bar:
 
 ```tsx
 import { ActionBar, Button } from '@mantine/core';
@@ -68,6 +55,54 @@ function Demo() {
   return (
     <ActionBar opened={false} keepMounted>
       <Button>Delete</Button>
+    </ActionBar>
+  );
+}
+```
+
+## Rendering in a portal
+
+`ActionBar` is rendered inside [Portal](/core/portal) by default. Set `withinPortal={false}`
+to render it in place:
+
+```tsx
+import { ActionBar, Button } from '@mantine/core';
+
+function Demo({ selectedCount }: { selectedCount: number }) {
+  return (
+    <ActionBar
+      opened={selectedCount > 0}
+      withinPortal={false}
+      aria-label="Selected items actions"
+    >
+      <Button>Delete {selectedCount} items</Button>
+    </ActionBar>
+  );
+}
+```
+
+## Accessibility
+
+`ActionBar` does not set any labels by default, set:
+
+- `aria-label` on `ActionBar` to describe what the actions apply to
+- `aria-label` on `ActionBar.CloseButton`, it renders only an icon
+
+Screen readers are not notified when the bar appears. Set `announcement` to announce it
+every time the bar opens or its content changes:
+
+```tsx
+import { ActionBar, Button } from '@mantine/core';
+
+function Demo({ selection }: { selection: string[] }) {
+  return (
+    <ActionBar
+      opened={selection.length > 0}
+      aria-label="Selected rows actions"
+      announcement={`${selection.length} rows selected, bulk actions available`}
+    >
+      <Button>Delete</Button>
+      <ActionBar.CloseButton aria-label="Clear selection" />
     </ActionBar>
   );
 }

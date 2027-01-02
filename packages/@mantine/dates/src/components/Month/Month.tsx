@@ -16,10 +16,16 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
-import { ControlKeydownPayload, DateLabelFormat, DateStringValue, DayOfWeek } from '../../types';
+import { DateLabelFormat, DateStringValue, DayOfWeek } from '../../types';
 import { toDateString } from '../../utils';
+import {
+  useCalendarColumn,
+  useCalendarOptions,
+  useOptionalCalendarContext,
+} from '../Calendar/Calendar.context';
 import { useDatesContext } from '../DatesProvider';
 import { Day, DayProps, DayStylesNames, RenderDay } from '../Day';
+import { useDatesDropdownContext } from '../PickerInputBase/DatesDropdown.context';
 import { WeekdaysRow } from '../WeekdaysRow';
 import { getDateInTabOrder } from './get-date-in-tab-order/get-date-in-tab-order';
 import { getMonthDays } from './get-month-days/get-month-days';
@@ -53,52 +59,16 @@ export interface MonthWeekControlProps extends ElementProps<'button'>, DataAttri
 }
 
 export interface MonthSettings {
-  /** Renders week numbers as buttons and removes days from the tab order, used in WeekPicker */
-  __withWeekControls?: boolean;
-
-  /** Passes props down to week controls, receives the first date of the week */
-  __getWeekControlProps?: (weekStart: DateStringValue) => Partial<MonthWeekControlProps>;
-
-  /** Assigns ref of every week control based on its row index, used for arrows navigation */
-  __getWeekControlRef?: (rowIndex: number, node: HTMLButtonElement) => void;
-
-  /** Called when any keydown event is registered on week control, used for arrows navigation */
-  __onWeekControlKeyDown?: (
-    event: React.KeyboardEvent<HTMLButtonElement>,
-    payload: { rowIndex: number; date: DateStringValue }
-  ) => void;
-
-  /** Determines whether propagation for `Escape` key should be stopped */
-  __stopPropagation?: boolean;
-
-  /** Prevents focus shift when buttons are clicked */
-  __preventFocus?: boolean;
-
-  /** Called when day is clicked with click event and date */
-  __onDayClick?: (event: React.MouseEvent<HTMLButtonElement>, date: DateStringValue) => void;
-
-  /** Called when mouse enters day */
-  __onDayMouseEnter?: (event: React.MouseEvent<HTMLButtonElement>, date: DateStringValue) => void;
-
-  /** Called when any keydown event is registered on day, used for arrows navigation */
-  __onDayKeyDown?: (
-    event: React.KeyboardEvent<HTMLButtonElement>,
-    payload: ControlKeydownPayload
-  ) => void;
-
-  /** Assigns ref of every day based on its position in the table, used for arrows navigation */
-  __getDayRef?: (rowIndex: number, cellIndex: number, node: HTMLButtonElement) => void;
-
-  /** `dayjs` locale, the default value is defined by `DatesProvider` */
+  /** `dayjs` locale, the default value is defined by `DatesProvider` @category appearance */
   locale?: string;
 
-  /** Number 0-6, where 0 – Sunday and 6 – Saturday. @default 1 – Monday */
+  /** Number 0-6, where 0 – Sunday and 6 – Saturday. The default value is defined by `DatesProvider`. @category appearance */
   firstDayOfWeek?: DayOfWeek;
 
-  /** `dayjs` format for weekdays names @default 'dd' */
+  /** `dayjs` format string or a function that returns weekday label for the given date @default 'dd' @category appearance */
   weekdayFormat?: DateLabelFormat;
 
-  /** Indices of weekend days, 0-6, where 0 is Sunday and 6 is Saturday. The default value is defined by `DatesProvider`. */
+  /** Indices of weekend days, 0-6, where 0 is Sunday and 6 is Saturday. The default value is defined by `DatesProvider`. @category appearance */
   weekendDays?: DayOfWeek[];
 
   /** Passes props down to `Day` components */
@@ -106,40 +76,40 @@ export interface MonthSettings {
     date: DateStringValue
   ) => Omit<Partial<DayProps>, 'classNames' | 'styles' | 'vars'> & DataAttributes;
 
-  /** Callback function to determine whether the day should be disabled */
+  /** Callback function to determine whether the day should be disabled @category behavior */
   excludeDate?: (date: DateStringValue) => boolean;
 
-  /** Minimum possible date, in `YYYY-MM-DD` format */
+  /** Minimum possible date, in `YYYY-MM-DD` format @category behavior */
   minDate?: DateStringValue | Date;
 
-  /** Maximum possible date, in `YYYY-MM-DD` format */
+  /** Maximum possible date, in `YYYY-MM-DD` format @category behavior */
   maxDate?: DateStringValue | Date;
 
-  /** Controls day value rendering */
+  /** Controls day value rendering @category appearance */
   renderDay?: RenderDay;
 
-  /** Determines whether outside dates should be hidden @default false */
+  /** Determines whether outside dates should be hidden @default false @category appearance */
   hideOutsideDates?: boolean;
 
-  /** Determines whether weekdays row should be hidden @default false */
+  /** Determines whether weekdays row should be hidden @default false @category appearance */
   hideWeekdays?: boolean;
 
-  /** Assigns `aria-label` to `Day` components based on date */
+  /** Assigns `aria-label` to `Day` components based on date @category accessibility */
   getDayAriaLabel?: (date: DateStringValue) => string;
 
-  /** Controls size */
+  /** Controls size @category appearance */
   size?: MantineSize;
 
-  /** Determines whether controls should be separated by space @default true */
+  /** Determines whether controls should be separated by space @default true @category appearance */
   withCellSpacing?: boolean;
 
-  /** Determines whether today should be highlighted with a border @default false */
+  /** Determines whether today should be highlighted with a border @default false @category appearance */
   highlightToday?: boolean;
 
-  /** Determines whether week numbers should be displayed @default false */
+  /** Determines whether week numbers should be displayed @default false @category appearance */
   withWeekNumbers?: boolean;
 
-  /** Determines whether the month should take the full width of its container @default false */
+  /** Determines whether the month should take the full width of its container @default false @category appearance */
   fullWidth?: boolean;
 }
 
@@ -147,10 +117,10 @@ export interface MonthProps
   extends BoxProps, MonthSettings, StylesApiProps<MonthFactory>, ElementProps<'table'> {
   __staticSelector?: string;
 
-  /** Month to display, value `YYYY-MM-DD` */
+  /** Month to display, value `YYYY-MM-DD` @category state */
   month: DateStringValue;
 
-  /** Determines whether days should be static, static days can be used to display month if it is not expected that user will interact with the component in any way  */
+  /** Determines whether days should be static, static days can be used to display month if it is not expected that user will interact with the component in any way @category behavior */
   static?: boolean;
 }
 
@@ -196,22 +166,12 @@ export const Month = factory<MonthFactory>((_props) => {
     hideWeekdays,
     getDayAriaLabel,
     static: isStatic,
-    __getDayRef,
-    __onDayKeyDown,
-    __onDayClick,
-    __onDayMouseEnter,
-    __preventFocus,
-    __stopPropagation,
     withCellSpacing,
     size,
     highlightToday,
     withWeekNumbers,
     fullWidth,
     attributes,
-    __withWeekControls,
-    __getWeekControlProps,
-    __getWeekControlRef,
-    __onWeekControlKeyDown,
     ...others
   } = props;
 
@@ -231,10 +191,18 @@ export const Month = factory<MonthFactory>((_props) => {
   });
 
   const ctx = useDatesContext();
+  const calendar = useOptionalCalendarContext();
+  const column = useCalendarColumn();
+  const dropdown = useDatesDropdownContext();
+  const levelIndex = column?.index ?? 0;
+  const withWeekControls = !!calendar?.weekControls.enabled;
+  const getWeekControlProps = calendar?.weekControls.getWeekControlProps;
+  const { weekControls } = useCalendarOptions();
+
   const dates = getMonthDays({
     month,
     firstDayOfWeek: ctx.getFirstDayOfWeek(firstDayOfWeek),
-    consistentWeeks: ctx.consistentWeeks,
+    consistentWeeks: ctx.consistentWeeks && !hideOutsideDates,
   });
 
   const dateInTabOrder = getDateInTabOrder({
@@ -258,11 +226,22 @@ export const Month = factory<MonthFactory>((_props) => {
     !isBeforeMaxDate(date, toDateString(maxDate)!) ||
     !isAfterMinDate(date, toDateString(minDate)!);
 
-  const weekInTabOrder = __withWeekControls
-    ? getWeekInTabOrder({ dates, isDayDisabled, getWeekControlProps: __getWeekControlProps })
+  const weekInTabOrder = withWeekControls
+    ? getWeekInTabOrder({ dates, isDayDisabled, getWeekControlProps })
     : -1;
 
   const rows = dates.map((row, rowIndex) => {
+    const weekStart = row[0];
+    const weekNumber = withWeekNumbers ? getWeekNumber(row) : undefined;
+    const weekLabel =
+      withWeekControls && withWeekNumbers && weekControls?.getWeekLabel?.(weekStart);
+    const weekDescription =
+      weekControls?.describeDays &&
+      !isStatic &&
+      !getDayAriaLabel &&
+      !renderDay &&
+      __staticSelector === 'WeekPicker' &&
+      weekLabel;
     const cells = row.map((date, cellIndex) => {
       const outside = !isSameMonth(date, month);
       const ariaLabel =
@@ -272,6 +251,8 @@ export const Month = factory<MonthFactory>((_props) => {
           .format('D MMMM YYYY');
       const dayProps = getDayProps?.(date);
       const isDateInTabOrder = dayjs(date).isSame(dateInTabOrder, 'date');
+      const hidden = hideOutsideDates ? outside : false;
+      const disabled = isDayDisabled(date);
 
       return (
         <td
@@ -285,50 +266,46 @@ export const Month = factory<MonthFactory>((_props) => {
             styles={resolvedStyles}
             attributes={attributes}
             unstyled={unstyled}
-            data-mantine-stop-propagation={__stopPropagation || undefined}
             highlightToday={highlightToday}
             renderDay={renderDay}
             date={date}
             size={size}
             weekend={ctx.getWeekendDays(weekendDays).includes(dayjs(date).get('day') as DayOfWeek)}
             outside={outside}
-            hidden={hideOutsideDates ? outside : false}
+            hidden={hidden}
             aria-label={ariaLabel}
+            {...(weekDescription &&
+              !hidden &&
+              !disabled && { 'aria-description': weekDescription })}
             static={isStatic}
             fullWidth={fullWidth}
-            disabled={isDayDisabled(date)}
+            disabled={disabled}
             ref={(node) => {
               if (node) {
-                __getDayRef?.(rowIndex, cellIndex, node!);
+                calendar?.navigation.getDayRef(levelIndex, rowIndex, cellIndex, node);
               }
             }}
             {...dayProps}
             onKeyDown={(event) => {
               dayProps?.onKeyDown?.(event);
-              __onDayKeyDown?.(event, { rowIndex, cellIndex, date });
+              calendar?.navigation.onDayKeyDown(event, { rowIndex, cellIndex, date });
             }}
             onMouseEnter={(event) => {
               dayProps?.onMouseEnter?.(event);
-              __onDayMouseEnter?.(event, date);
+              calendar?.onDayMouseEnter?.(event, date);
             }}
             onClick={(event) => {
               dayProps?.onClick?.(event);
-
-              __onDayClick?.(event, date);
+              calendar?.onDayClick?.(event, date);
             }}
-            onMouseDown={(event) => {
-              dayProps?.onMouseDown?.(event);
-              __preventFocus && event.preventDefault();
-            }}
-            tabIndex={__preventFocus || __withWeekControls || !isDateInTabOrder ? -1 : 0}
+            tabIndex={withWeekControls || !isDateInTabOrder ? -1 : 0}
           />
         </td>
       );
     });
 
-    const weekStart = row[0];
-    const { selected: weekSelected, ...weekControlProps } = __withWeekControls
-      ? __getWeekControlProps?.(weekStart) || {}
+    const { selected: weekSelected, ...weekControlProps } = withWeekControls
+      ? getWeekControlProps?.(weekStart) || {}
       : {};
     const weekDisabled = row.every(isDayDisabled) || !!weekControlProps.disabled;
 
@@ -336,34 +313,36 @@ export const Month = factory<MonthFactory>((_props) => {
       <tr key={rowIndex} {...getStyles('monthRow')}>
         {withWeekNumbers && (
           <td {...getStyles('weekNumber')}>
-            {__withWeekControls ? (
+            {withWeekControls ? (
               <UnstyledButton
+                aria-pressed={!!weekSelected}
                 {...getStyles('weekControl')}
                 data-week-control
-                data-mantine-stop-propagation={__stopPropagation || undefined}
-                disabled={weekDisabled}
+                data-mantine-stop-propagation={dropdown.stopPropagation || undefined}
                 data-disabled={weekDisabled || undefined}
                 data-selected={weekSelected || undefined}
                 ref={(node) => {
                   if (node) {
-                    __getWeekControlRef?.(rowIndex, node);
+                    calendar?.navigation.getWeekControlRef(levelIndex, rowIndex, node);
                   }
                 }}
+                {...(weekLabel && { 'aria-label': `${weekNumber}: ${weekLabel}` })}
                 {...weekControlProps}
+                disabled={weekDisabled}
                 onKeyDown={(event) => {
                   weekControlProps.onKeyDown?.(event);
-                  __onWeekControlKeyDown?.(event, { rowIndex, date: weekStart });
+                  calendar?.navigation.onWeekControlKeyDown(event, { rowIndex, date: weekStart });
                 }}
                 onMouseDown={(event) => {
                   weekControlProps.onMouseDown?.(event);
-                  __preventFocus && event.preventDefault();
+                  dropdown.preventFocus && event.preventDefault();
                 }}
-                tabIndex={__preventFocus || rowIndex !== weekInTabOrder ? -1 : 0}
+                tabIndex={dropdown.preventFocus || rowIndex !== weekInTabOrder ? -1 : 0}
               >
-                {getWeekNumber(row)}
+                {weekNumber}
               </UnstyledButton>
             ) : (
-              getWeekNumber(row)
+              weekNumber
             )}
           </td>
         )}
@@ -376,8 +355,10 @@ export const Month = factory<MonthFactory>((_props) => {
     <Box
       component="table"
       {...getStyles('month')}
+      role={isStatic ? undefined : 'grid'}
       size={size}
       data-full-width={fullWidth || undefined}
+      data-week-mode={withWeekControls || undefined}
       {...others}
     >
       {!hideWeekdays && (

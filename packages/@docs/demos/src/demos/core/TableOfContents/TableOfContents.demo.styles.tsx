@@ -19,7 +19,6 @@ import classes from './Demo.module.css';
 function Demo() {
   return (
     <TableOfContents
-      size="sm"
       variant="none"
       classNames={classes}
       minDepthToOffset={0}
@@ -27,10 +26,6 @@ function Demo() {
       scrollSpyOptions={{
         selector: 'h1, h2, h3, h4, h5, h6',
       }}
-      getControlProps={({ data }) => ({
-        onClick: () => data.getNode().scrollIntoView(),
-        children: data.value,
-      })}
     />
   );
 }
@@ -39,7 +34,6 @@ function Demo() {
 function Demo() {
   return (
     <TableOfContents
-      size="sm"
       variant="none"
       classNames={classes}
       minDepthToOffset={0}
@@ -47,10 +41,6 @@ function Demo() {
       scrollSpyOptions={{
         selector: 'h1, h2, h3, h4, h5, h6',
       }}
-      getControlProps={({ data }) => ({
-        onClick: () => data.getNode().scrollIntoView(),
-        children: data.value,
-      })}
     />
   );
 }

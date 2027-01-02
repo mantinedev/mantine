@@ -1,0 +1,40 @@
+.title {
+  color: var(--mantine-color-bright);
+}
+
+.goal {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.ring {
+  flex-shrink: 0;
+}
+
+.ringValue {
+  text-align: center;
+  font-size: 30px;
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.texts {
+  min-width: 0;
+}
+
+.goalValue {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+  white-space: nowrap;
+}
+
+.weekTitle {
+  margin-top: var(--mantine-spacing-lg);
+  margin-bottom: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+}
