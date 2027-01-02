@@ -4,7 +4,10 @@ import { getInputOnChange } from './get-input-on-change';
 import { useFormErrors } from './hooks/use-form-errors/use-form-errors';
 import { useFormList } from './hooks/use-form-list/use-form-list';
 import { useFormStatus } from './hooks/use-form-status/use-form-status';
-import { useFormValidating } from './hooks/use-form-validating/use-form-validating';
+import {
+  FORM_VALIDATION_PATH,
+  useFormValidating,
+} from './hooks/use-form-validating/use-form-validating';
 import { useFormValues } from './hooks/use-form-values/use-form-values';
 import { useFormWatch } from './hooks/use-form-watch/use-form-watch';
 import { getDataPath, getPath } from './paths';
@@ -126,6 +129,8 @@ export function useForm<
     (values) => {
       const previousValues = $values.refValues.current;
       $values.initialize(values, () => {
+        // A result still pending belongs to a value that was just replaced
+        $validating.cancelFieldValidations();
         $status.refreshDirty();
         mode === 'uncontrolled' && setFormKey((key) => key + 1);
       });
@@ -220,6 +225,7 @@ export function useForm<
       Object.keys(resolvedValues).forEach((key) => {
         $status.updateFieldDirty(key, resolvedValues);
       });
+      $validating.cancelFieldValidations(Object.keys(resolvedValues));
       $values.setValues({ values: resolvedValues, updateState: mode === 'controlled' });
       handleValuesChanges(previousValues);
     },
@@ -230,7 +236,7 @@ export function useForm<
     const previous = activeValidation.current;
     const validation: FormValidation = {};
     activeValidation.current = validation;
-    const { signal } = $validating.startValidation('__form__');
+    const { signal } = $validating.startValidation(FORM_VALIDATION_PATH);
 
     const handleResult = (results: FormValidationResult) => {
       if (activeValidation.current !== validation) {

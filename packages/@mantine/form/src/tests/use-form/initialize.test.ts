@@ -15,6 +15,30 @@ function tests(mode: FormMode) {
     act(() => hook.result.current.initialize({ a: 5, b: 6 }));
     expect(hook.result.current.getValues()).toStrictEqual({ a: 1, b: 2 });
   });
+
+  it('drops the pending async validation of a value that form.initialize replaces', async () => {
+    const pending: Array<(error: string | null) => void> = [];
+    const hook = renderHook(() =>
+      useForm({
+        mode,
+        initialValues: { street: '' },
+        validateInputOnChange: true,
+        validate: {
+          street: () => new Promise<string | null>((resolve) => pending.push(resolve)),
+        },
+      })
+    );
+
+    act(() => hook.result.current.setFieldValue('street', 'bad'));
+    expect(hook.result.current.isValidating('street')).toBe(true);
+
+    act(() => hook.result.current.initialize({ street: '9 Saved Road' }));
+    expect(hook.result.current.isValidating('street')).toBe(false);
+
+    await act(async () => pending[0]('"bad" does not exist'));
+    expect(hook.result.current.getValues()).toStrictEqual({ street: '9 Saved Road' });
+    expect(hook.result.current.errors).toStrictEqual({});
+  });
 }
 
 describe('@mantine/form/initialize-controlled', () => {
