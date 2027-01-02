@@ -178,6 +178,22 @@ function easeInOutQuad(t: number) {
   return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
 }
 
+function getHorizontalScale(parent: HTMLElement | null, renderedWidth: number) {
+  if (!parent || !renderedWidth) {
+    return 1;
+  }
+
+  const style = getComputedStyle(parent);
+  let width = parseFloat(style.width);
+  if (style.boxSizing !== 'border-box') {
+    width += parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    width += parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+  }
+
+  const layoutWidth = parent.offsetWidth + (width - Math.round(width) || 0);
+  return layoutWidth > 0 ? renderedWidth / layoutWidth : 1;
+}
+
 function getRelativePosition({ axis, target, parent, alignment, offset, isList }: any): number {
   if (!target || (!parent && typeof document === 'undefined')) {
     return 0;
@@ -219,20 +235,31 @@ function getRelativePosition({ axis, target, parent, alignment, offset, isList }
   if (axis === 'x') {
     const diff = getDiff('left');
 
-    if (alignment === 'start') {
-      const distance = diff - offset;
-      const shouldScroll = distance <= targetPosition.width || !isList;
+    if (isList && alignment !== 'center') {
+      const isDocument =
+        !parent || parent === (document.scrollingElement || document.documentElement);
+      const viewport = isDocument ? document.documentElement : parent;
+      const start = isCustomParent ? 0 : getScrollStart({ axis, parent });
+      const scale = isDocument ? 1 : getHorizontalScale(parent, parentPosition.width);
+      const leftGap = (isDocument ? targetPosition.left : diff / scale) - viewport.clientLeft;
+      const rightGap = viewport.clientWidth - leftGap - targetPosition.width / scale;
+      const gap = alignment === 'start' ? leftGap : rightGap;
 
-      return shouldScroll ? distance : 0;
+      if (leftGap > -1 && rightGap > -1 && gap - offset > -1) {
+        return start;
+      }
+
+      return start + (alignment === 'start' ? leftGap - offset : offset - rightGap);
+    }
+
+    if (alignment === 'start') {
+      return diff - offset;
     }
 
     const parentWidth = isCustomParent ? parentPosition.width : window.innerWidth;
 
     if (alignment === 'end') {
-      const distance = diff + offset - parentWidth + targetPosition.width;
-      const shouldScroll = distance >= -targetPosition.width || !isList;
-
-      return shouldScroll ? distance : 0;
+      return diff + offset - parentWidth + targetPosition.width;
     }
 
     if (alignment === 'center') {
