@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect } from 'react';
 import type {
   ClearErrors,
   ClearFieldError,
@@ -103,10 +103,12 @@ export function createFormActions<FormValues extends Record<string, any> = Recor
 }
 
 function useFormEvent(eventKey: string | undefined, handler: (event: any) => void) {
+  const onEvent = useEffectEvent(handler);
+
   useIsomorphicEffect(() => {
     if (eventKey) {
-      window.addEventListener(eventKey, handler);
-      return () => window.removeEventListener(eventKey, handler);
+      window.addEventListener(eventKey, onEvent);
+      return () => window.removeEventListener(eventKey, onEvent);
     }
     return undefined;
   }, [eventKey]);
