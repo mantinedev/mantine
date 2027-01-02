@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Row } from '@tanstack/react-table';
-import { useVirtualizer, VirtualItem } from '@tanstack/react-virtual';
-import { useDidUpdate } from '@mantine/hooks';
+import { defaultRangeExtractor, Range, useVirtualizer, VirtualItem } from '@tanstack/react-virtual';
+import { useDidUpdate, useForceUpdate } from '@mantine/hooks';
 import { getOrderedVisibleColumns } from '../column-cell-props';
 import { getRowHeightEstimate } from '../data-grid-sizes';
 import { DataGridRowsScope, useDataGridContext } from '../DataGrid.context';
 import { VirtualHeader } from '../DataGridHeader/virtual-header';
 import { useTfootModel } from '../DataGridTfoot/tfoot-model';
 import { VirtualTfoot } from '../DataGridTfoot/virtual-tfoot';
+import { ownsElement } from '../hooks/grid-dom';
 import { registerRowScroller } from '../hooks/row-scroller';
 import type { DataGridFeatures } from '../table-features';
 import { resolveEmptyState, SkeletonRows } from './body-states';
@@ -55,6 +56,34 @@ function useHasAutoRowHeight(
   return latch.current.found;
 }
 
+function getFocusedRowIndex(rows: AnyRow[], scrollContainer: HTMLElement | null) {
+  const active = (scrollContainer?.getRootNode() as Document | ShadowRoot | undefined)
+    ?.activeElement;
+  if (!scrollContainer || !active || !ownsElement(scrollContainer, active)) {
+    return -1;
+  }
+
+  const rowId = active.getAttribute('data-row-id');
+  if (rowId === null) {
+    return -1;
+  }
+
+  const index = Number(active.getAttribute('data-row-index'));
+  return rows[index]?.id === rowId ? index : rows.findIndex((row) => row.id === rowId);
+}
+
+/** Keeps the focused row and its neighbors rendered, so that scrolling does not drop focus */
+function getRowIndexes(range: Range, focused: number) {
+  const indexes = defaultRangeExtractor(range);
+  if (focused === -1 || (focused >= range.startIndex && focused <= range.endIndex)) {
+    return indexes;
+  }
+
+  return Array.from(new Set([focused - 1, focused, focused + 1, ...indexes]))
+    .filter((index) => index >= 0 && index < range.count)
+    .sort((a, b) => a - b);
+}
+
 export function DataGridVirtualBody({
   containerSize,
   virtualScrollConfig,
@@ -82,10 +111,14 @@ export function DataGridVirtualBody({
   );
 
   const getItemKey = useCallback((index: number) => rows[index].id, [rows]);
+  const focusedRowIndex = ctx.withRowVirtualization
+    ? getFocusedRowIndex(rows, scrollContainerRef.current)
+    : -1;
 
   const rowVirtualizer = useVirtualizer({
     count: ctx.withRowVirtualization ? rows.length : 0,
     getItemKey,
+    rangeExtractor: (range) => getRowIndexes(range, focusedRowIndex),
     getScrollElement: () => scrollContainerRef.current,
     estimateSize: (index: number) =>
       getRowHeightEstimate(
@@ -103,6 +136,43 @@ export function DataGridVirtualBody({
   });
 
   const virtualItems = ctx.withRowVirtualization ? rowVirtualizer.getVirtualItems() : [];
+  const forceUpdate = useForceUpdate();
+  const { range } = rowVirtualizer;
+  const focusOutsideRange =
+    range &&
+    focusedRowIndex !== -1 &&
+    (focusedRowIndex < range.startIndex || focusedRowIndex > range.endIndex);
+
+  const handleRowsFocusChange = ({
+    currentTarget,
+    target,
+    relatedTarget,
+    type,
+  }: React.FocusEvent<HTMLElement>) => {
+    if (!focusOutsideRange) {
+      return;
+    }
+
+    if (type === 'blur') {
+      if (!currentTarget.contains(relatedTarget)) {
+        forceUpdate();
+      }
+      return;
+    }
+
+    const keepsTarget = virtualItems.some((item, index) => {
+      const wrapper = currentTarget.children[index];
+      return (
+        (item.index < range.startIndex || item.index > range.endIndex) &&
+        wrapper.contains(target) &&
+        wrapper.firstElementChild !== target
+      );
+    });
+    if (!keepsTarget) {
+      forceUpdate();
+    }
+  };
+
   const hasAutoRowHeight = useHasAutoRowHeight(ctx.getRowHeight, rows, virtualItems);
   const measureRows =
     ctx.withRowExpansion ||
@@ -213,7 +283,7 @@ export function DataGridVirtualBody({
 
   const renderRow = (rowIndex: number) => {
     const row = rows[rowIndex];
-    const tabStop = rowIndex === tabStopIndex;
+    const tabStop = rowIndex === (focusOutsideRange ? focusedRowIndex : tabStopIndex);
     const rowSelectionEntryId =
       selectionEntryId !== undefined &&
       row.getVisibleCells().some((cell) => cell.id === selectionEntryId)
@@ -289,7 +359,11 @@ export function DataGridVirtualBody({
     </div>
   ) : ctx.withRowVirtualization ? (
     <DataGridRowsScope value={ctx}>
-      <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}>
+      <div
+        style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}
+        onBlurCapture={handleRowsFocusChange}
+        onFocusCapture={handleRowsFocusChange}
+      >
         {renderedRows}
       </div>
     </DataGridRowsScope>

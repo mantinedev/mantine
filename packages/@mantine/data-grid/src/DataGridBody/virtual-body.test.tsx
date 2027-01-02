@@ -1,5 +1,6 @@
 import { act } from 'react';
-import { render, userEvent } from '@mantine-tests/core';
+import { flushSync } from 'react-dom';
+import { render, screen, userEvent } from '@mantine-tests/core';
 import { DataGrid } from '../DataGrid';
 import { DataGridStore, useDataGrid } from '../hooks';
 import { getRowScroller } from '../hooks/row-scroller';
@@ -14,6 +15,22 @@ const columns = [
 const data = Array.from({ length: 20 }, (_, index) => ({ name: `Person ${index}`, age: index }));
 
 let store: DataGridStore<any> | null = null;
+
+const inputColumns = [
+  {
+    accessorKey: 'name',
+    header: 'Name',
+    cell: ({ row }: any) => <input aria-label={`Input ${row.index}`} />,
+  },
+];
+
+function scrollRowsTo(top: number) {
+  const scrollContainer = store!.scrollContainerRef.current!;
+  act(() => {
+    scrollContainer.scrollTop = top;
+    scrollContainer.dispatchEvent(new Event('scroll'));
+  });
+}
 
 function Grid(props: { virtualize?: 'rows' | 'columns' }) {
   store = useDataGrid({ data, columns });
@@ -73,6 +90,100 @@ describe('@mantine/data-grid/virtual-body', () => {
     expect(rows[rows.length - 1]).toHaveFocus();
     await userEvent.keyboard('{Home}');
     expect(rows[0]).toHaveFocus();
+  });
+
+  it('keeps focus on a row that is scrolled out of view', async () => {
+    const { container } = render(<Grid virtualize="rows" />);
+    const row = container.querySelector<HTMLElement>('[data-row-index="0"]')!;
+    act(() => row.focus());
+    scrollRowsTo(900);
+    expect(row).toHaveFocus();
+    expect(row).toHaveAttribute('tabindex', '0');
+    expect(container.querySelectorAll('[data-row-id][tabindex="0"]')).toHaveLength(1);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement).toHaveAttribute('data-row-index', '1');
+  });
+
+  it.each([
+    [2, 'default'],
+    [2, 'flush'],
+    [10, 'default'],
+    [10, 'stop'],
+  ] as const)('drops retained rows at index %i with %s blur handling', async (index, blur) => {
+    function InputGrid() {
+      store = useDataGrid({ data, columns: inputColumns });
+      return (
+        <DataGrid
+          store={store}
+          height={300}
+          getRowHeight={() => 60}
+          virtualize="rows"
+          virtualScrollConfig={{ overscan: 0 }}
+          getRowProps={() => ({
+            onBlur: (event) => {
+              if (blur === 'stop') {
+                event.stopPropagation();
+              } else if (blur === 'flush') {
+                flushSync(() => {});
+              }
+            },
+          })}
+        />
+      );
+    }
+
+    const { container } = render(
+      <>
+        <button type="button">Before</button>
+        <InputGrid />
+      </>
+    );
+    const getRow = (index: number) =>
+      container.querySelector<HTMLElement>(`[data-row-index="${index}"]`)!;
+
+    act(() => getRow(0).focus());
+    scrollRowsTo(index * 60);
+    await userEvent.click(getRow(index));
+    await userEvent.keyboard('{ArrowUp}');
+    expect(getRow(index)).toHaveFocus();
+
+    scrollRowsTo(0);
+    act(() => getRow(0).focus());
+    scrollRowsTo(index * 60);
+    await userEvent.click(screen.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
+    expect(getRow(index)).toHaveFocus();
+  });
+
+  it('allows tabbing into a nested grid in a retained row', async () => {
+    function NestedGrid() {
+      const store = useDataGrid({ data: data.slice(0, 1), columns, getRowId: () => 'nested' });
+      return <DataGrid store={store} />;
+    }
+
+    function OuterGrid() {
+      store = useDataGrid({
+        data,
+        columns: [{ accessorKey: 'name', cell: ({ row }) => row.index === 0 && <NestedGrid /> }],
+      });
+      return (
+        <DataGrid
+          store={store}
+          height={300}
+          getRowHeight={() => 60}
+          virtualize="rows"
+          virtualScrollConfig={{ overscan: 0 }}
+        />
+      );
+    }
+
+    const { container } = render(<OuterGrid />);
+    const first = container.querySelector<HTMLElement>('[data-row-id="0"]')!;
+    const nested = container.querySelector<HTMLElement>('[data-row-id="nested"]')!;
+    act(() => first.focus());
+    scrollRowsTo(60);
+    await userEvent.tab();
+    expect(nested).toHaveFocus();
   });
 
   it('does not register the row scroller without row virtualization', () => {
