@@ -107,13 +107,15 @@ function _Box({
       vars: __vars,
       styleProps: parsedStyleProps.inlineStyles,
     }),
-    className: cx(className, transformedSx, {
-      [responsiveClassName]: parsedStyleProps.hasResponsiveStyles,
-      'mantine-light-hidden': lightHidden,
-      'mantine-dark-hidden': darkHidden,
-      [`mantine-hidden-from-${hiddenFrom}`]: hiddenFrom,
-      [`mantine-visible-from-${visibleFrom}`]: visibleFrom,
-    }),
+    className: cx(
+      className,
+      transformedSx,
+      parsedStyleProps.hasResponsiveStyles && responsiveClassName,
+      lightHidden && 'mantine-light-hidden',
+      darkHidden && 'mantine-dark-hidden',
+      hiddenFrom && `mantine-hidden-from-${hiddenFrom}`,
+      visibleFrom && `mantine-visible-from-${visibleFrom}`
+    ),
     'data-variant': variant,
     'data-size': isNumberLike(size) ? undefined : size || undefined,
     size: __size,
