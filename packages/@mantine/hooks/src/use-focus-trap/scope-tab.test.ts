@@ -181,6 +181,30 @@ describe('@mantine/hooks/use-focus-trap/scope-tab', () => {
     expect(el('submit')).toHaveFocus();
   });
 
+  it('includes SVG links in both directions and skips excluded anchors', () => {
+    const { el, tab } = setup(`
+      <button id="before">Before</button>
+      <svg>
+        <a><text>No destination</text></a>
+        <a href="#before" tabindex="-1"><text>Excluded</text></a>
+        <a id="harbor" href="#after"><text>Harbor</text></a>
+        <a href="#before" aria-hidden="true"><text>Hidden</text></a>
+      </svg>
+      <div inert><svg><a href="#after"><text>Inert</text></a></svg></div>
+      <button id="after">After</button>
+    `);
+
+    el('before').focus();
+    tab();
+    expect(el('harbor')).toHaveFocus();
+    tab();
+    expect(el('after')).toHaveFocus();
+    tab(true);
+    expect(el('harbor')).toHaveFocus();
+    tab(true);
+    expect(el('before')).toHaveFocus();
+  });
+
   it('visits elements with positive tabindex first in ascending order', () => {
     const { el, tab } = setup(`
       <button id="second" tabindex="2">second</button>
