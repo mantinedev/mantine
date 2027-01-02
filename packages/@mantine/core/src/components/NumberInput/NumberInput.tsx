@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import cx from 'clsx';
 import { NumberFormatValues, NumericFormat, OnValueChange } from 'react-number-format';
 import { assignRef, clamp, useMergedRef, useUncontrolled } from '@mantine/hooks';
@@ -56,11 +56,8 @@ function isBigIntValue(value: unknown): value is bigint {
 }
 
 function canStep(value: number | string) {
-  if (typeof value === 'number') {
-    return value < Number.MAX_SAFE_INTEGER;
-  }
-
-  return value === '' || (isNumberString(value) && Number(value) < Number.MAX_SAFE_INTEGER);
+  const numericValue = Number(value);
+  return numericValue >= Number.MIN_SAFE_INTEGER && numericValue < Number.MAX_SAFE_INTEGER;
 }
 
 function isValidBigIntString(value: string, allowNegative: boolean) {
@@ -321,8 +318,14 @@ const varsResolver = createVarsResolver<NumberInputFactory>((_, { size }) => ({
   },
 }));
 
+function getLargeIntegerDigits(value: number) {
+  return Number.isInteger(value) && !Number.isSafeInteger(value)
+    ? BigInt(value).toString()
+    : undefined;
+}
+
 function withTrailingSeparator(value: number, hasTrailingDecimalSeparator: boolean) {
-  return hasTrailingDecimalSeparator ? `${value}.` : value;
+  return hasTrailingDecimalSeparator ? `${getLargeIntegerDigits(value) ?? value}.` : value;
 }
 
 interface SanitizeInputOnBlurOptions {
@@ -332,16 +335,19 @@ interface SanitizeInputOnBlurOptions {
   clamp: boolean;
 }
 
+function trimLeadingZeros(value: string) {
+  return value.replace(/^(-?)0+(?=\d)/, '$1');
+}
+
 function sanitizeInputOnBlur(value: string, options: SanitizeInputOnBlurOptions) {
   const hasTrailingDecimalSeparator = trailingDecimalSeparatorPattern.test(value);
-  const trimmed = options.trim ? value.replace(/^(-?)0+(?=\d)/, '$1') : value;
+  const trimmed = options.trim ? trimLeadingZeros(value) : value;
   const parsedValue = parseFloat(trimmed);
 
   if (Number.isNaN(parsedValue)) {
     return trimmed;
   }
 
-  // Numbers outside of the safe integer range stay strings, parseFloat can round them
   const keepString = !options.trim || Math.abs(parsedValue) > Number.MAX_SAFE_INTEGER;
 
   if (!options.clamp) {
@@ -471,6 +477,13 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       finalValue: '',
       onChange: onChange as ((value: InternalNumberInputValue) => void) | undefined,
     });
+    const [hasNumericValue, setHasNumericValue] = useState(false);
+    const integerDigits = typeof _value === 'number' ? getLargeIntegerDigits(_value) : undefined;
+    const hasRawDigits =
+      value === undefined &&
+      hasNumericValue &&
+      isNumberString(_value) &&
+      /\d/.test(`${others.prefix ?? ''}${others.suffix ?? ''}`);
 
     const shouldUseStepInterval = stepHoldDelay !== undefined && stepHoldInterval !== undefined;
     const inputRef = useRef<HTMLInputElement>(null);
@@ -513,6 +526,9 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         if (isBigIntMode) {
           setValue(parseBigIntOrString(payload.value));
         } else {
+          if (value === undefined) {
+            setHasNumericValue(true);
+          }
           setValue(
             isValidNumber(payload.floatValue, payload.value) &&
               !leadingDecimalZeroPattern.test(payload.value) &&
@@ -828,6 +844,13 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       }
 
       if (_value !== sanitizedValue) {
+        if (
+          value === undefined &&
+          typeof _value === 'string' &&
+          typeof sanitizedValue === 'string'
+        ) {
+          setHasNumericValue(hasNumericValue || sanitizedValue !== trimLeadingZeros(_value));
+        }
         setValue(sanitizedValue);
       }
 
@@ -869,13 +892,23 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       }
     };
 
-    const onStepDone = () => {
+    const onStepDone = useCallback(() => {
       if (onStepTimeoutRef.current) {
         window.clearTimeout(onStepTimeoutRef.current);
       }
       onStepTimeoutRef.current = null;
       stepCountRef.current = 0;
-    };
+    }, []);
+
+    const showControls =
+      !hideControls &&
+      !readOnly &&
+      !rightSection &&
+      (isBigIntMode
+        ? canStepBigInt(_value as bigint | string, allowNegativeResolved)
+        : canStep(_value as number | string));
+
+    useEffect(() => (showControls ? onStepDone : undefined), [showControls, onStepDone]);
 
     const controls = (
       <div {...getStyles('controls')}>
@@ -927,21 +960,16 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         className={cx(classes.root, className)}
         size={size}
         {...others}
+        valueIsNumericString={
+          integerDigits !== undefined || hasRawDigits ? true : others.valueIsNumericString
+        }
         inputMode={inputMode ?? (isBigIntMode ? 'numeric' : 'decimal')}
         readOnly={readOnly}
         disabled={disabled}
-        value={typeof _value === 'bigint' ? _value.toString() : _value}
+        value={integerDigits ?? (typeof _value === 'bigint' ? _value.toString() : _value)}
         getInputRef={useMergedRef(ref, inputRef)}
         onValueChange={handleValueChange}
-        rightSection={
-          hideControls ||
-          readOnly ||
-          !(isBigIntMode
-            ? canStepBigInt(_value as bigint | string, allowNegativeResolved)
-            : canStep(_value as number | string))
-            ? rightSection
-            : rightSection || controls
-        }
+        rightSection={showControls ? controls : rightSection}
         classNames={resolvedClassNames}
         styles={resolvedStyles}
         unstyled={unstyled}
