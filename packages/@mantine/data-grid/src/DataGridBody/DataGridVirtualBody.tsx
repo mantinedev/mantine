@@ -186,6 +186,44 @@ export function DataGridVirtualBody({
     ? visibleStartIndex!
     : (virtualItems[0]?.index ?? 0);
 
+  const focusedRowRef = useRef<number | null>(null);
+  const renderedIndexesRef = useRef<Set<number>>(new Set());
+
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) {
+      return undefined;
+    }
+
+    const handleFocusIn = (event: FocusEvent) => {
+      const row = (event.target as HTMLElement | null)?.closest?.('[data-index]');
+      focusedRowRef.current = row ? Number(row.getAttribute('data-index')) : null;
+    };
+
+    container.addEventListener('focusin', handleFocusIn);
+    return () => container.removeEventListener('focusin', handleFocusIn);
+  }, [scrollContainerRef]);
+
+  useEffect(() => {
+    const rendered = new Set(virtualItems.map((item) => item.index));
+    const previous = renderedIndexesRef.current;
+    renderedIndexesRef.current = rendered;
+
+    const focusedRow = focusedRowRef.current;
+    if (focusedRow == null || rendered.has(focusedRow) || !previous.has(focusedRow)) {
+      return;
+    }
+
+    const container = scrollContainerRef.current;
+    if (!container || container.contains(document.activeElement)) {
+      return;
+    }
+
+    const nextRow = container.querySelector<HTMLElement>(`[data-index="${tabStopIndex}"]`);
+    const target = nextRow?.querySelector<HTMLElement>('[tabindex="0"]') ?? nextRow;
+    target?.focus();
+  }, [virtualItems, tabStopIndex, scrollContainerRef]);
+
   const renderedRowList = ctx.withRowVirtualization
     ? virtualItems.map((item) => rows[item.index]).filter(Boolean)
     : rows;
