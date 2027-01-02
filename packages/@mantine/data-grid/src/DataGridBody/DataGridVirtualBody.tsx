@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Row } from '@tanstack/react-table';
 import {
   defaultRangeExtractor,
@@ -127,7 +127,6 @@ export function DataGridVirtualBody({
   const getItemKey = useCallback((index: number) => rows[index].id, [rows]);
 
   const focusedRowRef = useRef(-1);
-  const [, setFocusVersion] = useState(0);
 
   const rangeExtractor = useCallback(
     (range: Range) => getRowIndexes(range, focusedRowRef.current),
@@ -167,10 +166,11 @@ export function DataGridVirtualBody({
       return;
     }
 
+    // The ref is read by rangeExtractor on every render, so the pin needs no state
+    // update here: the row stays mounted while it holds focus and is dropped on the
+    // next scroll render once focus leaves.
     focusedRowRef.current = next;
-    rowVirtualizer.measure();
-    setFocusVersion((version) => version + 1);
-  }, [ctx.withRowVirtualization, rows, rowVirtualizer]);
+  }, [ctx.withRowVirtualization, rows]);
   const hasAutoRowHeight = useHasAutoRowHeight(ctx.getRowHeight, rows, virtualItems);
   const measureRows =
     ctx.withRowExpansion ||
