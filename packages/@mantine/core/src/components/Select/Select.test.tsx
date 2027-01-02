@@ -10,6 +10,7 @@ import {
   tests,
   userEvent,
 } from '@mantine-tests/core';
+import { HeadlessMantineProvider, MantineProvider } from '../../core';
 import { type ComboboxVirtualizerProps, useCombobox } from '../Combobox';
 import { Input } from '../Input';
 import { Select, SelectProps, SelectStylesNames } from './Select';
@@ -564,6 +565,187 @@ describe('@mantine/core/Select', () => {
     expect(input).toHaveAttribute('aria-expanded', 'true');
     expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
     expect(input).toHaveAttribute('aria-activedescendant', screen.getAllByRole('option')[0].id);
+  });
+
+  it.each([true, false])(
+    'updates the same loading status on open and reopen (keepMounted: %s)',
+    async (keepMounted) => {
+      const props = {
+        label: 'Library',
+        loading: true,
+        nothingFoundMessage: 'Loading libraries',
+        comboboxProps: { keepMounted },
+      };
+      const { rerender } = render(<Select {...props} data={[]} />);
+      const input = screen.getByRole('combobox');
+      const status = screen.getByRole('status');
+      expect(status).toBeEmptyDOMElement();
+
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getByRole('status')).toBe(status);
+      expect(status).toHaveTextContent('Loading libraries');
+      expect(document.querySelector('.mantine-Select-empty')).toHaveTextContent(
+        'Loading libraries'
+      );
+      expect(input).not.toHaveAttribute('aria-controls');
+      await userEvent.keyboard('{Escape}');
+      expect(status).toBeEmptyDOMElement();
+      expect(input).toHaveFocus();
+
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getByRole('status')).toBe(status);
+      expect(status).toHaveTextContent('Loading libraries');
+      rerender(<Select {...props} data={['React']} />);
+      expect(status).toBeEmptyDOMElement();
+      expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+    }
+  );
+
+  it('only announces loading when the dropdown can display the message', () => {
+    const props = { data: [], dropdownOpened: true, loading: true, nothingFoundMessage: 'Loading' };
+    const { rerender } = render(<Select {...props} />);
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Loading');
+    rerender(<Select {...props} readOnly />);
+    expect(status).toBeEmptyDOMElement();
+    rerender(<Select {...props} disabled />);
+    expect(status).toBeEmptyDOMElement();
+    rerender(<Select {...props} comboboxProps={{ disabled: true }} />);
+    expect(status).toBeEmptyDOMElement();
+  });
+
+  it.each([true, false])(
+    'keeps one live region while a search starts and finishes (initial loading: %s)',
+    (loading) => {
+      const props = { data: [], dropdownOpened: true, searchable: true };
+      const { rerender } = render(
+        <Select {...props} loading={loading} nothingFoundMessage={loading ? 'Loading' : 'Empty'} />
+      );
+      const status = screen.getByRole('status');
+      rerender(<Select {...props} loading nothingFoundMessage="Searching" />);
+      expect(screen.getByRole('status')).toBe(status);
+      expect(status).toHaveTextContent('Searching');
+      rerender(<Select {...props} loading={false} nothingFoundMessage="No results" />);
+      expect(screen.getByRole('status')).toBe(status);
+      expect(status).toHaveTextContent('No results');
+      rerender(<Select {...props} data={['React']} nothingFoundMessage="No results" />);
+      expect(screen.getByRole('status')).toBe(status);
+      expect(status).toBeEmptyDOMElement();
+    }
+  );
+
+  it('does not announce loading for hidden feedback or a missing portal', () => {
+    const props = {
+      data: [],
+      dropdownOpened: true,
+      loading: true,
+      nothingFoundMessage: 'Loading',
+      comboboxProps: { hideDetached: false },
+    };
+    const { rerender } = render(
+      <Select
+        {...props}
+        comboboxProps={{ ...props.comboboxProps, portalProps: { target: '#missing' } }}
+      />,
+      undefined,
+      { env: 'default' }
+    );
+    expect(screen.queryByText('Loading')).not.toBeInTheDocument();
+    rerender(<Select {...props} styles={{ dropdown: { display: 'none' } }} />);
+    expect(screen.getByText('Loading')).not.toBeVisible();
+    rerender(<Select {...props} styles={{ empty: { visibility: 'hidden' } }} />);
+    expect(screen.getByText('Loading')).not.toBeVisible();
+    rerender(<Select {...props} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
+  });
+
+  it('respects combobox dropdown attributes when loading', () => {
+    render(
+      <Select
+        data={[]}
+        loading
+        dropdownOpened
+        nothingFoundMessage="Loading"
+        comboboxProps={{ attributes: { dropdown: { 'aria-hidden': true } } }}
+      />
+    );
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('updates the loading status with unrelated theme defaults', async () => {
+    render(
+      <MantineProvider
+        theme={{ components: { ComboboxEmpty: { defaultProps: { className: 'message' } } } }}
+      >
+        <Select
+          data={[]}
+          loading
+          nothingFoundMessage="Loading"
+          comboboxProps={{ hideDetached: false }}
+        />
+      </MantineProvider>
+    );
+    const status = screen.getByRole('status');
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('Loading');
+    expect(document.querySelector('.message')).toHaveTextContent('Loading');
+  });
+
+  it('keeps custom loading content and attributes in the dropdown status', () => {
+    const props = { data: [], dropdownOpened: true, loading: true };
+    const { rerender } = render(
+      <Select {...props} nothingFoundMessage={<strong>Loading</strong>} />
+    );
+    expect(screen.getByRole('status')).toContainElement(screen.getByText('Loading'));
+    rerender(
+      <Select
+        {...props}
+        nothingFoundMessage="Loading"
+        attributes={{ empty: { role: 'note', tabIndex: 0 } }}
+      />
+    );
+    expect(screen.getByRole('status')).toContainElement(screen.getByRole('note'));
+    expect(screen.getByRole('note')).toBe(screen.getByText('Loading'));
+    rerender(
+      <Select
+        {...props}
+        nothingFoundMessage="Loading"
+        attributes={{ dropdown: { 'aria-hidden': true } }}
+      />
+    );
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('keeps the loading announcement visually hidden without Mantine classes', () => {
+    render(
+      <HeadlessMantineProvider>
+        <Select data={[]} dropdownOpened loading nothingFoundMessage="Loading" />
+      </HeadlessMantineProvider>
+    );
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Loading');
+    expect(status).toHaveStyle({ position: 'absolute', clipPath: 'inset(50%)' });
+  });
+
+  it('respects a dropdown hidden from assistive technology by the theme', () => {
+    render(
+      <MantineProvider
+        theme={{ components: { PopoverDropdown: { defaultProps: { 'aria-hidden': true } } } }}
+      >
+        <Select
+          data={[]}
+          dropdownOpened
+          loading
+          nothingFoundMessage="Loading"
+          comboboxProps={{ hideDetached: false }}
+        />
+      </MantineProvider>
+    );
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByText('Loading')).toBeInTheDocument();
   });
 
   it('exposes loading feedback without an empty listbox while waiting for data', () => {

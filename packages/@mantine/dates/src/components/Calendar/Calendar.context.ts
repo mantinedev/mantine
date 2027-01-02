@@ -81,7 +81,7 @@ export interface CalendarContextValue {
 
 const CalendarContext = createContext<CalendarContextValue | null>(null);
 export const PickerRootContext = createContext<string | null>(null);
-export const MonthRangeYearContext = createContext(false);
+export const RangeYearContext = createContext(false);
 
 export const CalendarProvider = CalendarContext.Provider;
 

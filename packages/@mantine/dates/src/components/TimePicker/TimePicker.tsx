@@ -26,6 +26,7 @@ import {
   useStyles,
 } from '@mantine/core';
 import { useDidUpdate, useId, useMergedRef } from '@mantine/hooks';
+import { useFieldFeedbackProps } from '../../hooks/use-field-feedback-props/use-field-feedback-props';
 import { useFieldGroupPress } from '../../hooks/use-field-group-press/use-field-group-press';
 import { useInputLabel } from '../../hooks/use-input-label/use-input-label';
 import { getPresetFontSize } from '../../utils/get-preset-font-size/get-preset-font-size';
@@ -409,6 +410,14 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
       ? labelProps?.id || `${inputId}-label`
       : undefined;
   const hoursInputId = useId(hoursInputProps?.id);
+  const feedbackProps = useFieldFeedbackProps(inputId, props, [
+    hoursInputId,
+    attributes?.field?.id ?? minutesInputProps?.id,
+    controller.withSeconds ? (attributes?.field?.id ?? secondsInputProps?.id) : undefined,
+    controller.format === '12h' && !isDuration ? amPmSelectProps?.id : undefined,
+    hiddenInputProps?.id,
+    attributes?.input?.id,
+  ]);
   const hoursLabel = useInputLabel(
     controller.refs.hours,
     hoursInputLabel,
@@ -661,6 +670,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
             __staticSelector="TimePicker"
             {...others}
             {...pressProps}
+            {...feedbackProps}
           >
             <div {...getStyles('fieldsRoot')} dir="ltr">
               <div {...getStyles('fieldsGroup')} ref={fieldsRef} onBlur={handleBlur}>

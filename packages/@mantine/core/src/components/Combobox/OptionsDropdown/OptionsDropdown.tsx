@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import cx from 'clsx';
-import { useMergedRef } from '@mantine/hooks';
+import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import { Primitive } from '../../../core';
 import { getRootElement } from '../../../core/utils';
 import { CheckIcon } from '../../Checkbox';
@@ -118,6 +118,93 @@ function Option({
   return <Combobox.Group label={data.group}>{options}</Combobox.Group>;
 }
 
+function getLoadingAnnouncement(status: HTMLDivElement, message: string) {
+  const dropdown = status.parentElement;
+  const empty = status.firstElementChild;
+
+  if (!dropdown || !empty || !status.isConnected) {
+    return '';
+  }
+
+  if (
+    dropdown.closest('[hidden], [inert], [aria-hidden="true"]') ||
+    empty.tagName !== 'DIV' ||
+    empty.matches('[hidden], [inert], [role], [tabindex], [contenteditable]') ||
+    empty.getAttributeNames().some((name) => name.startsWith('aria-'))
+  ) {
+    return null;
+  }
+
+  if (!message || dropdown.style.display === 'none' || dropdown.style.visibility === 'hidden') {
+    return '';
+  }
+
+  if (empty.checkVisibility) {
+    return empty.checkVisibility({ visibilityProperty: true }) ? message : '';
+  }
+
+  const style = getComputedStyle(empty);
+  return style.visibility === 'hidden' || style.display === 'none' ? '' : message;
+}
+
+function useLoadingStatus(
+  opened: boolean,
+  loading: boolean | undefined,
+  message: React.ReactNode,
+  hidden: boolean
+) {
+  const [loadingOnOpen, setLoadingOnOpen] = useState(!!loading);
+  const [status, setStatus] = useState<HTMLDivElement | null>(null);
+  const [announcement, setAnnouncement] = useState<string | null>('');
+  const enabled = loadingOnOpen && typeof message === 'string' && !!message;
+
+  useIsomorphicEffect(() => {
+    if (!opened) {
+      setLoadingOnOpen(!!loading);
+    }
+  }, [opened, loading]);
+
+  useIsomorphicEffect(() => {
+    if (!enabled || !status) {
+      setAnnouncement('');
+      return;
+    }
+
+    const update = () =>
+      setAnnouncement(getLoadingAnnouncement(status, opened && !hidden ? message : ''));
+    update();
+    if (opened && !hidden && status.parentElement) {
+      const observer = new MutationObserver(update);
+      observer.observe(status.parentElement, { attributes: true });
+      return () => observer.disconnect();
+    }
+  });
+
+  return {
+    ref: enabled ? setStatus : undefined,
+    announcement: enabled ? announcement : null,
+  };
+}
+
+function LoadingStatus({ message }: { message: string }) {
+  return (
+    <span
+      role="status"
+      aria-live="polite"
+      style={{
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        overflow: 'hidden',
+        clipPath: 'inset(50%)',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {message}
+    </span>
+  );
+}
+
 export interface OptionsDropdownProps {
   disableUnchecked?: boolean;
   onMaxValues?: (value: Primitive) => void;
@@ -211,6 +298,13 @@ export function OptionsDropdown({
       : data;
   }, [data, filter, search, filterOptions, limit]);
   const isEmpty = isEmptyComboboxData(filteredData);
+  const dropdownHidden = hidden || (hiddenWhenEmpty && isEmpty);
+  const { ref, announcement } = useLoadingStatus(
+    ctx.store.dropdownOpened,
+    loading,
+    nothingFoundMessage,
+    !!dropdownHidden || !isEmpty
+  );
 
   const optionProps = {
     disableUnchecked,
@@ -222,8 +316,8 @@ export function OptionsDropdown({
     unstyled,
     renderOption,
   };
-  const dropdown = (options: React.ReactNode) => (
-    <Combobox.Dropdown hidden={hidden || (hiddenWhenEmpty && isEmpty)} data-composed>
+  const renderDropdown = (options: React.ReactNode) => (
+    <Combobox.Dropdown hidden={dropdownHidden} data-composed>
       {beforeOptions}
       {!hidden && (!isEmpty || !!beforeOptions) && (
         <Combobox.Options
@@ -253,7 +347,12 @@ export function OptionsDropdown({
         </Combobox.Options>
       )}
       {!!nothingFoundMessage && (
-        <div role="status" aria-live="polite">
+        <div
+          ref={ref}
+          role="status"
+          aria-live="polite"
+          aria-hidden={announcement !== null || undefined}
+        >
           {isEmpty && (
             <Combobox.Empty onMouseDown={(event) => event.preventDefault()}>
               {nothingFoundMessage}
@@ -262,6 +361,13 @@ export function OptionsDropdown({
         </div>
       )}
     </Combobox.Dropdown>
+  );
+
+  const dropdown = (options: React.ReactNode) => (
+    <>
+      {renderDropdown(options)}
+      {announcement !== null && <LoadingStatus message={announcement} />}
+    </>
   );
 
   if (virtualizer) {

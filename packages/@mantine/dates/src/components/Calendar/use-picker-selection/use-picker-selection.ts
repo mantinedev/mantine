@@ -24,6 +24,11 @@ export function usePickerSelection<Type extends DatePickerType>(
   const state = useDatesState(input);
   const { _value, setValue } = state;
 
+  const hasRangeValue = () =>
+    input.type === 'range' &&
+    Array.isArray(_value) &&
+    _value.some((bound) => !!bound && dayjs(bound).isValid());
+
   const getSelectedMonthProps = (date: DateStringValue) => ({
     selected: typeof _value === 'string' ? isSameMonth(date, _value) : false,
   });
@@ -45,5 +50,11 @@ export function usePickerSelection<Type extends DatePickerType>(
       }
     };
 
-  return { ...state, getSelectedMonthProps, getSelectedYearProps, createPresetSelectHandler };
+  return {
+    ...state,
+    hasRangeValue,
+    getSelectedMonthProps,
+    getSelectedYearProps,
+    createPresetSelectHandler,
+  };
 }

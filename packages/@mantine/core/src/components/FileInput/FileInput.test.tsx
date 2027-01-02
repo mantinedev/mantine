@@ -97,6 +97,44 @@ describe('@mantine/core/FileInput', () => {
     expect(trigger).toHaveAccessibleDescription(/Up to 1 MB/);
   });
 
+  it('keeps the file name separate from a warning with the default value id', () => {
+    const props = {
+      id: 'upload',
+      label: 'Attachment',
+      value: file1,
+      description: 'PNG only',
+      descriptionProps: { id: 'upload-value-value' },
+      warning: 'Check before saving',
+      warningProps: { id: 'upload-value' },
+    };
+    const { rerender } = render(<FileInput {...props} />);
+    const trigger = screen.getByRole('button', { name: 'Attachment' });
+    const fileId = screen.getByText('first.png').id;
+    expect(screen.getByText('Check before saving')).toHaveAttribute('id', 'upload-value');
+    expect(trigger).toHaveAccessibleDescription('first.png Check before saving PNG only');
+
+    rerender(<FileInput {...props} error="Too large" />);
+    expect(screen.getByText('first.png')).toHaveAttribute('id', fileId);
+    expect(trigger).toHaveAccessibleDescription('first.png Too large PNG only');
+  });
+
+  it('keeps external labels separate from the fallback file name id', () => {
+    render(
+      <>
+        <FileInput
+          id="upload"
+          value={file1}
+          warningProps={{ id: 'upload-value' }}
+          attributes={{ input: { 'aria-labelledby': 'upload-value-value' } }}
+        />
+        <span id="upload-value-value">Attachment</span>
+      </>
+    );
+    expect(screen.getByRole('button', { name: 'Attachment' })).toHaveAccessibleDescription(
+      'first.png'
+    );
+  });
+
   it('describes an externally labelled trigger with the displayed custom summary', () => {
     render(
       <>

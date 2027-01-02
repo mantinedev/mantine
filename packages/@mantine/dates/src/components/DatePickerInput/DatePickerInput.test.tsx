@@ -82,6 +82,43 @@ describe('@mantine/dates/DatePickerInput', () => {
     },
   });
 
+  it('describes the date and placeholder alongside a warning with the default value id', () => {
+    const props = {
+      id: 'due',
+      label: 'Due date',
+      placeholder: 'Choose a date',
+      valueFormat: 'YYYY-MM-DD',
+      warning: 'Check before saving',
+      warningProps: { id: 'due-value' },
+    };
+    const { rerender } = render(<DatePickerInput {...props} value="2030-04-15" />);
+    const trigger = screen.getByRole('button', { name: 'Due date' });
+    expect(screen.getByText('Check before saving')).toHaveAttribute('id', 'due-value');
+    expect(trigger).toHaveAccessibleDescription('2030-04-15 Check before saving');
+
+    rerender(<DatePickerInput {...props} value={null} />);
+    expect(trigger).toHaveAccessibleDescription('Choose a date Check before saving');
+  });
+
+  it('keeps external help separate from the fallback date id', () => {
+    render(
+      <>
+        <DatePickerInput
+          id="due"
+          label="Due date"
+          value="2030-04-15"
+          valueFormat="YYYY-MM-DD"
+          warningProps={{ id: 'due-value' }}
+          aria-describedby="due-value-value"
+        />
+        <span id="due-value-value">Local date</span>
+      </>
+    );
+    expect(screen.getByRole('button', { name: 'Due date' })).toHaveAccessibleDescription(
+      '2030-04-15 Local date'
+    );
+  });
+
   it('supports valueFormat prop', () => {
     const { container, rerender } = render(
       <DatePickerInput {...defaultProps} valueFormat="MMMM" value="2022-04-11" />

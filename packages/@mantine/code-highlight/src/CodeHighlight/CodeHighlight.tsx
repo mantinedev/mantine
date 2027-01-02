@@ -319,6 +319,16 @@ export const CodeHighlight = factory<CodeHighlightFactory>((_props) => {
     );
   }
 
+  const lineNumberAttributes = attributes?.lineNumbers;
+  const hasLineNumberSemantics =
+    lineNumberAttributes &&
+    Object.entries(lineNumberAttributes).some(
+      ([key, value]) =>
+        value != null &&
+        (key.startsWith('aria-') ||
+          ['role', 'title', 'tabIndex', 'contentEditable', 'accessKey'].includes(key))
+    );
+
   return (
     <CodeHighlightContextProvider value={{ getStyles, codeColorScheme }}>
       <Box
@@ -364,7 +374,11 @@ export const CodeHighlight = factory<CodeHighlightFactory>((_props) => {
         >
           <div {...getStyles('codeWrapper')}>
             {withLineNumbers && (
-              <div {...getStyles('lineNumbers')} data-with-offset={__withOffset || undefined}>
+              <div
+                {...getStyles('lineNumbers')}
+                aria-hidden={hasLineNumberSemantics ? lineNumberAttributes['aria-hidden'] : true}
+                data-with-offset={__withOffset || undefined}
+              >
                 {normalizedCode.split('\n').map((_, i) => (
                   <div key={i}>{i + 1}</div>
                 ))}

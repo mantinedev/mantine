@@ -524,6 +524,13 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
   const { components } = useMantineTheme();
   const pill = inputProps.attributes?.pill;
   const pillAttributes = pill?.attributes;
+  const wrapperIds = [
+    labelId,
+    wrapperProps.descriptionProps?.id,
+    wrapperProps.errorProps?.id,
+    wrapperProps.warningProps?.id,
+    wrapperProps.successProps?.id,
+  ];
   const canDescribeByLabel =
     pillsLabels?.length === 1 &&
     typeof pill?.id === 'string' &&
@@ -537,11 +544,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
     hasOnlyPillMetadata(pillAttributes?.root) &&
     hasOnlyPillMetadata(pillAttributes?.label) &&
     ![
-      labelId,
-      wrapperProps.descriptionProps?.id,
-      wrapperProps.errorProps?.id,
-      wrapperProps.warningProps?.id,
-      wrapperProps.successProps?.id,
+      ...wrapperIds,
       ariaProps['aria-labelledby'],
       fieldAttributes?.['aria-labelledby'],
       ariaProps['aria-describedby'],
@@ -568,10 +571,16 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
   };
   const labelledBy = ariaProps['aria-labelledby'] ?? fieldAttributes?.['aria-labelledby'];
   const ariaLabel = ariaProps['aria-label'] ?? fieldAttributes?.['aria-label'];
+  const fallbackId = useReactId();
+  const defaultValueId = `${inputId}-value`;
+  const generatedValueId = wrapperIds.includes(defaultValueId)
+    ? `${fallbackId}-value`
+    : defaultValueId;
   const valueId =
     (labelId || labelledBy || ariaLabel) && (formattedValue || placeholder)
-      ? `${inputId}-value`
+      ? generatedValueId
       : undefined;
+
   const dialogLabelProps: React.AriaAttributes =
     withPills && ariaLabel && !labelledBy
       ? { 'aria-label': ariaLabel }

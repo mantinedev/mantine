@@ -146,6 +146,60 @@ describe('@mantine/emoji/EmojiPickerInput', () => {
     expect(trigger).toHaveAccessibleDescription(/Visible to everyone/);
   });
 
+  it('describes the emoji and placeholder alongside a warning with the default value id', () => {
+    const props = {
+      data: testData,
+      id: 'reaction',
+      label: 'Reaction',
+      placeholder: 'Choose an emoji',
+      warning: 'Check before saving',
+      warningProps: { id: 'reaction-value' },
+    };
+    const { rerender } = render(<EmojiPickerInput {...props} value="wave" />);
+    const trigger = screen.getByRole('button', { name: 'Reaction' });
+    expect(screen.getByText('Check before saving')).toHaveAttribute('id', 'reaction-value');
+    expect(trigger).toHaveAccessibleDescription(/👋\s*Waving Hand Check before saving/);
+
+    rerender(<EmojiPickerInput {...props} value={null} />);
+    expect(trigger).toHaveAccessibleDescription('Choose an emoji Check before saving');
+  });
+
+  it('respects a warning id configured on Input.Wrapper in the theme', () => {
+    render(
+      <EmojiPickerInput
+        data={testData}
+        id="reaction"
+        label="Reaction"
+        value="wave"
+        warning="Check before saving"
+      />,
+      { components: { InputWrapper: { defaultProps: { warningProps: { id: 'reaction-value' } } } } }
+    );
+    expect(screen.getByText('Check before saving')).toHaveAttribute('id', 'reaction-value');
+    expect(screen.getByRole('button', { name: 'Reaction' })).toHaveAccessibleDescription(
+      /👋\s*Waving Hand Check before saving/
+    );
+  });
+
+  it('keeps external help separate from the fallback emoji id', () => {
+    render(
+      <>
+        <EmojiPickerInput
+          data={testData}
+          id="reaction"
+          label="Reaction"
+          value="wave"
+          warningProps={{ id: 'reaction-value' }}
+          attributes={{ input: { 'aria-describedby': 'reaction-value-value' } }}
+        />
+        <span id="reaction-value-value">Visible to everyone</span>
+      </>
+    );
+    expect(screen.getByRole('button', { name: 'Reaction' })).toHaveAccessibleDescription(
+      /👋\s*Waving Hand Visible to everyone/
+    );
+  });
+
   it('describes the selection on a custom trigger', () => {
     render(
       <EmojiPickerInput

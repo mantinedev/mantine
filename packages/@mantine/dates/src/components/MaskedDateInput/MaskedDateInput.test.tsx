@@ -134,6 +134,42 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(day).toHaveAccessibleName('Arrival day');
   });
 
+  it('keeps the group warning separate from the custom day id', () => {
+    render(
+      <MaskedDateInput
+        id="arrival"
+        label="Arrival date"
+        dayInputProps={{ id: 'arrival-warning' }}
+        warning="Check before saving"
+      />
+    );
+    expect(screen.getByRole('spinbutton', { name: 'Day' })).toHaveAttribute(
+      'id',
+      'arrival-warning'
+    );
+    expect(screen.getByRole('group', { name: 'Arrival date' })).toHaveAccessibleDescription(
+      'Check before saving'
+    );
+  });
+
+  it('keeps the warning separate from other date segments', () => {
+    render(
+      <MaskedDateInput
+        id="arrival"
+        label="Arrival date"
+        monthInputProps={{ id: 'arrival-warning' }}
+        warning="Check before saving"
+      />
+    );
+    expect(screen.getByRole('spinbutton', { name: 'Month' })).toHaveAttribute(
+      'id',
+      'arrival-warning'
+    );
+    expect(screen.getByRole('group', { name: 'Arrival date' })).toHaveAccessibleDescription(
+      'Check before saving'
+    );
+  });
+
   it('describes the named date group with external guidance and current wrapper feedback', () => {
     const field = (props: MaskedDateInputProps) => (
       <>

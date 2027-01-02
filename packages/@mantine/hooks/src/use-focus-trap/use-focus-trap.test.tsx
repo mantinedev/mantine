@@ -143,6 +143,21 @@ describe('@mantine/hooks/use-focus-trap', () => {
       expect(getByRole('textbox')).toHaveFocus();
     });
 
+    it('focuses an SVG link when it is the first tabbable child', () => {
+      const { getByLabelText } = render(
+        <Trap>
+          <svg>
+            <a href="#harbor" aria-label="Harbor">
+              <text>Harbor</text>
+            </a>
+          </svg>
+          <button type="button">Next</button>
+        </Trap>
+      );
+      act(() => jest.runOnlyPendingTimers());
+      expect(getByLabelText('Harbor')).toHaveFocus();
+    });
+
     it('respects descendant autofocus when the marked trap cannot receive focus', () => {
       const { getByRole } = render(
         <Trap data-autofocus>

@@ -66,7 +66,8 @@ export function focusable(element: HTMLElement) {
     TABBABLE_NODES.test(nodeName) ||
     isContentEditable(element) ||
     hasMediaControls(element) ||
-    (element instanceof HTMLAnchorElement ? element.href || isTabIndexNotNaN : isTabIndexNotNaN);
+    (nodeName === 'a' && element.matches(':any-link')) ||
+    isTabIndexNotNaN;
 
   return res && canReceiveFocus(element);
 }

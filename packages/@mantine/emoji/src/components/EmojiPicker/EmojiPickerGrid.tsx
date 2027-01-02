@@ -159,6 +159,7 @@ export function EmojiPickerGrid({
           <div
             aria-live="polite"
             aria-atomic="true"
+            style={hasEmojis ? { display: 'flex' } : undefined}
             {...(!hasEmojis && ctx.getStyles('empty'))}
             {...(emptyId && { id: emptyId })}
           >

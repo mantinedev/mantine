@@ -134,6 +134,13 @@ function getPickerControls(dropdown: HTMLDivElement | null) {
   ).filter(isPickerControlAvailable);
 }
 
+function isPickerFocusTarget(dropdown: HTMLDivElement, target: EventTarget | null) {
+  const controls = getPickerControls(dropdown);
+  return target === dropdown
+    ? dropdown.tabIndex < 0 && controls.length > 0
+    : controls.some((control) => control === target);
+}
+
 function hasPickerIdConflict(dropdown: HTMLDivElement, id: string) {
   const root = dropdown.getRootNode() as Document | ShadowRoot;
   const existing = root.getElementById(id);
@@ -582,8 +589,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
       canManagePickerFocus &&
       ((disallowInput && movingFocus.current) ||
         (dropdown?.contains(event.relatedTarget) &&
-          (disallowInput ||
-            getPickerControls(dropdown).some((control) => control === event.relatedTarget))));
+          (disallowInput || isPickerFocusTarget(dropdown, event.relatedTarget))));
     pickerFocused.current = !!enteringPicker;
     if (fixOnBlur && (!enteringPicker || (_value.trim() && !isColorValid(_value)))) {
       setValue(lastValidValue);
