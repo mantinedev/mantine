@@ -15,7 +15,7 @@ const data = Array.from({ length: 20 }, (_, index) => ({ name: `Person ${index}`
 
 let store: DataGridStore<any> | null = null;
 
-function Grid(props: { virtualize?: 'rows' | 'columns' }) {
+function Grid(props: { virtualize?: 'rows' | 'columns'; withScrollArea?: boolean }) {
   store = useDataGrid({ data, columns });
   return <DataGrid store={store} height={300} getRowHeight={() => 60} {...props} />;
 }
@@ -51,6 +51,50 @@ describe('@mantine/data-grid/virtual-body', () => {
 
     render(<UnstyledGrid />);
     expect(store!.scrollContainerRef.current).toHaveStyle({ overflow: 'auto' });
+  });
+
+  it.each([false, true])(
+    'observes the header while measuring virtual rows (withScrollArea=%s)',
+    (withScrollArea) => {
+      const observe = jest.spyOn(window.ResizeObserver.prototype, 'observe');
+      const { container } = render(<Grid virtualize="rows" withScrollArea={withScrollArea} />);
+      const targets = new Map<ResizeObserver, Element[]>();
+      observe.mock.calls.forEach(([element], index) => {
+        const observer = observe.mock.contexts[index];
+        targets.set(observer, [...(targets.get(observer) || []), element]);
+      });
+      observe.mockRestore();
+      expect([...targets.values()]).toContainEqual([
+        store!.scrollContainerRef.current,
+        container.querySelector('[data-virtual-thead]'),
+      ]);
+    }
+  );
+
+  it('observes the grid for expanded content when only columns are virtualized', () => {
+    const observe = jest.spyOn(window.ResizeObserver.prototype, 'observe');
+    const { container } = render(<Grid virtualize="columns" />);
+    const observed = observe.mock.calls.map(([element]) => element);
+    observe.mockRestore();
+    expect(observed).toContain(container.querySelector('[role="grid"]'));
+  });
+
+  it('updates the overflow state when the total height of the rows changes', () => {
+    function PinnedGrid({ count }: { count: number }) {
+      store = useDataGrid({
+        data: data.slice(0, count),
+        columns,
+        columnPinning: { start: [], end: ['age'] },
+      });
+      return <DataGrid store={store} height={300} virtualize="rows" />;
+    }
+
+    const { container, rerender } = render(<PinnedGrid count={2} />);
+    const root = container.querySelector('[data-column-pinning]');
+    expect(root).not.toHaveAttribute('data-overflow-end');
+    Object.defineProperty(store!.scrollContainerRef.current!, 'scrollWidth', { value: 5000 });
+    rerender(<PinnedGrid count={3} />);
+    expect(root).toHaveAttribute('data-overflow-end');
   });
 
   it('scrolls to a row through the row virtualizer', () => {

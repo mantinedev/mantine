@@ -18,14 +18,16 @@ function measure(node: HTMLElement, withEdges: boolean): OverflowState {
   };
 }
 
-export function useOverflowState(withEdges: boolean) {
+export function useOverflowState(withEdges: boolean, withRowVirtualization: boolean) {
   const [state, setState] = useState<OverflowState>(NO_OVERFLOW);
   const cleanupRef = useRef<(() => void) | null>(null);
+  const updateRef = useRef<(() => void) | null>(null);
 
   const ref = useCallback(
     (node: HTMLElement | null) => {
       cleanupRef.current?.();
       cleanupRef.current = null;
+      updateRef.current = null;
 
       if (!node) {
         setState((current) =>
@@ -45,6 +47,7 @@ export function useOverflowState(withEdges: boolean) {
         );
       };
 
+      updateRef.current = update;
       update();
       if (withEdges) {
         node.addEventListener('scroll', update, { passive: true });
@@ -56,9 +59,14 @@ export function useOverflowState(withEdges: boolean) {
         observer.observe(node);
         const content = node.firstElementChild;
         if (content) {
-          observer.observe(content);
-          if (content.firstElementChild) {
-            observer.observe(content.firstElementChild);
+          const header = withRowVirtualization
+            ? content.querySelector('[data-virtual-thead]')
+            : content.firstElementChild;
+          if (!withRowVirtualization) {
+            observer.observe(content);
+          }
+          if (header) {
+            observer.observe(header);
           }
         }
       }
@@ -68,8 +76,10 @@ export function useOverflowState(withEdges: boolean) {
         observer?.disconnect();
       };
     },
-    [withEdges]
+    [withEdges, withRowVirtualization]
   );
 
-  return { ref, state };
+  const update = useCallback(() => updateRef.current?.(), []);
+
+  return { ref, state, update };
 }
