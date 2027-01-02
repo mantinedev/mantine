@@ -96,6 +96,28 @@ describe('@mantine/core/MultiSelect', () => {
     expect(screen.queryByRole('listbox')).toBe(null);
   });
 
+  it('updates the same loading status when the empty dropdown reopens', async () => {
+    const props = { label: 'Library', placeholder: 'Choose', loading: true, data: [] };
+    const { rerender } = render(<MultiSelect {...props} nothingFoundMessage="Loading" />);
+    const input = screen.getByRole('combobox');
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('Loading');
+    expect(input).toHaveAttribute('aria-busy', 'true');
+    expect(input).not.toHaveAttribute('aria-controls');
+    await userEvent.keyboard('{Escape}');
+    expect(status).toBeEmptyDOMElement();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('Loading');
+    rerender(<MultiSelect {...props} nothingFoundMessage="Still loading" />);
+    expect(status).toHaveTextContent('Still loading');
+    expect(input).toHaveFocus();
+  });
+
   it('displays the nothing found message if no options matched the search query', async () => {
     render(<MultiSelect {...defaultProps} searchable nothingFoundMessage="Nothing found" />);
     await userEvent.click(screen.getByRole('combobox'));
